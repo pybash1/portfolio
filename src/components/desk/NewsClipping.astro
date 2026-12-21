@@ -211,14 +211,14 @@ const mask = (image: string) => ({
         for (let node; (node = walker.nextNode() as Text | null); ) {
           if (photo.contains(node)) continue;
           for (let i = 0; i < node.length; i++) {
-            if (/\s/.test(node.data[i])) continue;
+            if (/\s/.test(node.data.charAt(i))) continue;
             range.setStart(node, i);
             range.setEnd(node, i + 1);
             if (localX(range.getBoundingClientRect()) < photo.offsetLeft)
               continue;
 
             // Move the whole word down, not just its hyphenated tail.
-            while (i > 0 && !/\s/.test(node.data[i - 1])) i--;
+            while (i > 0 && !/\s/.test(node.data.charAt(i - 1))) i--;
             const spacer = document.createElement("span");
             spacer.dataset.photoSpacer = "";
             spacer.style.display = "block";
