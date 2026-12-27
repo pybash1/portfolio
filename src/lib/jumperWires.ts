@@ -8,9 +8,9 @@ import { deskLight, shadowInk } from "./rayShadow";
  * go plugs in: its housing then stands upright in the hole (seen from above,
  * a black square) and the wire leaves its top and arcs over. Anywhere else
  * the end lies flat on the desk, its housing and pin pointing away from the
- * wire. The wire can't stretch: it bows sideways by however much slack it
- * has (arc length ≈ d + 8s²/3d), and an end can't be pulled further than its
- * length from the other. Everything is drawn here in code: the insulation is
+ * wire. The wire can't stretch or shrink: it bows sideways by however much
+ * slack it has, tangling into loops over itself as its ends come together,
+ * and an end can't be pulled further than its length from the other. Everything is drawn here in code: the insulation is
  * shaded as a round wire under the desk light, and its shadow is cast from
  * its height along the wire (higher where it rises out of upright housings).
  * Plugged ends ride with the board when it moves; placements are saved.
@@ -28,8 +28,10 @@ type Wire = {
   ends: [End, End];
   parts: Record<string, SVGElement>;
   handles: [SVGPathElement, SVGPathElement];
-  // Which side it bows to (it keeps that as it is moved).
+  // Which side of its chord it bows to, and that chord's heading when last
+  // drawn (so the slack stays where it is when the ends pass each other).
   bow: 1 | -1;
+  chord: number | undefined;
   lifted: number | null;
 };
 
@@ -152,6 +154,24 @@ export function initializeJumperWires(canvas: HTMLElement) {
       turn: loose.turn,
       plugged: false,
     };
+  };
+
+  /** Where the wire leaves an end: the top of an upright housing, the back of
+   * a lying one. */
+  const leave = (e: ReturnType<typeof where>) =>
+    e.plugged
+      ? { x: e.x, y: e.y }
+      : {
+          x: e.x - Math.cos(e.turn) * housing.long,
+          y: e.y - Math.sin(e.turn) * housing.long,
+        };
+
+  /** Whether the ends are further apart than the wire is long. */
+  const overstretched = (wire: Wire) => {
+    const p = leave(where(wire, 0)),
+      q = leave(where(wire, 1));
+
+    return Math.hypot(q.x - p.x, q.y - p.y) > length + 0.01;
   };
 
   // --- drawing ----------------------------------------------------------------
@@ -298,91 +318,118 @@ export function initializeJumperWires(canvas: HTMLElement) {
       ends: [{}, {}],
       parts,
       handles,
-      bow: color === "green" ? -1 : 1,
+      bow: 1,
+      chord: undefined,
       lifted: null,
     });
   }
 
   if (!wires.length) return;
 
+  const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
   /** The wire's centre line between where it leaves its two ends (canvas px),
-   * with the height of each point. */
+   * with the height of each point.
+   *
+   * It is traced by its heading in equal steps along it, so it is always as
+   * long as the wire. How far it swings either side of straight is solved for
+   * the distance between the ends: a bow when far apart, loops when close. */
   const centreLine = (wire: Wire) => {
     const a = where(wire, 0),
       b = where(wire, 1);
 
-    // A lying end's wire leaves the back of its housing.
-    const leave = (e: typeof a) =>
-      e.plugged
-        ? { x: e.x, y: e.y }
-        : {
-            x: e.x - Math.cos(e.turn) * housing.long,
-            y: e.y - Math.sin(e.turn) * housing.long,
-          };
-
     const p = leave(a),
       q = leave(b);
 
-    const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-    const slack = Math.max(0, length - d);
+    const dx = q.x - p.x,
+      dy = q.y - p.y,
+      d = Math.hypot(dx, dy),
+      chord = Math.atan2(dy, dx);
 
-    // Slack goes mostly up into an arc (a wire from upright housings rises
-    // out of them), a little sideways: seen from above it bows gently and
-    // its height shows in its shadow.
-    const loop = Math.sqrt((3 * d * slack) / 8);
-    const sag = loop * 0.35 * wire.bow;
-    const n = { x: -(q.y - p.y) / d, y: (q.x - p.x) / d };
+    if (wire.chord !== undefined && Math.cos(chord - wire.chord) < 0)
+      wire.bow = wire.bow === 1 ? -1 : 1;
 
-    // Through the bowed middle: where the wire heads from a plugged end.
-    const c = {
-      x: (p.x + q.x) / 2 + n.x * sag * 2,
-      y: (p.y + q.y) / 2 + n.y * sag * 2,
+    wire.chord = chord;
+
+    // Nearly touching ends have no steady direction between them: solved a
+    // little apart, then closed up (within 2% of the length).
+    const span = Math.min(Math.max(d, 34), length);
+    const near = Math.min(1, Math.max(0, (0.6 - span / length) / 0.35));
+    const tangle = near * near * (3 - 2 * near);
+
+    // Out of a lying housing the wire runs straight on from it (no kink),
+    // easing into the curve; the tauter it is, the sooner.
+    const ease = Math.max(0.01, Math.min(16, (length - span) / 4));
+    const headA = a.plugged ? null : chord + wrap(a.turn + Math.PI - chord);
+    const headB = b.plugged ? null : chord + wrap(b.turn - chord);
+    const steps = 64;
+
+    const trace = (swing: number, facing: number) => {
+      const heading = (t: number) =>
+        facing +
+        swing *
+          wire.bow *
+          ((1 - tangle) * Math.cos(Math.PI * t) +
+            tangle * Math.sin(2 * Math.PI * t));
+
+      const offA = headA === null ? 0 : headA - heading(0),
+        offB = headB === null ? 0 : headB - heading(1);
+
+      const path = [{ x: 0, y: 0 }];
+      let x = 0,
+        y = 0;
+
+      for (let i = 0; i < steps; i++) {
+        const t = (i + 0.5) / steps;
+
+        const angle =
+          heading(t) +
+          offA * Math.exp((-t * length) / ease) +
+          offB * Math.exp((-(1 - t) * length) / ease);
+
+        x += (Math.cos(angle) * length) / steps;
+        y += (Math.sin(angle) * length) / steps;
+        path.push({ x, y });
+      }
+
+      return { path, x, y };
     };
 
-    // A cubic: out of a lying housing the wire runs straight on from it (no
-    // kink), then curves; out of an upright one it heads for the bow.
-    const reach = 0.3 * d + 0.6 * loop;
+    let facing = chord,
+      traced = trace(0, facing);
 
-    const out = (e: typeof a, from: { x: number; y: number }) => {
-      if (!e.plugged) return { x: -Math.cos(e.turn), y: -Math.sin(e.turn) };
+    for (let round = 0; round < 4; round++) {
+      if (round) facing += wrap(chord - Math.atan2(traced.y, traced.x));
 
-      const dx = c.x - from.x,
-        dy = c.y - from.y,
-        l = Math.hypot(dx, dy) || 1;
+      let low = 0,
+        high = 2.6;
 
-      return { x: dx / l, y: dy / l };
-    };
+      for (let i = 0; i < 16; i++) {
+        const swing = (low + high) / 2,
+          end = trace(swing, facing);
 
-    const ta = out(a, p),
-      tb = out(b, q);
+        if (Math.hypot(end.x, end.y) > span) low = swing;
+        else high = swing;
+      }
 
-    const c1 = { x: p.x + ta.x * reach, y: p.y + ta.y * reach },
-      c2 = { x: q.x + tb.x * reach, y: q.y + tb.y * reach };
+      traced = trace(low, facing);
+    }
 
-    const points: { x: number; y: number; z: number }[] = [];
-
+    // Slack also rises into an arc between the ends (out of upright housings
+    // most): its height shows in its shadow.
     const lift =
-      loop *
+      Math.sqrt((3 * d * Math.max(0, length - d)) / 8) *
       (a.plugged && b.plugged ? 0.9 : a.plugged || b.plugged ? 0.5 : 0.08);
 
-    for (let i = 0; i <= 40; i++) {
-      const t = i / 40,
-        u = 1 - t;
+    const points = traced.path.map((point, i) => {
+      const t = i / steps;
 
-      points.push({
-        x:
-          u * u * u * p.x +
-          3 * u * u * t * c1.x +
-          3 * u * t * t * c2.x +
-          t * t * t * q.x,
-        y:
-          u * u * u * p.y +
-          3 * u * u * t * c1.y +
-          3 * u * t * t * c2.y +
-          t * t * t * q.y,
-        z: a.z * u + b.z * t + lift * Math.sin(Math.PI * t),
-      });
-    }
+      return {
+        x: p.x + point.x + (dx - traced.x) * t,
+        y: p.y + point.y + (dy - traced.y) * t,
+        z: a.z * (1 - t) + b.z * t + lift * Math.sin(Math.PI * t),
+      };
+    });
 
     return { points, a, b };
   };
@@ -559,10 +606,10 @@ export function initializeJumperWires(canvas: HTMLElement) {
         other = where(wire, (1 - i) as 0 | 1);
 
       if (!end.loose || !other.plugged) continue;
-      const reach = length + housing.long;
       const d = Math.hypot(end.loose.x - other.x, end.loose.y - other.y);
 
-      if (d > reach) {
+      if (overstretched(wire)) {
+        const reach = Math.min(d, length + housing.long);
         end.loose.x = other.x + ((end.loose.x - other.x) * reach) / d;
         end.loose.y = other.y + ((end.loose.y - other.y) * reach) / d;
 
@@ -589,8 +636,9 @@ export function initializeJumperWires(canvas: HTMLElement) {
         wire.color,
         wire.ends.map((end) =>
           end.plug
-            ? { plug: end.plug }
+            ? { plug: end.plug, bow: wire.bow }
             : {
+                bow: wire.bow,
                 x: (end.loose?.x ?? 0) / box.width,
                 y: (end.loose?.y ?? 0) / box.height,
                 turn: end.loose?.turn ?? 0,
@@ -635,6 +683,11 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
     const plug = (hole: number): End => ({ plug: { board: id, hole } });
 
+    for (const wire of wires) {
+      wire.bow = wire.color === "red" ? 1 : -1;
+      wire.chord = undefined;
+    }
+
     const [red, green, blue] = ["red", "green", "blue"].map((c) =>
       wires.find((w) => w.color === c),
     );
@@ -654,7 +707,10 @@ export function initializeJumperWires(canvas: HTMLElement) {
     try {
       const data = JSON.parse(
         localStorage.getItem(storageKey) ?? "null",
-      ) as Record<string, (Plug | (Loose & { plug?: Plug }))[]> | null;
+      ) as Record<
+        string,
+        ((Plug | (Loose & { plug?: Plug })) & { bow?: 1 | -1 })[]
+      > | null;
 
       const box = canvasBox();
 
@@ -662,18 +718,18 @@ export function initializeJumperWires(canvas: HTMLElement) {
         for (const wire of wires) {
           const saved = data[wire.color];
           if (!Array.isArray(saved) || saved.length !== 2) continue;
+          if (saved[0]!.bow) wire.bow = saved[0]!.bow;
 
-          wire.ends = saved.map(
-            (end): End =>
-              "plug" in end && end.plug
-                ? { plug: end.plug }
-                : {
-                    loose: {
-                      x: (end as Loose).x * box.width,
-                      y: (end as Loose).y * box.height,
-                      turn: (end as Loose).turn,
-                    },
+          wire.ends = saved.map((end): End =>
+            "plug" in end && end.plug
+              ? { plug: end.plug }
+              : {
+                  loose: {
+                    x: (end as Loose).x * box.width,
+                    y: (end as Loose).y * box.height,
+                    turn: (end as Loose).turn,
                   },
+                },
           ) as unknown as [End, End];
         }
     } catch {
@@ -691,6 +747,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
     x: number;
     y: number;
     before: [End, End];
+    bow: 1 | -1;
     offset: { x: number; y: number }[];
   };
 
@@ -721,6 +778,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
       x: at.x,
       y: at.y,
       before: copy(wire.ends),
+      bow: wire.bow,
       offset: ends.map((e) => ({ x: e.x - at.x, y: e.y - at.y })),
     };
 
@@ -755,9 +813,9 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
       // It can't be pulled further than its length from the other end.
       if (i !== null) {
-        const other = where(wire, (1 - j) as 0 | 1);
+        const other = leave(where(wire, (1 - j) as 0 | 1));
         const d = Math.hypot(x - other.x, y - other.y);
-        const reach = length + housing.long * (other.plugged ? 1 : 2);
+        const reach = length + housing.long;
 
         if (d > reach) {
           x = other.x + ((x - other.x) * reach) / d;
@@ -785,7 +843,10 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
       if (plug) {
         wire.ends[j] = { plug };
-        plugged.push(holeList[plug.hole]!.name);
+
+        // Standing up, its housing no longer adds to the wire's reach.
+        if (overstretched(wire)) wire.ends[j] = end;
+        else plugged.push(holeList[plug.hole]!.name);
       }
     }
 
@@ -806,10 +867,12 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
   const cancelGrab = () => {
     if (!grab) return;
-    const { wire, before } = grab;
+    const { wire, before, bow } = grab;
     grab = null;
     wire.lifted = null;
     wire.ends = before;
+    wire.bow = bow;
+    wire.chord = undefined;
     wire.svg.style.removeProperty("z-index");
     delete wire.svg.dataset.deskLayer;
     canvas.dispatchEvent(new CustomEvent("desk:lay", { detail: wire.svg }));
