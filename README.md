@@ -35,3 +35,13 @@ bun run db:migrate    # apply it (needs DATABASE_MIGRATION_URL in .env.migration
 
 The pen and breadboard sprites in `public/hardware/` are Blender renders from
 `scripts/pen-render/` and `scripts/breadboard-render/` (`render-angles.sh`).
+
+## Fonts
+
+`public/fonts/*-Latin.woff2` are cut from the full files beside them, which load
+only for characters the cuts lack. After changing a font, or using a new weight
+or width, update `scripts/subset-fonts.py` and run it (needs uv):
+
+```sh
+uv run scripts/subset-fonts.py
+```
