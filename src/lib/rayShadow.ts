@@ -530,7 +530,10 @@ export function aimPen(pen: SVGSVGElement) {
     }),
   ).then(() => {
     if (pen.dataset.lighting !== lit) return;
-    layers.forEach((image, i) => image.setAttribute("href", sources[i]!));
+    layers.forEach((image, i) => {
+      image.setAttribute("href", sources[i]!);
+      delete image.dataset.href;
+    });
     pen.dataset.lit = lit;
   });
 }

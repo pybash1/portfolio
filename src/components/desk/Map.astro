@@ -119,6 +119,7 @@ const foldPositions = [33.3, 66.7] as const;
       >
         <div
           data-map-front
+          data-lazy-images
           class="relative [backface-visibility:hidden]"
           aria-hidden="false"
         >
@@ -220,6 +221,7 @@ const foldPositions = [33.3, 66.7] as const;
     screenToLocal,
     turningSheetMatrix,
   } from "../../lib/rayShadow";
+  import { loadImages } from "../../lib/lazyImages";
 
   document
     .querySelectorAll<HTMLElement>("[data-map-sheet]")
@@ -227,12 +229,18 @@ const foldPositions = [33.3, 66.7] as const;
       const flip = sheet.querySelector<HTMLElement>("[data-map-flip]");
       const rotator = sheet.querySelector<HTMLElement>("[data-map-rotator]");
       const shadow = sheet.querySelector<SVGSVGElement>("[data-map-shadow]");
-      const backImage = sheet.querySelector<HTMLImageElement>("[data-map-back] img");
+      const back = sheet.querySelector<HTMLElement>("[data-map-back]");
+      let backWanted = false;
+
       const loadBack = () => {
-        if (backImage?.dataset.src) {
-          backImage.src = backImage.dataset.src;
-          delete backImage.dataset.src;
-        }
+        if (!back || backWanted) return;
+        backWanted = true;
+        loadImages(back);
+
+        // The keepsakes are fetched on their own and may arrive after this.
+        new MutationObserver(() => loadImages(back)).observe(back, {
+          childList: true,
+        });
       };
 
       flip?.addEventListener("pointerenter", loadBack, { once: true });

@@ -97,7 +97,13 @@ const pdf417 = Array.from(pixs, (dark, i) =>
   <!-- First-class Coonoor ticket, upper left of the original scan -->
   <g transform="translate(41 66) rotate(-6)" class="drop-shadow-md">
     <svg width="330" height="173" viewBox="51 42 337 176" overflow="hidden">
-      <image href="/maps/nilgiri-tickets.jpg" width="858" height="507" />
+      <image
+        data-href="/maps/nilgiri-ticket.webp"
+        x="51"
+        y="42"
+        width="337"
+        height="176"
+      />
     </svg>
   </g>
 
@@ -106,7 +112,7 @@ const pdf417 = Array.from(pixs, (dark, i) =>
     <rect width="152" height="443" fill="#fff7e4" />
     {photos.map((photo, i) => (
       <image
-        href={`/photos/${photo}.webp`}
+        data-href={`/photos/${photo}.webp`}
         x="9"
         y={9 + i * 134}
         width="134"
@@ -171,7 +177,7 @@ const pdf417 = Array.from(pixs, (dark, i) =>
       <circle r="55" />
     </clipPath>
     <image
-      href="/maps/kolkata-token.jpg"
+      data-href="/maps/kolkata-token.webp"
       x="-56"
       y="-56"
       width="112"
@@ -188,7 +194,7 @@ const pdf417 = Array.from(pixs, (dark, i) =>
       />
     </clipPath>
     <image
-      href="/maps/tadoba-tiger.jpeg"
+      data-href="/maps/tadoba-tiger.webp"
       x="-2"
       y="-2"
       width="106"

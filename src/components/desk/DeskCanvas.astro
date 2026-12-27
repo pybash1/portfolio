@@ -103,6 +103,7 @@ const {
     initializeFolderClose,
   } from "../../lib/deskSheets";
   import { initializeBumps } from "../../lib/deskBumps";
+  import { initializeLazyImages } from "../../lib/lazyImages";
   import { updateDates } from "../../lib/currentDates";
   import { aimRayShadowsWithin, refreshRayShadows } from "../../lib/rayShadow";
 
@@ -111,6 +112,7 @@ const {
   document
     .querySelectorAll<HTMLElement>("[data-desk-canvas]")
     .forEach((canvas) => {
+      initializeLazyImages(canvas);
       initializePaperClips(canvas);
       initializeMagnets(canvas);
       initializeDesk(canvas);

@@ -141,7 +141,7 @@ const cityLabels = [...highlighted, ...background].map(({ name, p, major }) => {
     >
   </defs>
   <image
-    href={paperTexture}
+    data-href={paperTexture}
     width="600"
     height="676"
     preserveAspectRatio="none"
@@ -160,7 +160,7 @@ const cityLabels = [...highlighted, ...background].map(({ name, p, major }) => {
     ></rect>
     <rect x="20" y="64" width="560" height="590" fill={`url(#${id}-sea)`}
     ></rect>
-    <image href="/maps/india-geography.svg" width="600" height="676" />
+    <image data-href="/maps/india-geography.svg" width="600" height="676" />
     <g fill="none" stroke="#707c5c" stroke-width=".25" opacity=".35">
       {
         Array.from({ length: 16 }, (_, i) => {
@@ -271,7 +271,7 @@ const cityLabels = [...highlighted, ...background].map(({ name, p, major }) => {
       ></g
     >
     <image
-      href={paperTexture}
+      data-href={paperTexture}
       width="600"
       height="676"
       preserveAspectRatio="none"
