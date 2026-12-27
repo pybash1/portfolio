@@ -58,8 +58,10 @@ const sampleOpacity =
             data-ray-y={ray.y}
             d={folderOutlines.front}
             clip-path={`url(#${id}-caster)`}
-            opacity={sampleOpacity}
-            transform={`matrix(${projectFolderShadow("left", open ? -1 : 1, 0.74, ray).join(" ")})`}
+            opacity={sampleOpacity.toFixed(5)}
+            transform={`matrix(${projectFolderShadow("left", open ? -1 : 1, 0.74, ray)
+              .map((value) => Number(value.toFixed(4)))
+              .join(" ")})`}
           />
         ))
       }

@@ -13,6 +13,13 @@ export function paperRandom(seed: string) {
   };
 }
 
+/** An SVG as a CSS image, escaping only what a quoted url() needs. */
+const svgImage = (svg: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(svg).replace(
+    /%(20|2C|2F|3A|3D)/g,
+    decodeURIComponent,
+  )}")`;
+
 export function paperEdgeMask(seed: string, wear: PaperWear = "paper") {
   if (wear === "sharp") return "none";
   const random = paperRandom(`${seed}:${wear}`);
@@ -21,7 +28,7 @@ export function paperEdgeMask(seed: string, wear: PaperWear = "paper") {
   const points: string[] = [];
 
   const point = (x: number, y: number) =>
-    points.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+    points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
 
   for (let side = 0; side < 4; side++) {
     const nick = 6 + Math.floor(random() * 34);
@@ -50,7 +57,7 @@ export function paperEdgeMask(seed: string, wear: PaperWear = "paper") {
       : "";
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"><defs><filter id="soft" x="-1%" y="-1%" width="102%" height="102%"><feGaussianBlur stdDeviation=".4"/></filter>${notches}</defs><polygon points="${points.join(" ")}" fill="white" filter="url(#soft)"${notches ? ' mask="url(#cut)"' : ""}/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  return svgImage(svg);
 }
 
 // Torn clipping edges
@@ -151,9 +158,9 @@ export function tornSheet(
   });
 
   const mask = (points: string[], blur: number) =>
-    `url("data:image/svg+xml,${encodeURIComponent(
+    svgImage(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"><defs><filter id="s" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="${blur}"/></filter></defs><polygon points="${points.join(" ")}" fill="white" filter="url(#s)"/></svg>`,
-    )}")`;
+    );
 
   return {
     outer: mask(outer, 0.5),

@@ -29,11 +29,38 @@ const northeastColors = {
 };
 
 // The map renders at 600 SVG units, so hundredth-unit coordinates add bytes
-// without visible detail. SVG also treats coordinate pairs after M as lines.
-const compactPath = (path) =>
-  path
-    .replaceAll(/\d+\.\d+/g, (value) => String(Number(value).toFixed(1)))
-    .replaceAll("L", " ");
+// without visible detail. Drawn at ten times the size, tenths are whole numbers:
+// each point is written as its exact step from the last, and repeats dropped.
+const compactPath = (path) => {
+  let x = 0,
+    y = 0;
+
+  return path
+    .match(/[MLZ][^MLZ]*/g)
+    .map((command) => {
+      if (command[0] === "Z") return "z";
+
+      const [nextX, nextY] = command
+        .slice(1)
+        .match(/-?[\d.]+/g)
+        .map((value) => Math.round(Number(value).toFixed(1) * 10));
+      const step = `${nextX - x} ${nextY - y}`.replace(" -", "-");
+      const absolute = `M${nextX} ${nextY}`;
+      const moved = nextX !== x || nextY !== y;
+
+      x = nextX;
+      y = nextY;
+
+      if (command[0] === "M") return absolute;
+      return moved ? `l${step}` : "";
+    })
+    .join("")
+    .replaceAll(
+      /l([^lMz]+)((?:l[^lMz]+)+)/g,
+      (_, first, rest) =>
+        `l${first}${rest.replaceAll("l-", "-").replaceAll("l", " ")}`,
+    );
+};
 
 const neighbors = atlas.neighbors
   .map((n) => `<path d="${compactPath(n.d)}"/>`)
@@ -51,14 +78,14 @@ const rivers = atlas.rivers
   .join("");
 
 const svg = [
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 676">',
-  '<g fill="#e0cc9c" fill-opacity=".7" stroke="#737456" stroke-width=".8">',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6000 6760">',
+  '<g fill="#e0cc9c" fill-opacity=".7" stroke="#737456" stroke-width="8">',
   neighbors,
   "</g>",
-  '<g fill-opacity=".9" stroke="#71694e" stroke-width=".75" stroke-linejoin="round">',
+  '<g fill-opacity=".9" stroke="#71694e" stroke-width="7.5" stroke-linejoin="round">',
   states,
   "</g>",
-  '<g fill="none" stroke="#789998" stroke-width=".75" opacity=".9">',
+  '<g fill="none" stroke="#789998" stroke-width="7.5" opacity=".9">',
   rivers,
   "</g></svg>\n",
 ].join("");

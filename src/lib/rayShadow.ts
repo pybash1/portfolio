@@ -28,9 +28,10 @@ export function folderLightRays(light: FolderLight, count = 64) {
     const radius = light.radius * Math.sqrt((i + 0.5) / count);
     const angle = i * Math.PI * (3 - Math.sqrt(5));
 
+    // Rounded well below a visible step: hundreds are written into the page.
     return {
-      x: light.x + radius * Math.cos(angle),
-      y: light.y + radius * Math.sin(angle),
+      x: Number((light.x + radius * Math.cos(angle)).toFixed(4)),
+      y: Number((light.y + radius * Math.sin(angle)).toFixed(4)),
     };
   });
 }
