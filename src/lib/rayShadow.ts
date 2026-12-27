@@ -492,7 +492,9 @@ export function aimPen(pen: SVGSVGElement) {
     sin = Math.sin(angle);
 
   pen.querySelectorAll<SVGGraphicsElement>("[data-pen-ray]").forEach((path) => {
-    const z = Number(path.dataset.z) + lift,
+    // What rides on a board stays as high above it when it is picked up.
+    const z =
+        Number(path.dataset.z) + (path.dataset.riding === undefined ? lift : 0),
       x = Number(path.dataset.rayX) * z,
       y = Number(path.dataset.rayY) * z;
 

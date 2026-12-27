@@ -1,4 +1,5 @@
-import { board, holes } from "./hardwareModels";
+import { board, coveredHoles, holes, lightsLed } from "./hardwareModels";
+import { mode } from "./movableDesk";
 import { deskLight, shadowInk } from "./rayShadow";
 
 /** Male–male Dupont jumper wires that plug into the breadboard.
@@ -13,7 +14,8 @@ import { deskLight, shadowInk } from "./rayShadow";
  * and an end can't be pulled further than its length from the other. Everything is drawn here in code: the insulation is
  * shaded as a round wire under the desk light, and its shadow is cast from
  * its height along the wire (higher where it rises out of upright housings).
- * Plugged ends ride with the board when it moves; placements are saved.
+ * Plugged ends ride with the board when it moves; placements are saved for
+ * each screen layout. Wires that complete the board's circuit light its LED.
  *
  * Units: CSS px; the same scale as the pens and the board (292 px / 139.5 mm). */
 type Plug = { board: string; hole: number };
@@ -48,6 +50,7 @@ const colours: Record<string, [string, string, string]> = {
 };
 
 const holeList = holes();
+const covered = coveredHoles();
 
 export function initializeJumperWires(canvas: HTMLElement) {
   if (canvas.dataset.wiresReady) return;
@@ -115,6 +118,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
         if (
           d < 1.9 &&
+          !covered.has(index) &&
           (!best || d < best.d) &&
           !taken(boardId(svg), index, except)
         )
@@ -580,6 +584,22 @@ export function initializeJumperWires(canvas: HTMLElement) {
     });
   };
 
+  /** Light each board's LED if the wires in it complete its circuit. */
+  const power = () =>
+    boards().map((svg) => {
+      const id = boardId(svg);
+
+      const joins = wires.flatMap(({ ends: [a, b] }): [string, string][] =>
+        a.plug?.board === id && b.plug?.board === id
+          ? [[holeList[a.plug.hole]!.name, holeList[b.plug.hole]!.name]]
+          : [],
+      );
+
+      const lit = lightsLed(joins);
+      svg.dataset.powered = String(lit);
+      return lit;
+    });
+
   /** A wire plugged into a board lies on it: drawn just above the board
    * (whatever its layer), and a loose end the board pulls further than the
    * wire reaches is dragged along with it. */
@@ -621,17 +641,36 @@ export function initializeJumperWires(canvas: HTMLElement) {
     }
   };
 
-  const drawAll = () =>
+  const drawAll = () => {
     wires.forEach((wire) => {
       settle(wire);
       draw(wire);
     });
 
+    power();
+  };
+
   // --- placement, saving ---------------------------------------------------------
+  type Saved = Record<
+    string,
+    ((Plug | (Loose & { plug?: Plug })) & { bow?: 1 | -1 })[]
+  >;
+
+  let layouts: Record<string, Saved> = {};
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+
+    // Saved before each screen layout had its own: they are this one's.
+    if (saved) layouts = saved.layouts ?? { [mode()]: saved };
+  } catch {
+    /* Optional persistence. */
+  }
+
   const save = () => {
     const box = canvasBox();
 
-    const data = Object.fromEntries(
+    layouts[mode()] = Object.fromEntries(
       wires.map((wire) => [
         wire.color,
         wire.ends.map((end) =>
@@ -645,10 +684,10 @@ export function initializeJumperWires(canvas: HTMLElement) {
               },
         ),
       ]),
-    );
+    ) as Saved;
 
     try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
+      localStorage.setItem(storageKey, JSON.stringify({ layouts }));
     } catch {
       /* Optional persistence. */
     }
@@ -705,13 +744,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
     defaults();
 
     try {
-      const data = JSON.parse(
-        localStorage.getItem(storageKey) ?? "null",
-      ) as Record<
-        string,
-        ((Plug | (Loose & { plug?: Plug })) & { bow?: 1 | -1 })[]
-      > | null;
-
+      const data = layouts[mode()];
       const box = canvasBox();
 
       if (data)
@@ -733,7 +766,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
           ) as unknown as [End, End];
         }
     } catch {
-      /* Optional persistence. */
+      /* A damaged save leaves the wires as authored. */
     }
 
     drawAll();
@@ -798,6 +831,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
     wire.lifted = i;
     draw(wire);
+    power();
   };
 
   const moveTo = (at: { x: number; y: number }) => {
@@ -844,8 +878,9 @@ export function initializeJumperWires(canvas: HTMLElement) {
       if (plug) {
         wire.ends[j] = { plug };
 
-        // Standing up, its housing no longer adds to the wire's reach.
-        if (overstretched(wire)) wire.ends[j] = end;
+        // Standing up, its housing no longer adds to the wire's reach: a loose
+        // other end is pulled along (see settle), a plugged one holds.
+        if (wire.ends[1 - j]!.plug && overstretched(wire)) wire.ends[j] = end;
         else plugged.push(holeList[plug.hole]!.name);
       }
     }
@@ -855,13 +890,15 @@ export function initializeJumperWires(canvas: HTMLElement) {
     wire.svg.style.removeProperty("z-index");
     delete wire.svg.dataset.deskLayer;
     canvas.dispatchEvent(new CustomEvent("desk:lay", { detail: wire.svg }));
+    settle(wire);
     draw(wire);
     save();
+    const lit = power().some(Boolean) ? " The LED is lit." : "";
 
     announce(
       plugged.length
-        ? `${wire.color} jumper wire plugged into ${plugged.join(" and ")}.`
-        : `${wire.color} jumper wire put down on the desk.`,
+        ? `${wire.color} jumper wire plugged into ${plugged.join(" and ")}.${lit}`
+        : `${wire.color} jumper wire put down on the desk.${lit}`,
     );
   };
 
@@ -877,6 +914,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
     delete wire.svg.dataset.deskLayer;
     canvas.dispatchEvent(new CustomEvent("desk:lay", { detail: wire.svg }));
     draw(wire);
+    power();
     announce(`${wire.color} jumper wire move cancelled.`);
   };
 
@@ -1002,9 +1040,15 @@ export function initializeJumperWires(canvas: HTMLElement) {
   ])
     canvas.addEventListener(name, follow);
 
-  window.addEventListener("resize", follow);
+  // Loose ends keep their place on the page as it is laid out for a new size.
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => (grab ? drawAll() : restore()));
+  });
 
   canvas.addEventListener("desk:reset", () => {
+    layouts = {};
+
     try {
       localStorage.removeItem(storageKey);
     } catch {

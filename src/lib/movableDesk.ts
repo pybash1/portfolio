@@ -49,7 +49,7 @@ type Body = {
 const liftHeight = 18,
   liftTilt = 4;
 
-const mode = () =>
+export const mode = () =>
   innerWidth >= 1024 ? "desktop" : innerWidth >= 640 ? "tablet" : "mobile";
 
 const interactive =

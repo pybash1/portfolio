@@ -175,3 +175,59 @@ export function holes() {
 
   return list;
 }
+
+// Breadboard circuit
+/** Parts pushed into the board (mm, as the holes): a red LED, whose legs stand
+ * in two neighbouring columns, and a 3 V coin cell in a holder over the upper
+ * rails, feeding both. A red LED runs straight off a coin cell, no resistor. */
+export const circuit = {
+  led: { anode: "g18", cathode: "g19", radius: 2.5, height: 8 },
+  cell: { x: 60, y: 29, size: 23, radius: 10, height: 5 },
+};
+
+/** Holes the parts stand in or cover, by index. */
+export function coveredHoles() {
+  const { led, cell } = circuit;
+  const reach = cell.size / 2 + board.hole;
+
+  return new Set(
+    holes().flatMap((hole, index) =>
+      hole.name === led.anode ||
+      hole.name === led.cathode ||
+      (Math.abs(hole.x - cell.x) < reach && Math.abs(hole.y - cell.y) < reach)
+        ? [index]
+        : [],
+    ),
+  );
+}
+
+/** The strip of metal a hole belongs to: a whole rail, or its half column. */
+const strip = (name: string) =>
+  name.endsWith("rail")
+    ? name
+    : `${name[0]! < "f" ? "a-e" : "f-j"}${name.slice(1)}`;
+
+/** Whether wires joining these pairs of holes (by name) light the LED: cell +
+ * to its anode, cell − to its cathode, and the two not shorted together. */
+export function lightsLed(wires: [string, string][]) {
+  const joined = new Map<string, string>();
+
+  const root = (node: string): string =>
+    joined.has(node) ? root(joined.get(node)!) : node;
+
+  for (const [a, b] of wires) {
+    const from = root(strip(a)),
+      to = root(strip(b));
+
+    if (from !== to) joined.set(from, to);
+  }
+
+  const plus = root("upper + rail"),
+    minus = root("upper − rail");
+
+  return (
+    plus !== minus &&
+    plus === root(strip(circuit.led.anode)) &&
+    minus === root(strip(circuit.led.cathode))
+  );
+}
