@@ -129,6 +129,7 @@ const person = {
         name="Ananjan Mitra"
         role="Interdisciplinary Engineer"
         details={["pybash.xyz · github.com/pybash1", "hi@pybash.xyz"]}
+        href="mailto:hi@pybash.xyz"
       />
     </Movable>
 
@@ -192,7 +193,14 @@ const person = {
           "So here's a collection instead. Things I've built, places I've wandered, and ideas that haven't quite left me alone.",
           "Have a look around. If something catches your eye, I'd love to hear from you.",
         ]}
-      />
+      >
+        <p>
+          <a
+            href="mailto:hi@pybash.xyz"
+            class="font-bold underline underline-offset-2">hi@pybash.xyz</a
+          >
+        </p>
+      </Document>
       <Stamp
         text="Open to part-time remote work"
         color="#2f7a3a"
@@ -272,7 +280,7 @@ const person = {
     </Movable>
     <Movable
       id="breadboard"
-      label="A solderless breadboard."
+      label="A solderless breadboard with a coin cell and an LED. Two jumper wires can light it."
       class="z-30 w-91.5 lg:absolute lg:left-[5%] lg:top-322.5"
     >
       <Breadboard id="breadboard-board" angle={-4} />

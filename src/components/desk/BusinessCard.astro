@@ -11,10 +11,12 @@ interface Props {
   role: string;
   /** Bottom-left and bottom-right details (e.g. a website, an email). */
   details: [string, string];
+  /** Where the second detail links to. */
+  href?: string;
   class?: string;
 }
 
-const { house, name, role, details, class: className } = Astro.props;
+const { house, name, role, details, href, class: className } = Astro.props;
 
 // A dagger with a short rule, as the card's ornament.
 const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
@@ -66,7 +68,7 @@ const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
       class="mt-auto flex w-full justify-between font-mono text-[5.2cqw] leading-none"
     >
       <span>{details[0]}</span>
-      <span>{details[1]}</span>
+      {href ? <a href={href}>{details[1]}</a> : <span>{details[1]}</span>}
     </div>
   </div>
 </article>

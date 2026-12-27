@@ -51,6 +51,7 @@ const {
   </h2>
   <div class="space-y-4 font-typewriter text-[11px] leading-[1.65]">
     {paragraphs.map((p) => <p>{p}</p>)}
+    <slot />
   </div>
   {
     signature && (
