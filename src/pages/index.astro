@@ -16,9 +16,11 @@ import Stamp from "../components/desk/Stamp.astro";
 import StickyNote from "../components/desk/StickyNote.astro";
 import DeskCanvas from "../components/desk/DeskCanvas.astro";
 import Movable from "../components/desk/Movable.astro";
+import { yearsSince } from "../lib/currentDates";
 
 const ticketNumber = "NO. 000018";
-
+const birthday = "2008-03-25";
+const firstBuilt = "2020-01-01";
 const person = {
   "@context": "https://schema.org",
   "@type": "Person",
@@ -39,7 +41,7 @@ const person = {
 
 <Layout
   title="Portfolio — Ananjan Mitra"
-  description="18-year-old engineer building software, side projects, and bits of hardware. Have a look around the desk."
+  description={`${yearsSince(birthday)}-year-old engineer building software, side projects, and bits of hardware. Have a look around the desk.`}
 >
   <script
     slot="head"
@@ -104,9 +106,10 @@ const person = {
         title={"The Suspect."}
         reference="BOLO / AM–001"
         role="Engineer by craft, student by circumstance"
-        text="I'm 18. I've been building with LEGO since I was 6, and I've been building on the internet since 2020 - that's 6 years. All because I simply enjoy the work, I have a good eye, and I ship real value. Production deployments to side projects, and now even bits of hardware, I'm a sucker for tinkering with things I don't understand and breaking things open until I can put them back together. I think that should tell you enough about who you'll be working with."
         annotation="ongoing investigation"
-      />
+      >
+        I'm <span data-years-since={birthday}>{yearsSince(birthday)}</span>. I've been building with LEGO since I was 6, and I've been building on the internet since 2020 - that's <span data-years-since={firstBuilt}>{yearsSince(firstBuilt)}</span> years. All because I simply enjoy the work, I have a good eye, and I ship real value. Production deployments to side projects, and now even bits of hardware, I'm a sucker for tinkering with things I don't understand and breaking things open until I can put them back together. I think that should tell you enough about who you'll be working with.
+      </Dossier>
       <MetalClip
         id="dossier-triangle"
         kind="paperclip"

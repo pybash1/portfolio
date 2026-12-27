@@ -103,7 +103,10 @@ const {
     initializeFolderClose,
   } from "../../lib/deskSheets";
   import { initializeBumps } from "../../lib/deskBumps";
+  import { updateDates } from "../../lib/currentDates";
   import { aimRayShadowsWithin, refreshRayShadows } from "../../lib/rayShadow";
+
+  updateDates();
 
   document
     .querySelectorAll<HTMLElement>("[data-desk-canvas]")
