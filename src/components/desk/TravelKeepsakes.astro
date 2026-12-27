@@ -1,0 +1,399 @@
+---
+import bwipjs from "bwip-js/node";
+
+const photos = ["bengaluru-lake", "bengaluru-temple", "kolkata-pandal"];
+const tornEdge = "l5 4 5 -4".repeat(19);
+const tape = "M0 0H112l-3 5 3 4-4 5 4 6-3 4 3 5H0l3-5-3-6 4-4-4-5 3-5Z";
+
+// Boarding pass: rounded card with half-moon notches at the tear-off line.
+const passEdge =
+  "M5 0H311a5 5 0 0 0 10 0H431q5 0 5 5V155q0 5-5 5H321a5 5 0 0 0-10 0H5q-5 0-5-5V5Q0 0 5 0Z";
+const plane =
+  "M0 6l2 0 3 3h5L6 1h2.5l6 8H19q3 1 0 2h-4.5l-6 8H6l4-8H5l-3 3H0l1.2-4Z";
+// Filter id, edge bleed and coverage: rubber stamps print rougher than the press.
+const inkFilters: [string, number, number][] = [
+  ["pass-print", 0.5, 5.2],
+  ["pass-stamp", 0.9, 4.7],
+];
+// Always today's flight, by the calendar at the departure airport.
+const [year = 0, month = 1, day = 1] = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kolkata",
+})
+  .format(new Date())
+  .split("-")
+  .map(Number);
+const today = new Date(Date.UTC(year, month - 1, day));
+const dayOfYear = (today.getTime() - Date.UTC(year, 0, 1)) / 86_400_000 + 1;
+const monthName = today.toLocaleString("en-US", {
+  month: "short",
+  timeZone: "UTC",
+});
+const flightDate = `${String(day).padStart(2, "0")} ${monthName.toUpperCase()}`;
+
+const passFields: [string, string, number, number, number][] = [
+  ["PASSENGER NAME", "MITRA/ANANJAN", 14, 40, 11],
+  ["FLIGHT", "NO 6967", 190, 40, 11],
+  ["DATE", flightDate, 252, 40, 11],
+  ["FROM KOLKATA", "CCU", 14, 66, 28],
+  ["TO PORT BLAIR", "IXZ", 106, 66, 28],
+  ["GATE", "22", 190, 66, 17],
+  ["BOARDING", "0610", 218, 66, 17],
+  ["SEAT", "69D", 270, 66, 17],
+  ["PASSENGER NAME", "MITRA/ANANJAN", 328, 40, 11],
+  ["FROM / TO", "CCU-IXZ", 328, 64, 13],
+  ["SEQ", "069", 400, 64, 13],
+  ["FLIGHT", "NO 6967", 328, 90, 11],
+  ["DATE", flightDate, 386, 90, 11],
+  ["SEAT", "69D", 328, 115, 25],
+  ["GATE", "22", 394, 115, 25],
+];
+
+// IATA boarding pass data (BCBP, one leg), matching the printed fields:
+// name, booking ref, route, flight, day of year, cabin, seat, sequence, status.
+const boardingData = [
+  "M1",
+  "MITRA/ANANJAN".padEnd(20),
+  "E",
+  "STOPSPY",
+  "CCUIXZ",
+  "NO".padEnd(3),
+  "6967".padEnd(5),
+  String(dayOfYear).padStart(3, "0"),
+  "Y",
+  "069D",
+  "0069".padEnd(5),
+  "5",
+  "00",
+  // Security block from the original pass: version, type, length, signature.
+  "^460",
+  "MEYCIQCVO0tf7W73CR6SBkqcP1CDah042TbIKzmrI+m99MkbOgIhAOk8p9M9trpFyP8+qvfBz9bBPrsR7lsR7pH97E7C7gm8",
+].join("");
+// Held in a const because bwip-js's types omit the PDF417-only options.
+const barcodeOptions = {
+  bcid: "pdf417",
+  text: boardingData,
+  columns: 12,
+  eclevel: 4,
+};
+const [barcode] = bwipjs.raw(barcodeOptions);
+if (!barcode || !("pixs" in barcode)) throw new Error("No barcode generated");
+const { pixs, pixx } = barcode;
+const barcodeRows = pixs.length / pixx;
+const pdf417 = Array.from(pixs, (dark, i) =>
+  dark ? `M${i % pixx} ${Math.floor(i / pixx)}h1v1h-1Z` : "",
+).join("");
+---
+
+<svg
+  viewBox="0 0 600 676"
+  aria-hidden="true"
+  class="pointer-events-none absolute inset-0 z-40 h-full w-full font-mono text-[13px]"
+>
+  <desc>
+    Ticket © Premnath Kudva (CC BY-SA 3.0), token © ArnabSaha (CC BY-SA 4.0),
+    stamp © Government of India (GODL-India). Sources and adaptations at
+    /maps/credits.txt
+  </desc>
+  <!-- First-class Coonoor ticket, upper left of the original scan -->
+  <g transform="translate(41 66) rotate(-6)" class="drop-shadow-md">
+    <svg width="330" height="173" viewBox="51 42 337 176" overflow="hidden">
+      <image href="/maps/nilgiri-tickets.jpg" width="858" height="507" />
+    </svg>
+  </g>
+
+  <!-- Contact strip -->
+  <g transform="translate(418 60) rotate(6)" class="drop-shadow-md">
+    <rect width="152" height="443" fill="#fff7e4" />
+    {photos.map((photo, i) => (
+      <image
+        href={`/photos/${photo}.webp`}
+        x="9"
+        y={9 + i * 134}
+        width="134"
+        height="126"
+        preserveAspectRatio="xMidYMid slice"
+        style="filter: sepia(.3) contrast(.93)"
+      />
+    ))}
+    <text
+      x="76"
+      y="429"
+      text-anchor="middle"
+      class="font-hand"
+      font-size="22"
+      fill="#30384a"
+    >
+      IXZ → CCU
+    </text>
+  </g>
+
+  <!-- Café counterfoil -->
+  <g
+    transform="translate(72 249) rotate(6)"
+    fill="#474539"
+    class="drop-shadow-md"
+  >
+    <path fill="#fffae9" d={`M0 0${tornEdge}V237H0Z`} />
+    <text
+      x="95"
+      y="40"
+      font-size="23"
+      text-anchor="middle"
+      class="font-serif font-bold"
+    >
+      Lake Café
+    </text>
+    <text x="95" y="60" text-anchor="middle" letter-spacing="2">
+      BENGALURU
+    </text>
+    <path
+      d="M13 77H177M13 151H177M13 190H177"
+      stroke="#72685b"
+      stroke-dasharray="4 3"
+    />
+    {["Filter coffee", "Masala dosa", "TOTAL"].map((item, i) => (
+      <g transform={`translate(15 ${[104, 130, 177][i]})`}>
+        <text>{item}</text>
+        <text x="160" text-anchor="end">
+          {["30.00", "80.00", "110.00"][i]}
+        </text>
+      </g>
+    ))}
+    <text x="95" y="217" text-anchor="middle">
+      ** Thank you **
+    </text>
+  </g>
+
+  <!-- Howrah Bridge face of the Kolkata Metro token -->
+  <g transform="translate(322 274) rotate(-12)" class="drop-shadow-md">
+    <circle r="55" cy="3" fill="#28252a" />
+    <clipPath id="metro-token-edge">
+      <circle r="55" />
+    </clipPath>
+    <image
+      href="/maps/kolkata-token.jpg"
+      x="-56"
+      y="-56"
+      width="112"
+      height="112"
+      clip-path="url(#metro-token-edge)"
+    />
+  </g>
+
+  <!-- India Post, Tadoba-Andhari National Park, 2016 -->
+  <g transform="translate(266 360) rotate(-9)" class="drop-shadow-sm">
+    <clipPath id="tiger-stamp-edge">
+      <path
+        d={`M1 1${"h2a1.5 1.5 0 0 0 3 0".repeat(20)}${"v2a1.5 1.5 0 0 0 0 3".repeat(27)}${"h-2a1.5 1.5 0 0 0 -3 0".repeat(20)}${"v-2a1.5 1.5 0 0 0 0 -3".repeat(27)}Z`}
+      />
+    </clipPath>
+    <image
+      href="/maps/tadoba-tiger.jpeg"
+      x="-2"
+      y="-2"
+      width="106"
+      height="144"
+      clip-path="url(#tiger-stamp-edge)"
+    />
+    <g
+      transform="translate(-4 21) rotate(6)"
+      fill="none"
+      stroke="#302b3c"
+      stroke-width="1.6"
+      opacity=".56"
+    >
+      <circle cx="14" cy="85" r="33" />
+      <circle cx="14" cy="85" r="28" />
+      {[72, 80, 88, 96].map((y) => (
+        <path d={`M40 ${y}q15-7 30 0t30 0`} />
+      ))}
+    </g>
+  </g>
+
+  <!-- Boarding pass: preprinted stock, thermal-printed details, security stamp -->
+  <g transform="translate(88 521) rotate(-2) scale(.92)" class="drop-shadow-md">
+    <defs>
+      <linearGradient id="pass-stock" x2="1" y2=".35">
+        <stop stop-color="#f8f5ea" />
+        <stop offset=".55" stop-color="#f1ecde" />
+        <stop offset="1" stop-color="#e6dfcd" />
+      </linearGradient>
+      <clipPath id="pass-edge">
+        <path d={passEdge} />
+      </clipPath>
+      <radialGradient id="pass-grime" r=".72">
+        <stop offset=".6" stop-color="#6b5630" stop-opacity="0" />
+        <stop offset="1" stop-color="#6b5630" stop-opacity=".2" />
+      </radialGradient>
+      <!-- Pulp mottling with darker, stretched fibres -->
+      <filter
+        id="pass-pulp"
+        x="0"
+        y="0"
+        width="100%"
+        height="100%"
+        color-interpolation-filters="sRGB"
+      >
+        <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" />
+        <feColorMatrix
+          values="0 0 0 0 .32 0 0 0 0 .3 0 0 0 0 .24 0 0 0 1.5 -.6"
+          result="mottle"
+        />
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".16 .5"
+          numOctaves="2"
+          seed="8"
+        />
+        <feColorMatrix
+          values="0 0 0 0 .3 0 0 0 0 .26 0 0 0 0 .2 0 0 0 6 -4"
+          result="fibres"
+        />
+        <feMerge>
+          <feMergeNode in="mottle" />
+          <feMergeNode in="fibres" />
+        </feMerge>
+      </filter>
+      <!-- Ink that bleeds at the edges and misses the rough spots -->
+      {inkFilters.map(([id, bleed, coverage]) => (
+        <filter
+          id={id}
+          x="-10%"
+          y="-10%"
+          width="120%"
+          height="120%"
+          color-interpolation-filters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency=".5"
+            numOctaves="3"
+            seed="3"
+            result="rough"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="rough"
+            scale={bleed}
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="bled"
+          />
+          <feColorMatrix
+            in="rough"
+            values={`0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 ${coverage}`}
+          />
+          <feComposite in="bled" operator="in" />
+        </filter>
+      ))}
+    </defs>
+    <path d={passEdge} fill="url(#pass-stock)" />
+    <g clip-path="url(#pass-edge)">
+      <path
+        d={plane}
+        fill="#28507f"
+        opacity=".06"
+        transform="translate(92 -4) rotate(-18 90 80) scale(9)"
+      />
+      <g filter="url(#pass-print)">
+        <path fill="#23446f" d="M-4 -4H440V25H-4Z" />
+        <path fill="#b8483a" d="M-4 25H440V28H-4Z" />
+      </g>
+      <!-- Handling crease -->
+      <path d="M151 0L147 160" stroke="#6d6047" stroke-opacity=".2" />
+      <path d="M152 0L148 160" stroke="#fff" stroke-opacity=".3" />
+    </g>
+    <path
+      d="M316 9V152"
+      stroke="#7d725f"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-dasharray="0 4"
+    />
+
+    <g class="font-print font-bold" fill="#f6f1e3" letter-spacing="1">
+      <path d={plane} transform="translate(13 4) scale(.95)" />
+      <text x="38" y="17" font-size="11.5">
+        BOARDING PASS
+      </text>
+      <text x="304" y="17" font-size="8.5" text-anchor="end">
+        DOMESTIC
+      </text>
+      <text x="328" y="17" font-size="9.5">
+        BOARDING PASS
+      </text>
+    </g>
+
+    <g filter="url(#pass-print)">
+      {passFields.map(([label, value, x, y, size]) => (
+        <g transform={`translate(${x} ${y})`}>
+          <text class="font-print" font-size="6.5" fill="#53647a">
+            {label}
+          </text>
+          <text y={size + 1} font-size={size} fill="#29292b">
+            {value}
+          </text>
+        </g>
+      ))}
+      <path d={plane} fill="#29292b" transform="translate(78 72) scale(.8)" />
+    </g>
+
+    <!-- Kept clear of the ink filter so it still scans -->
+    <path
+      d={pdf417}
+      fill="#29292b"
+      transform={`translate(14 107) scale(${290 / pixx} ${42 / barcodeRows})`}
+    />
+
+    <!-- Airport security stamp -->
+    <g
+      transform="translate(147 47) rotate(-7) scale(.78)"
+      fill="#4b3c91"
+      text-anchor="middle"
+      opacity=".8"
+      filter="url(#pass-stamp)"
+      class="font-print font-bold"
+    >
+      <g fill="none" stroke="#4b3c91">
+        <rect x="-41" y="-20" width="82" height="40" rx="4" stroke-width="2" />
+        <rect x="-37.5" y="-16.5" width="75" height="33" rx="2" />
+      </g>
+      <text y="-6" font-size="8">
+        SECURITY
+      </text>
+      <text y="4.5" font-size="10.5">
+        CHECKED
+      </text>
+      <text y="13" font-size="6.5">
+        CCU AIRPORT
+      </text>
+    </g>
+
+    <!-- Gate agent's ballpoint tick -->
+    <path
+      d="M342 74C337 92 346 119 358 139C367 121 385 82 419 52C391 77 361 91 339 84"
+      fill="none"
+      stroke="#40368f"
+      stroke-width="1.1"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      opacity=".55"
+      filter="url(#pass-print)"
+    />
+
+    <!-- Paper texture and handling grime over stock and ink alike -->
+    <g clip-path="url(#pass-edge)">
+      <rect width="436" height="160" filter="url(#pass-pulp)" opacity=".32" />
+      <rect width="436" height="160" fill="url(#pass-grime)" />
+    </g>
+  </g>
+
+  <g fill="#e6cf8b" fill-opacity=".64" stroke="#ac8c52" stroke-opacity=".22">
+    {["64 46 -9", "449 36 16", "109 235 9", "386 647 -3"].map((placement) => {
+      const [x, y, angle] = placement.split(" ");
+      return (
+        <path d={tape} transform={`translate(${x} ${y}) rotate(${angle})`} />
+      );
+    })}
+  </g>
+</svg>
