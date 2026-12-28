@@ -5,6 +5,7 @@ import { postgresConfig } from "./src/server/db/config";
 config({ path: [".env.migrations.local", ".env.local", ".env"], quiet: true });
 const url = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL;
 const connection = url ? postgresConfig(url) : undefined;
+const server = connection && new URL(connection.connectionString!);
 
 export default defineConfig({
   dialect: "postgresql",
@@ -12,10 +13,15 @@ export default defineConfig({
   out: "./drizzle",
   schemaFilter: ["inspo"],
   migrations: { schema: "drizzle", table: "__drizzle_migrations" },
-  ...(connection
+  ...(connection && server
     ? {
+        // Given a URL, drizzle-kit ignores `ssl` and connects without TLS.
         dbCredentials: {
-          url: connection.connectionString!,
+          host: server.hostname,
+          port: Number(server.port || 5432),
+          user: decodeURIComponent(server.username),
+          password: decodeURIComponent(server.password),
+          database: decodeURIComponent(server.pathname.slice(1)),
           ssl: connection.ssl ?? true,
         },
       }

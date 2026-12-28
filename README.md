@@ -30,7 +30,22 @@ bun run db:generate   # write the SQL migration into drizzle/
 bun run db:migrate    # apply it (needs DATABASE_MIGRATION_URL in .env.migrations.local)
 ```
 
+If migrating stops without "migrations applied successfully", it failed:
+drizzle-kit doesn't print why, so check the URL, password and certificate.
+
 `bun run db:studio` opens the data for inspection.
+
+On a new database, create the site's own login (the one in `DATABASE_URL`), run
+the migrations, then give it access once, as the user that runs migrations:
+
+```sql
+GRANT USAGE ON SCHEMA inspo TO portfolio_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA inspo TO portfolio_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA inspo TO portfolio_app;
+-- and to tables that later migrations add
+ALTER DEFAULT PRIVILEGES IN SCHEMA inspo GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO portfolio_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA inspo GRANT USAGE, SELECT ON SEQUENCES TO portfolio_app;
+```
 
 ## Rendered hardware
 
