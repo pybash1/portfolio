@@ -1,15 +1,11 @@
 ---
 interface Props {
   storageKey: string;
-  label?: string;
-  class?: string;
+  label: string;
+  class: string;
 }
 
-const {
-  storageKey,
-  label = "Movable collection",
-  class: className,
-} = Astro.props;
+const { storageKey, label, class: className } = Astro.props;
 ---
 
 <main

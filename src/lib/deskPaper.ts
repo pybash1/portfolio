@@ -22,8 +22,6 @@ type Member = {
 type Vec = { x: number; y: number };
 
 export function initializeTurnover(canvas: HTMLElement) {
-  if (canvas.dataset.turnoverReady) return;
-  canvas.dataset.turnoverReady = "true";
   const storageKey = `${canvas.dataset.storageKey}:turns`;
   let turns: Record<string, Turn> = {};
   const turning = new Set<HTMLElement>();
@@ -508,9 +506,6 @@ const DURATION = 420;
 const EASE = "cubic-bezier(.2,.75,.25,1)";
 
 export function initializeDeskFocus(canvas: HTMLElement) {
-  if (canvas.dataset.focusReady) return;
-  canvas.dataset.focusReady = "true";
-
   const veil = document.createElement("div");
   veil.setAttribute("aria-hidden", "true");
   Object.assign(veil.style, {

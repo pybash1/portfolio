@@ -169,8 +169,6 @@ const person = {
         <AboutText {...about} />
       </Dossier>
       <MetalClip
-        id="dossier-triangle"
-        kind="paperclip"
         shape="triangle"
         color="steel"
         class="absolute -bottom-4.75 left-[18%] z-40 w-12 rotate-180"
@@ -190,31 +188,7 @@ const person = {
       label="India field atlas"
       class="absolute left-[31%] top-147.5 z-20 w-[32%] max-w-105 rotate-[-7deg]"
     >
-      <Map
-        cities={[
-          "Kolkata",
-          "Ooty",
-          "Kochi",
-          "New Delhi",
-          "Dharamshala",
-          "Bangalore",
-          "Port Blair",
-          "Bhubaneshwar",
-        ]}
-        xCities={[
-          "Mumbai",
-          "Vishakhapatnam",
-          "Chennai",
-          "Darjeeling",
-          "Shillong",
-          "Pune",
-          "Jaipur",
-          "Goa",
-          "Itanagar",
-        ]}
-        title="India — a personal field atlas"
-        caption="A few places to return to."
-      />
+      <Map />
     </Movable>
 
     <Movable
@@ -301,14 +275,14 @@ const person = {
       label="A black gel pen. Press Enter to click it."
       class="absolute left-[40%] top-265 z-30 w-80.5"
     >
-      <Pen id="pen-black" color="black" angle={-14} />
+      <Pen color="black" angle={-14} />
     </Movable>
     <Movable
       id="breadboard"
       label="A solderless breadboard with a coin cell and an LED. Two jumper wires can light it."
       class="absolute left-[5%] top-322.5 z-30 w-91.5"
     >
-      <Breadboard id="breadboard-board" angle={-4} />
+      <Breadboard angle={-4} />
     </Movable>
     {/* Three wire layers, drawn and handled by jumperWires.ts. */}
     {
@@ -325,19 +299,15 @@ const person = {
       label="A blue gel pen. Press Enter to click it."
       class="absolute left-[62%] top-82.5 z-30 w-80.5"
     >
-      <Pen id="pen-blue" color="blue" angle={24} />
+      <Pen color="blue" angle={24} />
     </Movable>
 
     <MetalClip
-      id="loose-gem"
-      kind="paperclip"
       color="yellow"
       mounted={false}
       class="absolute left-[8%] top-167.5 w-11 -rotate-12"
     />
     <MetalClip
-      id="loose-triangle"
-      kind="paperclip"
       shape="triangle"
       color="steel"
       mounted={false}

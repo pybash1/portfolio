@@ -8,7 +8,6 @@ interface Props {
   date: string;
   blue?: boolean;
   edges?: "sharp" | "worn";
-  class?: string;
 }
 
 const {
@@ -17,13 +16,12 @@ const {
   date,
   blue = false,
   edges = "sharp",
-  class: className,
 } = Astro.props;
 ---
 
 <figure
   data-clip-surface
-  class:list={["relative isolate m-0 w-full p-3 pb-4 text-ink", className]}
+  class="relative isolate m-0 w-full p-3 pb-4 text-ink"
 >
   <PaperSurface
     seed={src}

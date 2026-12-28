@@ -10,18 +10,17 @@ interface Props {
   text: string;
   color?: string;
   /** Degrees, clockwise. */
-  angle?: number;
+  angle: number;
   class?: string;
 }
 
-const { text, color = "#c0272d", angle = -6, class: className } = Astro.props;
+const { text, color = "#c0272d", angle, class: className } = Astro.props;
 
 const id = componentId("stamp");
 const seed = 7;
 ---
 
 <span
-  data-stamp
   aria-label={`Stamped: ${text}`}
   role="img"
   class:list={[

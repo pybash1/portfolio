@@ -4,10 +4,7 @@ import { postgresConfig } from "./config";
 import { EditorError, env } from "../inspo/http";
 import * as schema from "./schema";
 
-export type Database = NodePgDatabase<typeof schema>;
-function createDatabase(pool: Pool): Database {
-  return drizzle(pool, { schema });
-}
+type Database = NodePgDatabase<typeof schema>;
 
 // Reuse the pool across Astro's hot reloads as well as normal requests.
 const connections = globalThis as typeof globalThis & {
@@ -29,7 +26,7 @@ export function database(): Database {
   pool.on("error", () =>
     console.error("[inspo] An idle database connection was lost."),
   );
-  const db = createDatabase(pool);
+  const db = drizzle(pool, { schema });
   connections.portfolioDatabase = { url, pool, db };
   return db;
 }

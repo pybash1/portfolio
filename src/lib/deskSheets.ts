@@ -61,9 +61,6 @@ const interactive = "[data-gem-clip], [data-desk-magnet], button";
 type Saved = { x: number; y: number; turn: number; z: number };
 
 export function initializeFolderSheets(canvas: HTMLElement) {
-  if (canvas.dataset.folderSheetsReady) return;
-  canvas.dataset.folderSheetsReady = "true";
-
   const storageKey = `${canvas.dataset.storageKey}:folder-sheets`;
 
   const sheets = [
@@ -134,7 +131,6 @@ export function initializeFolderSheets(canvas: HTMLElement) {
       if (name !== "class") place.removeAttribute(name);
 
     place.setAttribute("aria-hidden", "true");
-    place.dataset.sheetPlace = "";
     place.style.visibility = "hidden";
     place.style.pointerEvents = "none";
 
@@ -457,8 +453,7 @@ type Place = { x: number; y: number; turn: number };
 
 export function initializeJournalPocket(canvas: HTMLElement) {
   const pocket = canvas.querySelector<HTMLElement>("[data-journal-pocket]");
-  if (!pocket || canvas.dataset.journalReady) return;
-  canvas.dataset.journalReady = "true";
+  if (!pocket) return;
 
   const storageKey = `${canvas.dataset.storageKey}:journal`;
 
@@ -775,9 +770,6 @@ export function initializeJournalPocket(canvas: HTMLElement) {
  * it is. Hardware attached to the folder itself (clips on its edges, magnets
  * on its faces) folds with it as before. */
 export function initializeFolderClose(canvas: HTMLElement) {
-  if (canvas.dataset.folderCloseReady) return;
-  canvas.dataset.folderCloseReady = "true";
-
   // Things shut in by earlier versions are let out.
   try {
     localStorage.removeItem(`${canvas.dataset.storageKey}:pocket`);

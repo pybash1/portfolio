@@ -77,7 +77,8 @@ function smoothMax(a: number, b: number, k: number) {
 }
 
 /** The pen's silhouette seen from above (mm), the clip included: for shadows. */
-export function penOutline(step = 1.5) {
+export function penOutline() {
+  const step = 1.5;
   const top: [number, number][] = [],
     bottom: [number, number][] = [];
 

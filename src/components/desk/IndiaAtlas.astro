@@ -1,29 +1,14 @@
 ---
-import atlas from "../../data/india-atlas.json";
-import { projectIndia, indiaCities, pinRotation } from "../../lib/indiaMap";
+import {
+  crosses,
+  indiaCities,
+  pins,
+  projectIndia,
+} from "../../lib/indiaMap";
+import { componentId } from "../../lib/deskGraphics";
 
-type Location = { x: number; y: number; name?: string; state?: string };
-
-interface Props {
-  id: string;
-  paperTexture?: string;
-  pins?: Location[];
-  crosses?: Location[];
-}
-
-const {
-  id,
-  paperTexture = "/maps/atlas-paper-front.webp",
-  pins = [],
-  crosses = [],
-} = Astro.props;
-
-const tiny = new Set(["CH", "DL", "DN", "DD", "PY", "GA", "LD"]);
-
-const stateName = (name: string) =>
-  name
-    .replace("Andaman and Nicobar", "Andaman & Nicobar")
-    .replace("Jammu and Kashmir", "Jammu & Kashmir");
+const id = componentId("atlas");
+const paperTexture = "/maps/atlas-paper-front.webp";
 
 const neighbors = [
   ["PAKISTAN", 69.4, 30.5],
@@ -35,30 +20,50 @@ const neighbors = [
   ["SRI LANKA", 80.6, 7.1],
 ] as const;
 
-const smallStates =
-  /Chandigarh|Delhi|Haryana|Punjab|Uttarakhand|Dadra|Puducherry/;
-
-const compactStates = new Set(["SK", "MN", "NL", "ML", "MZ", "TR", "HP"]);
-
-const stateLabels = atlas.states
-  .filter((s) => !tiny.has(s.code ?? "") && !smallStates.test(s.name))
-  .map((s) => ({
-    ...s,
-    words: stateName(s.name).toUpperCase().split(" "),
-    fontSize: compactStates.has(s.code ?? "") ? 5 : s.name.length > 17 ? 7 : 8,
-  }));
+// Printed state names: x, y, font size.
+const stateLabels = (
+  [
+    ["SIKKIM", 378.88, 255.01, 5],
+    ["TELANGANA", 221.2, 432.52, 8],
+    ["LADAKH", 198, 120, 8],
+    ["HIMACHAL PRADESH", 202.54, 183.18, 5],
+    ["JAMMU & KASHMIR", 165, 139, 8],
+    ["ANDHRA PRADESH", 233, 463, 8],
+    ["KERALA", 190.47, 556.08, 8],
+    ["ODISHA", 315.46, 376.56, 8],
+    ["KARNATAKA", 176.94, 486.06, 8],
+    ["ANDAMAN & NICOBAR", 463.27, 617.86, 7],
+    ["ASSAM", 450.69, 276.72, 8],
+    ["MANIPUR", 464.16, 304.48, 5],
+    ["NAGALAND", 475.55, 280.59, 5],
+    ["MEGHALAYA", 423.99, 291.59, 5],
+    ["RAJASTHAN", 148.32, 269.43, 8],
+    ["UTTAR PRADESH", 261.15, 269.9, 8],
+    ["JHARKHAND", 325.32, 325.86, 8],
+    ["WEST BENGAL", 367.52, 334.08, 8],
+    ["BIHAR", 337.25, 288.01, 8],
+    ["CHHATTISGARH", 281.85, 355.92, 8],
+    ["MADHYA PRADESH", 220.46, 336.04, 8],
+    ["TAMIL NADU", 218.07, 544.72, 8],
+    ["GUJARAT", 107.96, 339.37, 8],
+    ["ARUNACHAL PRADESH", 473.98, 240.4, 8],
+    ["MIZORAM", 448.29, 331.44, 5],
+    ["TRIPURA", 430.31, 320.09, 5],
+    ["MAHARASHTRA", 173.74, 396.73, 8],
+  ] as const
+).map(([name, x, y, fontSize]) => ({ words: name.split(" "), x, y, fontSize }));
 
 type Box = { x: number; y: number; w: number; h: number };
 
 const occupied: Box[] = stateLabels.map((s) => ({
-  x: s.label[0]! - Math.max(...s.words.map((w) => w.length)) * s.fontSize * 0.3,
-  y: s.label[1]! - 7,
+  x: s.x - Math.max(...s.words.map((w) => w.length)) * s.fontSize * 0.3,
+  y: s.y - 7,
   w: Math.max(...s.words.map((w) => w.length)) * s.fontSize * 0.6,
   h: s.words.length * 9,
 }));
 
-pins.forEach((pin, i) => {
-  const radians = (pinRotation(pin, i) * Math.PI) / 180;
+pins.forEach((pin) => {
+  const radians = (pin.rotation * Math.PI) / 180;
 
   occupied.push({
     x: pin.x + 23 * Math.sin(radians) - 9,
@@ -77,13 +82,11 @@ const collides = (b: Box) =>
       b.y + b.h + 2 > a.y,
   );
 
-const highlighted = [...pins, ...crosses]
-  .filter((p): p is Location & { name: string } => !!p.name)
-  .map((p) => ({
-    name: p.name === "Dharamsala" ? "Dharamshala" : p.name,
-    p: { x: p.x, y: p.y },
-    major: 0,
-  }));
+const highlighted = [...pins, ...crosses].map(({ name, x, y }) => ({
+  name,
+  p: { x, y },
+  major: 0,
+}));
 
 const background = [...indiaCities]
   .sort((a, b) => b[3] - a[3])
@@ -124,7 +127,6 @@ const cityLabels = [...highlighted, ...background].map(({ name, p, major }) => {
 ---
 
 <svg
-  data-india-atlas
   viewBox="0 0 600 676"
   role="img"
   aria-label="Vintage atlas of India with state boundaries, rivers, cities, neighboring countries, and islands"
@@ -180,15 +182,14 @@ const cityLabels = [...highlighted, ...background].map(({ name, p, major }) => {
         stateLabels.map((s) => {
           return (
             <text
-              x={s.label[0]}
-              y={s.label[1]}
+              x={s.x}
+              y={s.y}
               font-size={s.fontSize}
               letter-spacing=".4"
-              data-state-label={s.name}
             >
               {s.words.length > 1
                 ? s.words.map((w, i) => (
-                    <tspan x={s.label[0]} dy={i ? 9 : 0}>
+                    <tspan x={s.x} dy={i ? 9 : 0}>
                       {w}
                     </tspan>
                   ))
@@ -201,7 +202,7 @@ const cityLabels = [...highlighted, ...background].map(({ name, p, major }) => {
     <g fill="#283b2e">
       {
         cityLabels.map(({ name, p, major, fontSize, label }) => (
-          <g data-map-city={name}>
+          <g>
             <circle cx={p.x} cy={p.y} r={major ? 2.3 : 1.45} />
             {major > 0 && (
               <circle
@@ -284,16 +285,14 @@ const cityLabels = [...highlighted, ...background].map(({ name, p, major }) => {
         const p = projectIndia(lon, 0);
         return (
           <>
-            <>
-              <text x={p.x} y="61">
-                {lon}°E
-              </text>
-              <path
-                d={`M${p.x} 64v5M${p.x} 654v-5`}
-                stroke="#666d4e"
-                stroke-width=".5"
-              />
-            </>
+            <text x={p.x} y="61">
+              {lon}°E
+            </text>
+            <path
+              d={`M${p.x} 64v5M${p.x} 654v-5`}
+              stroke="#666d4e"
+              stroke-width=".5"
+            />
           </>
         );
       })

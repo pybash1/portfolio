@@ -3,7 +3,7 @@
 export function clippedUnit(canvas: HTMLElement, item: HTMLElement) {
   const items = [
     ...canvas.querySelectorAll<HTMLElement>("[data-movable-item]"),
-  ].filter((item) => item.closest("[data-desk-canvas]") === canvas);
+  ];
 
   const byId = new Map(items.map((item) => [item.dataset.movableId!, item]));
   const links = new Map<HTMLElement, Set<HTMLElement>>();

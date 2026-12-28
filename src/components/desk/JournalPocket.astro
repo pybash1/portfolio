@@ -11,11 +11,10 @@ import { getArticles } from "../../lib/journal";
  * the desk, and slides back in when brought back to the pocket
  * (src/lib/deskSheets.ts). */
 interface Props {
-  label?: string;
-  class?: string;
+  label: string;
 }
 
-const { label = "Field notes", class: className } = Astro.props;
+const { label } = Astro.props;
 const articles = (await getArticles()).toReversed();
 const shadow = componentId("pocket-shadow");
 const ink = "text-[#2f3a52]";
@@ -25,10 +24,7 @@ const signed = "A. Mitra";
 
 <div
   data-journal-pocket
-  class:list={[
-    "relative isolate w-full [container-type:inline-size]",
-    className,
-  ]}
+  class="relative isolate h-full w-full [container-type:inline-size]"
 >
   {
     articles.map((article, i) => {
@@ -52,7 +48,6 @@ const signed = "A. Mitra";
           style={`--slot-x:${(i - (articles.length - 1) / 2) * 1.6}cqw;--slot-y:${i * 5.2}cqw;--slot-turn:${((i % 3) - 1) * 1.2}deg;translate:var(--slot-x) var(--slot-y);rotate:var(--slot-turn);z-index:${i + 1}`}
         >
           <article
-            data-log-sheet
             class="relative isolate aspect-[3/4] w-full text-ink [container-type:inline-size]"
           >
             <PaperSurface
@@ -63,7 +58,7 @@ const signed = "A. Mitra";
             />
 
             <div class="absolute inset-0 px-[7%] pt-[5%]">
-              <p class="text-center font-book text-[5.4cqw] uppercase tracking-[0.12em] text-stamp">
+              <p class="text-center text-[5.4cqw] uppercase tracking-[0.12em] text-stamp">
                 {heading}
               </p>
 

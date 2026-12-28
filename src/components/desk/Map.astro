@@ -6,50 +6,11 @@ import MetalClip from "./MetalClip.astro";
 import MarkerLocations from "./MarkerLocations.astro";
 import PaperCrease from "./PaperCrease.astro";
 import { deskRays, rayOpacity, shadowInk } from "../../lib/rayShadow";
-import {
-  createCityRoute,
-  type CityConnection,
-  type CityOverrides,
-} from "../../lib/indiaMap";
+import { crosses, pins } from "../../lib/indiaMap";
 import { componentId } from "../../lib/deskGraphics";
 
-interface Props {
-  cities: readonly string[];
-  xCities?: readonly string[];
-  connections?: readonly CityConnection[];
-  cityOverrides?: CityOverrides;
-  id?: string;
-  class?: string;
-  title?: string;
-  caption?: string;
-  clip?: "steel" | "red" | "yellow" | "blue" | false;
-  pinImage?: string;
-  frontTexture?: string;
-  backTexture?: string;
-}
-
-const {
-  cities,
-  xCities = [],
-  connections: cityConnections,
-  cityOverrides,
-  id: requestedId,
-  class: className,
-  title = "India — a personal field atlas",
-  caption = "",
-  clip = "red",
-  pinImage = "/hardware/red-pushpin.webp",
-  frontTexture = "/maps/atlas-paper-front.webp",
-  backTexture = "/maps/atlas-paper-back.webp",
-} = Astro.props;
-
-const id = componentId("map", requestedId);
-const { pins, connections } = createCityRoute(
-  cities,
-  cityConnections,
-  cityOverrides,
-);
-const crosses = createCityRoute(xCities, [], cityOverrides).pins;
+const id = componentId("map");
+const title = "India — a personal field atlas";
 
 // The sheet's die-cut outline (as its clip-path), in 1000-unit shadow space.
 const outline =
@@ -62,7 +23,7 @@ const restingHeight = 8;
 const foldPositions = [33.3, 66.7] as const;
 ---
 
-<div class:list={["relative w-full", className]}>
+<div class="relative w-full">
   <figure
     data-map-sheet
     data-side="front"
@@ -123,24 +84,9 @@ const foldPositions = [33.3, 66.7] as const;
           class="relative [backface-visibility:hidden]"
           aria-hidden="false"
         >
-          <IndiaAtlas
-            id={`${id}-atlas`}
-            paperTexture={frontTexture}
-            {pins}
-            {crosses}
-          />
-          {
-            crosses.length > 0 && (
-              <MarkerLocations id={`${id}-marks`} locations={crosses} />
-            )
-          }
-          <Pinboard
-            id={`${id}-pins`}
-            {pins}
-            {connections}
-            imageSrc={pinImage}
-            viewBox="0 0 600 676"
-          />
+          <IndiaAtlas />
+          <MarkerLocations />
+          <Pinboard />
           <div
             aria-hidden="true"
             class="pointer-events-none absolute inset-0 z-30 shadow-[inset_1px_1px_1px_#fff5,inset_-1px_-1px_2px_#66502d55,inset_0_0_8px_#8b642744] [clip-path:polygon(0_0.5%,14%_0,31%_0.4%,52%_0,76%_0.3%,100%_0,99.7%_20%,100%_42%,99.6%_69%,100%_99.5%,73%_100%,52%_99.7%,24%_100%,0.3%_99.5%,0_75%,0.3%_44%)]"
@@ -159,7 +105,7 @@ const foldPositions = [33.3, 66.7] as const;
           class="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]"
         >
           <img
-            data-src={backTexture}
+            data-src="/maps/atlas-paper-back.webp"
             alt="Travel keepsakes including a railway ticket, photo strip, café bill, Kolkata Metro token, postage stamp and boarding pass"
             width="1000"
             height="1000"
@@ -178,40 +124,16 @@ const foldPositions = [33.3, 66.7] as const;
           <!-- Rendered per visit, so the boarding pass carries today's date -->
           <TravelKeepsakes server:defer />
         </div>
-        {
-          clip && (
-            <MetalClip
-              id={`${id}-clip`}
-              kind="paperclip"
-              color={clip}
-              class="absolute right-0 bottom-[18%] z-40 w-12 rotate-90"
-            />
-          )
-        }
+        <MetalClip
+          color="red"
+          class="absolute right-0 bottom-[18%] z-40 w-12 rotate-90"
+        />
       </div>
     </div>
     <figcaption class="sr-only">
-      <span class="sr-only">{title}. {caption}</span>
-      <span class="sr-only"
-        >Pinned cities: {
-          pins
-            .map((p) => p.name)
-            .filter(Boolean)
-            .join(", ") || "none"
-        }.</span
-      >
-      {
-        crosses.length > 0 && (
-          <span class="sr-only">
-            Cities marked with an X:{" "}
-            {crosses
-              .map((p) => p.name)
-              .filter(Boolean)
-              .join(", ")}
-            .
-          </span>
-        )
-      }
+      {title}. A few places to return to. Pinned cities: {
+        pins.map((p) => p.name).join(", ")
+      }. Cities marked with an X: {crosses.map((p) => p.name).join(", ")}.
     </figcaption>
   </figure>
 </div>

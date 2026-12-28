@@ -1,35 +1,20 @@
 ---
-import { pinRotation } from "../../lib/indiaMap";
+import { pins } from "../../lib/indiaMap";
 import RayShadow from "./RayShadow.astro";
+import { componentId } from "../../lib/deskGraphics";
 import { pinShadowSamples, shadowInk } from "../../lib/rayShadow";
 
-interface Props {
-  id: string;
-  pins: { x: number; y: number; name?: string; state?: string }[];
-  connections: { from: number; to: number }[];
-  viewBox?: string;
-  imageSrc?: string;
-}
+const id = componentId("pins");
 
-const {
-  id,
-  pins,
-  connections,
-  viewBox = "0 0 420 300",
-  imageSrc = "/hardware/red-pushpin.webp",
-} = Astro.props;
-
-const rotations = pins.map(pinRotation);
-
-const anchors = pins.map((pin, i) => {
-  const radians = (rotations[i]! * Math.PI) / 180;
+const anchors = pins.map((pin) => {
+  const radians = (pin.rotation * Math.PI) / 180;
   return { x: pin.x + 8 * Math.sin(radians), y: pin.y - 8 * Math.cos(radians) };
 });
 
 // Server aim: viewBox units per px at the usual sheet width, pin turn only.
-const unitsPerPx = Number(viewBox.split(/\s+/)[2]) / 450;
+const unitsPerPx = 600 / 450;
 
-const pinShadows = rotations.map((rotation) => {
+const pinShadows = pins.map(({ rotation }) => {
   const r = (-rotation * Math.PI) / 180;
 
   return pinShadowSamples((v) => ({
@@ -38,22 +23,18 @@ const pinShadows = rotations.map((rotation) => {
   }));
 });
 
-const threads = connections.flatMap(({ from, to }, i) => {
-  const a = anchors[from];
-  const b = anchors[to];
-  if (!a || !b) return [];
+const threads = anchors.slice(1).map((b, i) => {
+  const a = anchors[i]!;
   const sag = i % 2 ? 1.6 : 2.5;
 
-  return [
-    `M${a.x} ${a.y} C${a.x + (b.x - a.x) / 3} ${a.y + (b.y - a.y) / 3 + sag},${a.x + (2 * (b.x - a.x)) / 3} ${a.y + (2 * (b.y - a.y)) / 3 + sag},${b.x} ${b.y}`,
-  ];
+  return `M${a.x} ${a.y} C${a.x + (b.x - a.x) / 3} ${a.y + (b.y - a.y) / 3 + sag},${a.x + (2 * (b.x - a.x)) / 3} ${a.y + (2 * (b.y - a.y)) / 3 + sag},${b.x} ${b.y}`;
 });
 ---
 
 <svg
   aria-hidden="true"
   data-pinboard
-  {viewBox}
+  viewBox="0 0 600 676"
   class="pointer-events-none absolute inset-0 z-40 h-full w-full overflow-visible"
   fill="none"
 >
@@ -76,7 +57,7 @@ const threads = connections.flatMap(({ from, to }, i) => {
   >
     {
       threads.map((d) => (
-        <g data-thread>
+        <g>
           <path d={d} stroke="#6d2929" stroke-width="1.15" />
           <path d={d} stroke="#b8493c" stroke-width=".62" />
           <path
@@ -91,18 +72,14 @@ const threads = connections.flatMap(({ from, to }, i) => {
     }
   </g>
   {
-    pins.map(({ x, y, name, state }, i) => (
+    pins.map(({ x, y, name, state, rotation }, i) => (
       <g
         data-pushpin
-        data-city={name}
-        transform={`translate(${x} ${y}) rotate(${rotations[i]})`}
+        transform={`translate(${x} ${y}) rotate(${rotation})`}
       >
-        {name && (
-          <title>
-            {name}
-            {state ? `, ${state}` : ""}
-          </title>
-        )}
+        <title>
+          {name}, {state}
+        </title>
         <g data-pin-shadow stroke={shadowInk} stroke-linecap="round">
           {pinShadows[i]!.samples.map(({ needle, cap }) => (
             <g opacity={pinShadows[i]!.opacity.toFixed(5)}>
@@ -113,7 +90,7 @@ const threads = connections.flatMap(({ from, to }, i) => {
         </g>
         <ellipse cy=".5" rx="1.4" ry=".8" fill="#263222" opacity=".65" />
         <image
-          data-href={imageSrc}
+          data-href="/hardware/red-pushpin.webp"
           x="-14.5"
           y="-30"
           width="30"

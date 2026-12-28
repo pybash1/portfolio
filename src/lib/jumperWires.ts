@@ -53,8 +53,6 @@ const holeList = holes();
 const covered = coveredHoles();
 
 export function initializeJumperWires(canvas: HTMLElement) {
-  if (canvas.dataset.wiresReady) return;
-  canvas.dataset.wiresReady = "true";
   const storageKey = `${canvas.dataset.storageKey}:wires`;
 
   const announce = (text: string) => {
@@ -660,9 +658,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-
-    // Saved before each screen layout had its own: they are this one's.
-    if (saved) layouts = saved.layouts ?? { [mode()]: saved };
+    if (saved) layouts = saved.layouts;
   } catch {
     /* Optional persistence. */
   }

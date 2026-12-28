@@ -2,5 +2,4 @@ dist/
 .astro/
 node_modules/
 public/
-bun.lockb
 scripts/*/model.json

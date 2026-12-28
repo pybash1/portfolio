@@ -3,19 +3,11 @@ import { markerGlyphs } from "../../lib/deskGraphics";
 
 interface Props {
   text: string;
-  width?: number;
-  size?: number;
-  underline?: boolean;
-  class?: string;
+  width: number;
+  size: number;
 }
 
-const {
-  text,
-  width = 300,
-  size = 22,
-  underline = false,
-  class: className,
-} = Astro.props;
+const { text, width, size } = Astro.props;
 
 const scale = size / 20;
 const padding = 5;
@@ -46,8 +38,7 @@ for (const paragraph of text.split("\n")) {
 
 const lineHeight = size * 1.5;
 
-const height =
-  lines.length * lineHeight + padding * 2 + (underline ? size * 0.45 : 0);
+const height = lines.length * lineHeight + padding * 2;
 
 const seed = [...text].reduce((sum, c) => sum + c.charCodeAt(0), 0);
 
@@ -76,14 +67,7 @@ const strokes = lines.flatMap((line, row) => {
 });
 ---
 
-<span
-  data-marker-text={text}
-  class:list={[
-    "block mix-blend-multiply",
-    /\btext-\[?#/.test(className ?? "") ? "" : "text-marker",
-    className,
-  ]}
->
+<span class="block text-marker mix-blend-multiply">
   <span class="sr-only">{text}</span>
   <svg
     aria-hidden="true"
@@ -107,18 +91,6 @@ const strokes = lines.flatMap((line, row) => {
           />
         </g>
       ))
-    }
-    {
-      underline && (
-        <g stroke-width={scale * 1.65} stroke-opacity=".8">
-          <path
-            d={`M${width * 0.13} ${height - 9} Q${width * 0.48} ${height - 6} ${width * 0.88} ${height - 10}`}
-          />
-          <path
-            d={`M${width * 0.15} ${height - 3} Q${width * 0.54} ${height} ${width * 0.9} ${height - 5}`}
-          />
-        </g>
-      )
     }
   </svg>
 </span>

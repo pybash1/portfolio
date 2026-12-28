@@ -3,12 +3,12 @@ import { componentId } from "../../lib/deskGraphics";
 import { paperRandom } from "../../lib/paperWear";
 
 interface Props {
-  seed?: string;
+  seed: string;
   axis?: "horizontal" | "vertical";
   position?: number;
 }
 
-const { seed = "fold", axis = "horizontal", position = 52 } = Astro.props;
+const { seed, axis = "horizontal", position = 52 } = Astro.props;
 
 const id = componentId("crease");
 const random = paperRandom(`${seed}:${axis}:${position}`);
@@ -23,7 +23,6 @@ const d = `M${point(-10, 0)} C${point(160, 1)} ${point(310, 2)} ${point(480, 3)}
 ---
 
 <svg
-  data-paper-crease={axis}
   aria-hidden="true"
   viewBox="0 0 1000 1000"
   preserveAspectRatio="none"

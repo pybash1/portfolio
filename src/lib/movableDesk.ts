@@ -57,12 +57,11 @@ const interactive =
   "button,audio,video,input,textarea,select,summary,dialog,[contenteditable=true],[data-gem-clip],[data-desk-magnet]";
 
 export function initializeDesk(canvas: HTMLElement) {
-  if (canvas.dataset.deskReady) return;
   canvas.dataset.deskReady = "true";
 
   const items = [
     ...canvas.querySelectorAll<HTMLElement>("[data-movable-item]"),
-  ].filter((item) => item.closest("[data-desk-canvas]") === canvas);
+  ];
 
   const positions = new Map<HTMLElement, Position>();
   const defaults = new Map<HTMLElement, string>();

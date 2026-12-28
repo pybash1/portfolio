@@ -189,11 +189,7 @@ function fontMetadata(bytes: Buffer): {
   };
 }
 
-export async function createItem(
-  input: unknown,
-  store: ItemStore = itemStore(),
-  fetchPage: typeof fetchPublicPage = fetchPublicPage,
-): Promise<InspoItem> {
+export async function createItem(input: unknown): Promise<InspoItem> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success)
     throw new EditorError(
@@ -201,6 +197,7 @@ export async function createItem(
     );
   const { fields, requestId } = parsed.data;
   const id = `added-${requestId}`;
+  const store = itemStore();
   const saved = await store.read();
   const existing = saved.find((item) => item.id === id);
   if (existing) return existing;
@@ -253,13 +250,6 @@ export async function createItem(
       parsed.data.preview as UrlPreview,
       targetUrl.href,
     );
-    if (
-      draft.kind !== "website" &&
-      !["music", "video", "youtube", "figma", "embed", "link"].includes(
-        draft.kind,
-      )
-    )
-      throw new EditorError("Choose another format for this item.");
     const common = {
       ...base,
       title: fields.title || draft.title,
@@ -274,7 +264,7 @@ export async function createItem(
     if (fields.fileData || fields.imageUrl) {
       const bytes = fields.fileData
         ? Buffer.from(fields.fileData, "base64")
-        : (await fetchPage(fields.imageUrl!, 4_000_000)).body;
+        : await fetchPublicPage(fields.imageUrl!, 4_000_000);
       const screenshot = await image(bytes);
       previewImage = {
         src: await uploadAsset(screenshot.bytes, "webp", "image/webp"),
@@ -291,21 +281,15 @@ export async function createItem(
         kind: "website",
         ...(previewImage ? { image: previewImage } : {}),
       };
-    else if (
-      ["music", "video", "youtube", "figma", "embed", "link"].includes(
-        draft.kind,
-      )
-    )
+    else
       item = {
         ...common,
-        kind: draft.kind as
-          "music" | "video" | "youtube" | "figma" | "embed" | "link",
+        kind: draft.kind,
         description: draft.description,
         ...(previewImage ? { image: previewImage } : {}),
         ...(draft.embed ? { embed: draft.embed } : {}),
         ...(draft.mediaSrc ? { mediaSrc: draft.mediaSrc } : {}),
       };
-    else throw new EditorError("Choose another format for this item.");
   } else if (
     fields.kind === "text" ||
     fields.kind === "quote" ||
@@ -339,7 +323,7 @@ export async function createItem(
       throw new EditorError("Choose an image or paste its URL.");
     const bytes = fields.fileData
       ? Buffer.from(fields.fileData, "base64")
-      : (await fetchPage(targetUrl!.href, 4_000_000)).body;
+      : await fetchPublicPage(targetUrl!.href, 4_000_000);
     const converted = await image(bytes);
     item = {
       ...base,

@@ -76,101 +76,74 @@ export async function publicTarget(
 }
 
 /** DNS is pinned to the checked address, including for redirected resources. */
-async function fetchPublic(
-  value: string,
-  options: {
-    method?: string;
-    body?: string;
-    headers?: Record<string, string>;
-    limit?: number;
-  } = {},
-) {
+async function fetchPublic(value: string, limit: number) {
   const { url, address, family } = await publicTarget(value);
-  return new Promise<{
-    status: number;
-    headers: Record<string, string>;
-    body: Buffer;
-  }>((resolve, reject) => {
-    const send = url.protocol === "https:" ? httpsRequest : httpRequest;
-    const headers = {
-      "user-agent": "Mozilla/5.0 (compatible; InspoPreview/1.0)",
-      ...options.headers,
-      "accept-encoding": "identity",
-      host: url.host,
-    };
-    // Content length is recalculated after encoding; browser transfer headers do not apply.
-    for (const key of [
-      "connection",
-      "content-length",
-      "transfer-encoding",
-      "accept-encoding",
-    ])
-      delete (headers as Record<string, string>)[key];
-    const req = send(
-      url,
-      {
-        method: options.method ?? "GET",
-        headers,
-        family,
-        lookup: (_host, _options, callback) => callback(null, address, family),
-        timeout: 12_000,
-      },
-      (response) => {
-        const chunks: Buffer[] = [];
-        let size = 0;
-        response.on("data", (chunk: Buffer) => {
-          size += chunk.length;
-          if (size > (options.limit ?? 12_000_000))
-            req.destroy(
-              new EditorError("This page is too large to preview.", 422),
-            );
-          else chunks.push(chunk);
-        });
-        response.on("end", () => {
-          const resultHeaders: Record<string, string> = {};
-          for (const [key, value] of Object.entries(response.headers))
-            if (value)
-              resultHeaders[key] = Array.isArray(value)
-                ? value.join(", ")
-                : value;
-          resolve({
-            status: response.statusCode ?? 502,
-            headers: resultHeaders,
-            body: Buffer.concat(chunks),
+  return new Promise<{ status: number; location?: string; body: Buffer }>(
+    (resolve, reject) => {
+      const send = url.protocol === "https:" ? httpsRequest : httpRequest;
+      const req = send(
+        url,
+        {
+          headers: {
+            "user-agent": "Mozilla/5.0 (compatible; InspoPreview/1.0)",
+            host: url.host,
+          },
+          family,
+          lookup: (_host, _options, callback) =>
+            callback(null, address, family),
+          timeout: 12_000,
+        },
+        (response) => {
+          const chunks: Buffer[] = [];
+          let size = 0;
+          response.on("data", (chunk: Buffer) => {
+            size += chunk.length;
+            if (size > limit)
+              req.destroy(
+                new EditorError("This page is too large to preview.", 422),
+              );
+            else chunks.push(chunk);
           });
-        });
-        response.on("error", reject);
-      },
-    );
-    req.on("timeout", () =>
-      req.destroy(
-        new EditorError("This website took too long to respond.", 422),
-      ),
-    );
-    req.on("error", reject);
-    if (options.body) req.write(options.body);
-    req.end();
-  });
+          response.on("end", () => {
+            const { location } = response.headers;
+            resolve({
+              status: response.statusCode ?? 502,
+              ...(location ? { location } : {}),
+              body: Buffer.concat(chunks),
+            });
+          });
+          response.on("error", reject);
+        },
+      );
+      req.on("timeout", () =>
+        req.destroy(
+          new EditorError("This website took too long to respond.", 422),
+        ),
+      );
+      req.on("error", reject);
+      req.end();
+    },
+  );
 }
 
-export async function fetchPublicPage(value: string, limit = 2_000_000) {
+/** A public page's or file's contents, following redirects. */
+export async function fetchPublicPage(
+  value: string,
+  limit = 2_000_000,
+): Promise<Buffer> {
   let url = value;
   for (let count = 0; count < 6; count++) {
-    const response = await fetchPublic(url, { limit });
-    if (
-      response.status >= 300 &&
-      response.status < 400 &&
-      response.headers.location
-    ) {
-      url = new URL(response.headers.location, url).href;
+    const { status, location, body } = await fetchPublic(url, limit);
+    if (status >= 300 && status < 400 && location) {
+      url = new URL(location, url).href;
       continue;
     }
-    if (response.status >= 400)
+    if (status >= 400)
       throw new EditorError(
         "This website couldn’t be reached. Check the URL.",
         422,
       );
-    return { ...response, url };
+    return body;
   }
   throw new EditorError("This website redirects too many times.", 422);
 }

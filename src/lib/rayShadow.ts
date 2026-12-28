@@ -1,21 +1,11 @@
-// Folder light and folded cover shadow
+// Desk light and folded cover shadow
 export type FolderSide = "left" | "right";
 
-export interface FolderLight {
-  x: number;
-  y: number;
-  radius: number;
-  opacity: number;
-}
-
-// Ray directions are slopes per unit of downward travel (dz = -1).
-// A distant, small area light above-left, fixed in the folder's desk space.
-export const defaultFolderLight: FolderLight = {
-  x: 0.35,
-  y: 0.45,
-  radius: 0.11,
-  opacity: 0.38,
-};
+/** One light for the whole desk: a distant, small area light, above-left. Ray
+ * directions are slopes per unit of downward travel (dz = -1). Every cast
+ * shadow samples this one light disc, so direction, softness and umbra agree
+ * between paper, hardware and the folder's own fold shadow. */
+export const deskLight = { x: 0.35, y: 0.45, radius: 0.11, opacity: 0.38 };
 
 export const folderOutlines = {
   front:
@@ -23,15 +13,15 @@ export const folderOutlines = {
   back: "M-2 0 H997 Q1032 0 1032 27 V474 Q1032 492 1018 504 L1010 511 Q1000 520 1000 541 V974 Q1000 1000 965 1000 H-2 Z",
 };
 
-export function folderLightRays(light: FolderLight, count = 64) {
+export function folderLightRays(count: number) {
   return Array.from({ length: count }, (_, i) => {
-    const radius = light.radius * Math.sqrt((i + 0.5) / count);
+    const radius = deskLight.radius * Math.sqrt((i + 0.5) / count);
     const angle = i * Math.PI * (3 - Math.sqrt(5));
 
     // Rounded well below a visible step: hundreds are written into the page.
     return {
-      x: Number((light.x + radius * Math.cos(angle)).toFixed(4)),
-      y: Number((light.y + radius * Math.sin(angle)).toFixed(4)),
+      x: Number((deskLight.x + radius * Math.cos(angle)).toFixed(4)),
+      y: Number((deskLight.y + radius * Math.sin(angle)).toFixed(4)),
     };
   });
 }
@@ -78,11 +68,6 @@ export function projectFolderShadow(
 }
 
 // Desk and hardware shadows
-/** One light for the whole desk: the folder's small area light, above-left.
- * Every cast shadow samples the same light disc, so direction, softness and
- * umbra agree between paper, hardware and the folder's own fold shadow. */
-export const deskLight: FolderLight = defaultFolderLight;
-
 // A shadow is light taken away: it may only darken what it falls on, evenly in
 // every channel. Black at opacity a multiplies the surface by (1 - a), on dark
 // a dark surface and white paper alike (a tinted ink would lighten or tint it).
@@ -98,18 +83,17 @@ type Primitive = [
 
 /** The penumbra is the light disc's footprint at the caster's height. Sample
  * the disc densely enough that neighbouring rays land about a pixel apart. */
-export function deskRays(height: number, light = deskLight) {
-  const penumbra = 2 * light.radius * Math.max(0, height);
+export function deskRays(height: number) {
+  const penumbra = 2 * deskLight.radius * Math.max(0, height);
 
   return folderLightRays(
-    light,
     Math.max(6, Math.min(40, Math.ceil(Math.PI * penumbra * penumbra))),
   );
 }
 
 /** Alpha compositing N fully overlapping samples reproduces the umbra. */
-export const rayOpacity = (count: number, light = deskLight) =>
-  1 - Math.pow(1 - Math.max(0, Math.min(0.95, light.opacity)), 1 / count);
+export const rayOpacity = (count: number) =>
+  1 - Math.pow(1 - deskLight.opacity, 1 / count);
 
 /** A flat caster `height` px above its receiver: each ray displaces the whole
  * silhouette by its own offset on the receiving plane, given in the filter's
@@ -475,7 +459,7 @@ export function aimMagnet(magnet: HTMLElement) {
 /** A pen turned on the desk: show the renders lit for the nearest 15° turn
  * (each loaded before it is swapped in), and re-aim its swept shadow, whose
  * rays are fixed on screen while the pen's own frame turns. */
-export function aimPen(pen: SVGSVGElement) {
+function aimPen(pen: SVGSVGElement) {
   const m = pen.getScreenCTM();
 
   // Face-down (mirrored) it is out of sight.
@@ -564,11 +548,9 @@ export function refreshRayShadows(root: HTMLElement) {
 /** A pushpin: the needle runs from its tip in the paper up to a cap
  * `capHeight` px above it, leaning `lean` units toward local -y (as drawn).
  * Each ray projects the needle and the cap body onto the paper. */
-export function pinShadowSamples(
-  toLocal: (v: Vector) => Vector,
-  capHeight = 12,
-  lean = 23,
-) {
+export function pinShadowSamples(toLocal: (v: Vector) => Vector) {
+  const capHeight = 12,
+    lean = 23;
   const rays = deskRays(capHeight);
 
   const at = (t: number, ray: Vector) => {

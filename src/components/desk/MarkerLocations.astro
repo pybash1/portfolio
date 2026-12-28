@@ -1,18 +1,13 @@
 ---
 import { componentId } from "../../lib/deskGraphics";
+import { crosses } from "../../lib/indiaMap";
 
-interface Props {
-  locations: { x: number; y: number; name?: string; state?: string }[];
-  id?: string;
-}
+const id = componentId("marks");
 
-const { locations } = Astro.props;
-const id = componentId("marker-locations", Astro.props.id);
-
-const marks = locations.map((location) => {
+const marks = crosses.map((location) => {
   let seed = 2166136261;
 
-  for (const char of location.name ?? `${location.x},${location.y}`)
+  for (const char of location.name)
     seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
 
   const textureSeed = (seed % 997) + 1;
@@ -52,7 +47,6 @@ const marks = locations.map((location) => {
 ---
 
 <svg
-  data-marker-locations
   aria-hidden="true"
   viewBox="0 0 600 676"
   class="pointer-events-none absolute inset-0 z-30 h-full w-full text-marker mix-blend-multiply"
@@ -103,18 +97,11 @@ const marks = locations.map((location) => {
     marks.map(
       ({ x, y, name, state, angle, scaleX, scaleY, paths, circled }, i) => (
         <g
-          data-marker-location
-          data-city={name}
-          data-circled={String(circled)}
           transform={`translate(${x} ${y}) rotate(${angle}) scale(${scaleX} ${scaleY})`}
         >
-          {name && (
-            <title>
-              {name}
-              {state ? `, ${state}` : ""} —{" "}
-              {circled ? "circled X" : "marked with an X"}
-            </title>
-          )}
+          <title>
+            {name}, {state} — {circled ? "circled X" : "marked with an X"}
+          </title>
           <g filter={`url(#${id}-ink-${i})`}>
             {paths.map(({ d, width, opacity }) => (
               <g>

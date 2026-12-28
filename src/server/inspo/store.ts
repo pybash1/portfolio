@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { asc, eq, sql, DrizzleQueryError } from "drizzle-orm";
-import { database, type Database } from "../db/client";
+import { database } from "../db/client";
 import { inspoItems } from "../db/schema";
 import type { InspoItem } from "../../components/inspo/types";
 import { itemUrlKey } from "../../lib/inspo";
@@ -18,18 +18,11 @@ export interface ItemStore {
 export function storageConfigured(): boolean {
   return !!env("DATABASE_URL");
 }
-export function itemStore(): ItemStore {
-  if (!storageConfigured())
-    throw new EditorError("Publishing has not been configured yet.", 503);
-  return createPostgresStore(database());
-}
 
 /** Return only public collection data, and never include provider errors in responses. */
-export async function availableInspoItems(
-  readItems: () => Promise<InspoItem[]> = () => itemStore().read(),
-): Promise<InspoItem[]> {
+export async function availableInspoItems(): Promise<InspoItem[]> {
   try {
-    return await readItems();
+    return await itemStore().read();
   } catch {
     throw new EditorError("Homelab is down", 503);
   }
@@ -56,7 +49,10 @@ function itemSource(item: InspoItem) {
 }
 
 /** Unique hashes keep long URLs out of PostgreSQL's B-tree index size limit. */
-export function createPostgresStore(db: Database): ItemStore {
+export function itemStore(): ItemStore {
+  if (!storageConfigured())
+    throw new EditorError("Publishing has not been configured yet.", 503);
+  const db = database();
   return {
     async read() {
       const rows = await db
@@ -135,9 +131,7 @@ export function createPostgresStore(db: Database): ItemStore {
       }
       await db.delete(inspoItems).where(eq(inspoItems.id, id));
     },
-    async asset(bytes, extension, contentType) {
-      return uploadInspoAsset(bytes, extension, contentType);
-    },
+    asset: uploadInspoAsset,
     async discardAsset(src) {
       const key = inspoAssetKey(src);
       if (key) await deleteInspoAsset(key);

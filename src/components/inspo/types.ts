@@ -16,8 +16,6 @@ export const formatLabels = {
   website: "Website",
 } as const;
 
-export type Format = keyof typeof formatLabels;
-
 interface BaseItem {
   id: string;
   title: string;

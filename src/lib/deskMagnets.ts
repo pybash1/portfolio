@@ -43,13 +43,9 @@ const placed =
   "pointer-events-auto absolute grid aspect-square cursor-grab touch-none select-none outline-none focus-visible:opacity-80";
 
 export function initializeMagnets(canvas: HTMLElement) {
-  if (canvas.dataset.magnetsReady) return;
-  canvas.dataset.magnetsReady = "true";
-
-  const owned = <T extends Element>(selector: string) =>
-    [...canvas.querySelectorAll<T>(selector)].filter(
-      (el) => el.closest("[data-desk-canvas]") === canvas,
-    );
+  const owned = <T extends Element>(selector: string) => [
+    ...canvas.querySelectorAll<T>(selector),
+  ];
 
   const counts = new Map<string, number>();
 

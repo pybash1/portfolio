@@ -76,11 +76,8 @@ export function inspoAssetKey(src: string): string | null {
   return path.split("/").includes("..") ? null : path;
 }
 
-export async function deleteInspoAsset(
-  key: string,
-  target?: { client: S3Client; bucket: string },
-): Promise<void> {
-  const { client, bucket } = target ?? s3();
+export async function deleteInspoAsset(key: string): Promise<void> {
+  const { client, bucket } = s3();
   await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }
 
@@ -88,13 +85,12 @@ export async function uploadInspoAsset(
   bytes: Buffer,
   extension: string,
   contentType: string,
-  target?: { client: S3Client; bucket: string },
 ): Promise<string> {
   // Names are random, never derived from the request or the uploaded file.
   const name = `${randomUUID()}.${extension}`;
   if (!validAssetName(name)) throw new EditorError("Invalid media filename.");
   const url = assetUrl(name);
-  const { client, bucket } = target ?? s3();
+  const { client, bucket } = s3();
   await client.send(
     new PutObjectCommand({
       Bucket: bucket,
@@ -107,12 +103,9 @@ export async function uploadInspoAsset(
   return url;
 }
 
-export async function readInspoAsset(
-  name: string,
-  target?: { client: S3Client; bucket: string },
-): Promise<Uint8Array | null> {
+export async function readInspoAsset(name: string): Promise<Uint8Array | null> {
   if (!validAssetName(name)) return null;
-  const { client, bucket } = target ?? s3();
+  const { client, bucket } = s3();
   try {
     const result = await client.send(
       new GetObjectCommand({ Bucket: bucket, Key: `inspo/${name}` }),

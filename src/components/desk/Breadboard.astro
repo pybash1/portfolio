@@ -15,12 +15,11 @@ import {
  * An LED and a coin cell sit on it, drawn here: jumperWires.ts lights the LED
  * (data-powered) when the wires complete the circuit. */
 interface Props {
-  angle?: number;
-  id?: string;
+  angle: number;
 }
 
-const { angle = 0 } = Astro.props;
-const id = componentId("breadboard", Astro.props.id);
+const { angle } = Astro.props;
+const id = componentId("breadboard");
 
 // The same scale as the pens: 292 px for the pen's 139.5 mm.
 const k = 292 / 139.5;

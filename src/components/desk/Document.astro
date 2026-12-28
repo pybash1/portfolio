@@ -6,15 +6,15 @@ import MetalClip from "./MetalClip.astro";
 
 interface Props {
   title: string;
-  paragraphs?: string[];
-  signature?: string;
-  postscript?: string;
+  paragraphs: string[];
+  signature: string;
+  postscript: string;
   class?: string;
 }
 
 const {
   title,
-  paragraphs = [],
+  paragraphs,
   signature,
   postscript,
   class: className,
@@ -27,7 +27,6 @@ const {
 >
   <PaperSurface seed={title} material="laid" />
   <MetalClip
-    kind="paperclip"
     color="blue"
     class="absolute right-3 -top-[19px] z-40 w-12"
   />
@@ -53,20 +52,12 @@ const {
     {paragraphs.map((p) => <p>{p}</p>)}
     <slot />
   </div>
-  {
-    signature && (
-      <p class="mb-5 mt-4 -rotate-6 text-right font-signature text-[36px] lg:text-[28px] leading-none text-[#1d3050] [-webkit-text-stroke:0.4px_currentColor]">
-        {signature}
-      </p>
-    )
-  }
-  {
-    postscript && (
-      <div class="-rotate-2 border-t border-stamp/40 pt-3">
-        <MarkerText text={postscript} width={300} size={13} />
-      </div>
-    )
-  }
+  <p class="mb-5 mt-4 -rotate-6 text-right font-signature text-[36px] lg:text-[28px] leading-none text-[#1d3050] [-webkit-text-stroke:0.4px_currentColor]">
+    {signature}
+  </p>
+  <div class="-rotate-2 border-t border-stamp/40 pt-3">
+    <MarkerText text={postscript} width={300} size={13} />
+  </div>
   <PaperCrease seed={title} axis="vertical" position={34} />
   <span
     aria-hidden="true"

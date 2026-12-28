@@ -9,7 +9,7 @@ import { EditorError } from "./http";
 import { fetchPublicPage, publicTarget } from "./publicFetch";
 import { sign, validSignature } from "./auth";
 
-export function decodeHtmlTitle(value: string): string {
+function decodeHtmlTitle(value: string): string {
   const named: Record<string, string> = {
     amp: "&",
     quot: '"',
@@ -33,8 +33,8 @@ export function decodeHtmlTitle(value: string): string {
 }
 
 async function pageTitle(url: string, fallback: string): Promise<string> {
-  const response = await fetchPublicPage(url);
-  const title = response.body
+  const body = await fetchPublicPage(url);
+  const title = body
     .toString("utf8")
     .match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
     ?.replace(/\s+/g, " ")

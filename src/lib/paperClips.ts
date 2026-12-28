@@ -57,13 +57,9 @@ const aim = (element: SVGSVGElement, height?: number) => {
 };
 
 export function initializePaperClips(canvas: HTMLElement) {
-  if (canvas.dataset.clipsReady) return;
-  canvas.dataset.clipsReady = "true";
-
-  const owned = <T extends Element>(selector: string) =>
-    [...canvas.querySelectorAll<T>(selector)].filter(
-      (el) => el.closest("[data-desk-canvas]") === canvas,
-    );
+  const owned = <T extends Element>(selector: string) => [
+    ...canvas.querySelectorAll<T>(selector),
+  ];
 
   const surfaces = owned<HTMLElement>("[data-clip-surface]");
   const surfaceKeys = new Map<HTMLElement, string>();
@@ -339,30 +335,11 @@ export function initializePaperClips(canvas: HTMLElement) {
   // Attachments stay on their physical paper/leaf. Closing the opposite leaf
   // must not transplant an interior clip onto the outside of the back cover.
   const place = (clip: Clip, placement: Placement) => {
-    let surface = surfaces.find(
+    const surface = surfaces.find(
       (surface) => surfaceKeys.get(surface) === placement.surface,
     );
 
     if (placement.surface && !surface) return false;
-
-    // Recover attachments saved against the old full-spread backing without
-    // discarding the visitor's other clip placements.
-    if (surface?.hasAttribute("data-folder-board")) {
-      const side = placement.x < 0.5 ? "left" : "right";
-
-      surface =
-        surface
-          .closest("[data-work-folder]")
-          ?.querySelector<HTMLElement>(`[data-folder-leaf="${side}"]`) ??
-        undefined;
-
-      if (!surface) return false;
-      placement.surface = surfaceKeys.get(surface)!;
-      placement.x = side === "left" ? 1 - 2 * placement.x : 2 - 2 * placement.x;
-
-      if (placement.edge === "left" || placement.edge === "right")
-        placement.edge = placement.edge === "left" ? "right" : "left";
-    }
 
     if (surface && hinged(surface, placement.edge)) return false;
 

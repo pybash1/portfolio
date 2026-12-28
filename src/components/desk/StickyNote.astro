@@ -6,10 +6,9 @@
 interface Props {
   text: string;
   color?: string;
-  class?: string;
 }
 
-const { text, color = "#f7e56f", class: className } = Astro.props;
+const { text, color = "#f7e56f" } = Astro.props;
 
 const paper =
   "absolute inset-x-0 bg-(color:--note) bg-[url('/textures/paper-grain.svg')] bg-blend-multiply";
@@ -22,10 +21,7 @@ const ease =
   data-focus-turn="0"
   aria-label={`Sticky note: ${text}`}
   style={`--note:${color}`}
-  class:list={[
-    "relative isolate aspect-square w-30 [container-type:inline-size]",
-    className,
-  ]}
+  class="relative isolate aspect-square w-30 [container-type:inline-size]"
 >
   <!-- Under the lifted part: a soft shadow that grows away from the strip,
        with only a tight contact shadow under the strip itself. -->

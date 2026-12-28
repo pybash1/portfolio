@@ -5,7 +5,6 @@ import type {
   PreviewFont,
 } from "../components/inspo/types";
 
-// Board search and layout
 // Board search
 const normalize = (value: string) =>
   value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -326,9 +325,8 @@ export type EditorFields =
 export interface UrlDraft {
   url: string;
   title: string;
-  kind: InspoItem["kind"];
+  kind: "website" | "music" | "video" | "youtube" | "figma" | "embed";
   description: string;
-  text?: string;
   image?: PreviewImage;
   embed?: Embed;
   mediaSrc?: string;

@@ -22,12 +22,10 @@ interface Props {
   label: string;
   referenceNo: string;
   startDate: string;
-  projects?: { name: string; category: string; year: string; href: string }[];
+  projects: { name: string; category: string; year: string; href: string }[];
   /** A field-notes pocket of journal articles, with this label. */
-  pocket?: { label: string };
-  photo?: { src: string; alt: string; caption?: string };
-  class?: string;
-  open?: boolean;
+  pocket: { label: string };
+  photo: { src: string; alt: string; caption: string };
 }
 
 const {
@@ -36,11 +34,9 @@ const {
   label,
   referenceNo,
   startDate,
-  projects = [],
+  projects,
   pocket,
   photo,
-  class: className,
-  open = true,
 } = Astro.props;
 
 const id = componentId("folder");
@@ -56,22 +52,16 @@ const nominal = (folderHeight * 2000) / 700;
 
 <div
   data-work-folder
-  data-open={String(open)}
+  data-open="true"
   data-fold-side="left"
-  data-folder-facing={open ? "open" : "closed"}
-  data-fold-rest={open ? "open" : "closed"}
-  style={{
-    "--folder-hinge-left": open ? "6px" : "0px",
-    "--folder-hinge-right": "6px",
-  }}
+  data-folder-facing="open"
+  data-fold-rest="open"
+  style="--folder-hinge-left:6px;--folder-hinge-right:6px"
   role="button"
   tabindex="0"
-  aria-expanded={open}
+  aria-expanded="true"
   aria-label={`Open or close ${title}`}
-  class:list={[
-    "group/folder pointer-events-none relative w-full perspective:-[1800px]",
-    className,
-  ]}
+  class="group/folder pointer-events-none relative w-full perspective:-[1800px]"
 >
   <!-- Ray-traced desk shadow: the stationary leaf lies 8px up; the cover is
      projected about the hinge as it turns, resting on the papers when shut. -->
@@ -110,11 +100,7 @@ const nominal = (folderHeight * 2000) / 700;
             <path
               data-desk-cover
               d={folderOutlines.front}
-              transform={
-                open
-                  ? `translate(${ray.x * nominal} ${ray.y * nominal})`
-                  : `matrix(-1 0 0 1 ${2000 + ray.x * nominal} ${ray.y * nominal})`
-              }
+              transform={`translate(${ray.x * nominal} ${ray.y * nominal})`}
             />
           </g>
         ))
@@ -130,12 +116,9 @@ const nominal = (folderHeight * 2000) / 700;
       data-folder-board
       data-clip-surface
       data-clip-surface-key="0"
-      inert={!open}
-      aria-hidden={!open}
       class="pointer-events-auto absolute inset-0 isolate [transform:translateZ(-3px)] group-data-[fold-rest=closed]/folder:invisible"
     >
       <div
-        data-folder-spine-backing
         class="absolute inset-0 isolate [clip-path:inset(0_calc(50%_-_min(5px,var(--folder-hinge-right)))_0_calc(50%_-_min(5px,var(--folder-hinge-left))))]"
       >
         <FolderStock spread />
@@ -146,7 +129,6 @@ const nominal = (folderHeight * 2000) / 700;
        The cover's half of the crease is exposed only under the cover's own
        footprint, so it is hidden by the lifting cover rather than faded. -->
     <svg
-      data-folder-spine
       aria-hidden="true"
       viewBox="0 0 20 1000"
       preserveAspectRatio="none"
@@ -196,13 +178,10 @@ const nominal = (folderHeight * 2000) / 700;
       </div>
       <div
         data-folder-inside
-        inert={!open}
-        aria-hidden={!open}
         class="absolute inset-0 isolate [container-type:inline-size] [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] [&>[data-paper-backing]]:filter-none"
       >
         <FolderStock back />
         <div
-          data-folder-papers
           class="absolute inset-0 group-data-[fold-rest=closed]/folder:invisible"
         >
           <div
@@ -277,7 +256,7 @@ const nominal = (folderHeight * 2000) / 700;
                   </g>
                 </svg>
               </div>
-              <p class="font-book text-[3.3cqw] leading-snug">
+              <p class="text-[3.3cqw] leading-snug">
                 Start with a stray thought. Give it a shape before deciding
                 whether it needs a screen.
               </p>
@@ -304,10 +283,10 @@ const nominal = (folderHeight * 2000) / 700;
               <p class="font-typewriter text-[1.7cqw]">
                 {referenceNo} / working copy
               </p>
-              <h2 class="mt-[8%] border-b border-[#504c37]/50 pb-[6%] font-book text-[6.5cqw] leading-[.95]">
+              <h2 class="mt-[8%] border-b border-[#504c37]/50 pb-[6%] text-[6.5cqw] leading-[.95]">
                 Notes on the maker
               </h2>
-              <p class="mt-[8%] font-book text-[3.6cqw] leading-snug">
+              <p class="mt-[8%] text-[3.6cqw] leading-snug">
                 Builder, engineer, curious person. I like making things, taking
                 them apart, and finding what could be better.
               </p>
@@ -348,7 +327,7 @@ const nominal = (folderHeight * 2000) / 700;
             />
             <div class="flex h-full flex-col text-[#3f443b]">
               <div class="flex items-start justify-between border-b-2 border-[#6d7768]/60 pb-[3%]">
-                <h2 class="font-book text-[4.7cqw] leading-none">
+                <h2 class="text-[4.7cqw] leading-none">
                   Field record
                 </h2>
                 <span class="font-typewriter text-[1.6cqw]">{referenceNo}</span>
@@ -408,14 +387,12 @@ const nominal = (folderHeight * 2000) / 700;
                       class="block py-[3%] hover:text-[#f1dfba]"
                     >
                       <div class="flex items-baseline justify-between gap-[4%]">
-                        <>
-                          <h3 class="font-book text-[4.5cqw] leading-none">
-                            {project.name}
-                          </h3>
-                          <span class="font-typewriter text-[1.7cqw]">
-                            {project.year}
-                          </span>
-                        </>
+                        <h3 class="text-[4.5cqw] leading-none">
+                          {project.name}
+                        </h3>
+                        <span class="font-typewriter text-[1.7cqw]">
+                          {project.year}
+                        </span>
                       </div>
                       <p class="mt-[2%] font-print text-[1.9cqw] leading-tight">
                         {project.category}
@@ -429,14 +406,12 @@ const nominal = (folderHeight * 2000) / 700;
           </div>
           <!-- The fastener holds the papers to the folder, and stays when they leave. -->
           <MetalClip
-            id={`${id}-fastener`}
             kind="fastener"
             class="absolute left-[6.35%] top-[36.5%] z-40 w-[5.2%]"
           />
         </div>
         <!-- Fixed to the exposed back tab, clear of the front cover when shut. -->
         <div
-          data-folder-archive-label
           style={{
             maskImage: paperEdgeMask(`${referenceNo}:archive-label`),
             maskSize: "100% 100%",
@@ -453,37 +428,35 @@ const nominal = (folderHeight * 2000) / 700;
             class="relative z-40 font-typewriter text-[1.7cqw] leading-none text-[#54503e] [writing-mode:vertical-rl]"
             >{referenceNo}</span
           >
-          <Grain material="cotton" strength="heavy" creases={false} />
+          <Grain material="cotton" strength="heavy" />
         </div>
-        <FolderShadow {open} />
+        <FolderShadow />
       </div>
     </div>
     <!-- Each leaf has a permanent inside and outside and folds about the spine. -->
     <div
-      data-folder-cover
       data-folder-leaf="left"
-      data-leaf-facing={open ? "open" : "closed"}
+      data-leaf-facing="open"
       data-clip-surface
       data-clip-surface-key="3"
-      style={`transform:rotateY(${open ? -180 : 0}deg)`}
+      style="transform:rotateY(-180deg)"
       class="pointer-events-auto absolute inset-y-0 left-1/2 z-40 w-1/2 origin-left transition-transform duration-[1000ms] ease-[cubic-bezier(.22,.68,.15,1)] [transform-style:preserve-3d] motion-reduce:transition-none"
     >
       <div
         data-folder-exterior="front"
-        inert={open}
-        aria-hidden={open}
+        inert
+        aria-hidden="true"
         class="absolute inset-0 isolate [container-type:inline-size] [backface-visibility:hidden] [transform:translateZ(1px)] [&>[data-paper-backing]]:filter-none"
       >
         <FolderStock reverse />
         <div
-          data-folder-cover-label
           data-ray-caster={`${id}-label-shadow`}
           style={`filter:url(#${id}-label-shadow)`}
           class="absolute left-[22%] top-[14%] flex h-[28%] w-[51%] flex-col rounded-[3%] bg-[#f4efd5] px-[3%] py-[2.6%] text-center text-[#22251e]"
         >
           <RayShadow id={`${id}-label-shadow`} height={1} />
           <div
-            class="flex items-center justify-center gap-[5%] pb-[5%] font-book text-[3cqw] font-bold uppercase leading-none"
+            class="flex items-center justify-center gap-[5%] pb-[5%] text-[3cqw] font-bold uppercase leading-none"
           >
             <span aria-hidden="true" class="text-[5cqw]">✣</span><p>
               {label}
@@ -517,7 +490,6 @@ const nominal = (folderHeight * 2000) / 700;
           <Grain material="cotton" strength="light" />
         </div>
         <div
-          data-folder-cover-stamp
           class="absolute bottom-[13%] left-[15%] flex h-[13%] w-[68%] -rotate-[.4deg] flex-col bg-[#bd272c] px-[2.5%] py-[1.7%] text-center"
         >
           <span
@@ -525,7 +497,7 @@ const nominal = (folderHeight * 2000) / 700;
             >Unfinished</span
           >
           <p
-            class="mt-[2%] border-t border-dashed border-[#752b26]/50 pt-[1%] font-book text-[2.7cqw] italic leading-tight text-[#29271f]"
+            class="mt-[2%] border-t border-dashed border-[#752b26]/50 pt-[1%] text-[2.7cqw] italic leading-tight text-[#29271f]"
           >
             Case still open.
           </p>
@@ -533,103 +505,75 @@ const nominal = (folderHeight * 2000) / 700;
         </div>
       </div>
       <div
-        data-folder-interior
         data-folder-inside
-        inert={!open}
-        aria-hidden={!open}
         class="absolute inset-0 isolate [container-type:inline-size] [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] [&>[data-paper-backing]]:filter-none"
       >
         <FolderStock />
         <div
-          data-folder-papers
           class="absolute inset-0 group-data-[fold-rest=closed]/folder:invisible"
         >
-          {
-            photo && (
-              <>
-                <div
-                  data-folder-envelope
-                  aria-hidden="true"
-                  class="absolute isolate left-[44%] top-[10%] h-[44%] w-[47%] -rotate-[3deg]"
-                >
-                  <PaperSurface
-                    seed={`${referenceNo}:envelope`}
-                    material="kraft"
-                    color="#b9915c"
-                    height={4}
-                  />
-                  <svg
-                    viewBox="0 0 100 130"
-                    preserveAspectRatio="none"
-                    class="absolute inset-0 h-full w-full"
-                  >
-                    <>
-                      <path
-                        d="M1 24L49 68Q51 70 53 68L99 24M1 129L37 78M99 129L63 78"
-                        fill="none"
-                        stroke="#6c4c2d"
-                        stroke-opacity=".32"
-                        stroke-width=".5"
-                      />
-                      <path
-                        d="M2 130H98"
-                        stroke="#e4bf87"
-                        stroke-opacity=".6"
-                        stroke-width="1"
-                      />
-                    </>
-                  </svg>
-                </div>
-                <div
-                  aria-hidden="true"
-                  class="absolute left-[43%] top-[2%] h-[37%] w-[46%] -rotate-[2deg] bg-[#e4e7d0] bg-[linear-gradient(#6f9d9b44_1px,transparent_1px),linear-gradient(90deg,#6f9d9b44_1px,transparent_1px)] bg-size-[8px_8px]"
-                  data-ray-caster={`${id}-grid-shadow`}
-                  style={`filter:url(#${id}-grid-shadow)`}
-                />
-                <RayShadow id={`${id}-grid-shadow`} height={2} />
-                <div
-                  data-folder-photo
-                  data-ray-caster={`${id}-photo-shadow`}
-                  style={`filter:url(#${id}-photo-shadow)`}
-                  class="absolute isolate left-[45%] top-[3%] h-[34%] w-[44%] -rotate-[8deg] bg-[#f3edda] p-[2%] pb-[7%]"
-                >
-                  <RayShadow id={`${id}-photo-shadow`} height={4} />
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    class="h-full w-full object-cover"
-                    loading="lazy"
-                    draggable="false"
-                  />
-                  {photo.caption && (
-                    <div class="absolute bottom-[3%] left-[5%] right-[3%]">
-                      <MarkerText text={photo.caption} width={160} size={11} />
-                    </div>
-                  )}
-                </div>
-              </>
-            )
-          }
+          <div
+            aria-hidden="true"
+            class="absolute isolate left-[44%] top-[10%] h-[44%] w-[47%] -rotate-[3deg]"
+          >
+            <PaperSurface
+              seed={`${referenceNo}:envelope`}
+              material="kraft"
+              color="#b9915c"
+              height={4}
+            />
+            <svg
+              viewBox="0 0 100 130"
+              preserveAspectRatio="none"
+              class="absolute inset-0 h-full w-full"
+            >
+              <path
+                d="M1 24L49 68Q51 70 53 68L99 24M1 129L37 78M99 129L63 78"
+                fill="none"
+                stroke="#6c4c2d"
+                stroke-opacity=".32"
+                stroke-width=".5"
+              />
+              <path
+                d="M2 130H98"
+                stroke="#e4bf87"
+                stroke-opacity=".6"
+                stroke-width="1"
+              />
+            </svg>
+          </div>
+          <div
+            aria-hidden="true"
+            class="absolute left-[43%] top-[2%] h-[37%] w-[46%] -rotate-[2deg] bg-[#e4e7d0] bg-[linear-gradient(#6f9d9b44_1px,transparent_1px),linear-gradient(90deg,#6f9d9b44_1px,transparent_1px)] bg-size-[8px_8px]"
+            data-ray-caster={`${id}-grid-shadow`}
+            style={`filter:url(#${id}-grid-shadow)`}
+          />
+          <RayShadow id={`${id}-grid-shadow`} height={2} />
+          <div
+            data-ray-caster={`${id}-photo-shadow`}
+            style={`filter:url(#${id}-photo-shadow)`}
+            class="absolute isolate left-[45%] top-[3%] h-[34%] w-[44%] -rotate-[8deg] bg-[#f3edda] p-[2%] pb-[7%]"
+          >
+            <RayShadow id={`${id}-photo-shadow`} height={4} />
+            <img
+              src={photo.src}
+              alt={photo.alt}
+              class="h-full w-full object-cover"
+              loading="lazy"
+              draggable="false"
+            />
+            <div class="absolute bottom-[3%] left-[5%] right-[3%]">
+              <MarkerText text={photo.caption} width={160} size={11} />
+            </div>
+          </div>
           <div
             data-clip-surface
             data-clip-surface-key="1"
             class="absolute isolate left-[19%] top-[36%] h-[57%] w-[39%] -rotate-[.7deg]"
           >
-            {
-              pocket ? (
-                <JournalPocket label={pocket.label} class="h-full" />
-              ) : (
-                <PaperSurface
-                  seed={`${referenceNo}:left`}
-                  material="laid"
-                  color="#f1ecd8"
-                  height={4}
-                />
-              )
-            }
+            <JournalPocket label={pocket.label} />
           </div>
           <figure
-            data-folder-polaroid
             data-ray-caster={`${id}-portrait-shadow`}
             style={`filter:url(#${id}-portrait-shadow)`}
             class="absolute bottom-[5%] right-[6%] h-[30%] w-[32%] rotate-[3deg] bg-[#eee9dc] p-[clamp(4px,1.5cqw,6px)] shadow-[inset_0_0_8px_#aa9e7940]"
@@ -649,8 +593,6 @@ const nominal = (folderHeight * 2000) / 700;
         </div>
       </div>
       <MetalClip
-        id={`${id}-paperclip`}
-        kind="paperclip"
         color="red"
         class="absolute -bottom-[19px] left-8 z-40 w-12 rotate-180"
       />
@@ -661,9 +603,10 @@ const nominal = (folderHeight * 2000) / 700;
   import {
     folderOutlines,
     projectFolderShadow,
+    screenToLocal,
+    turningSheetMatrix,
     type FolderSide,
   } from "../../lib/rayShadow";
-  import { screenToLocal, turningSheetMatrix } from "../../lib/rayShadow";
 
   document
     .querySelectorAll<HTMLElement>("[data-work-folder]")
@@ -672,9 +615,8 @@ const nominal = (folderHeight * 2000) / 700;
         ...folder.querySelectorAll<HTMLElement>("[data-folder-leaf]"),
       ];
 
-      // Left is the default closing side, including initially closed folders.
+      // Left is the default closing side.
       let cover = leaves.find((leaf) => leaf.dataset.folderLeaf === "left")!;
-      folder.dataset.foldSide = "left";
       const contents = folder.querySelector<HTMLElement>("[data-folder-open]");
 
       const exteriors = [
@@ -792,8 +734,6 @@ const nominal = (folderHeight * 2000) / 700;
         // Paint on the receiving face, never above the moving cover in 3D space.
         if (shadow.parentElement !== receivingFace)
           receivingFace.append(shadow);
-
-        shadow.dataset.shadowSide = side;
 
         receiver.setAttribute(
           "d",

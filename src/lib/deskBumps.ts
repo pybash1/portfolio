@@ -97,9 +97,6 @@ type Overlay = {
 };
 
 export function initializeBumps(canvas: HTMLElement) {
-  if (canvas.dataset.bumpsReady) return;
-  canvas.dataset.bumpsReady = "true";
-
   let frame = 0,
     count = 0;
 
@@ -616,14 +613,6 @@ export function initializeBumps(canvas: HTMLElement) {
 
     existing?.layers.forEach((layer) => layer.remove());
     const layers = build(shape, host, local, ctm);
-
-    // Which hardware this dent belongs to (for inspection).
-    const tagged = hardware as HTMLElement | SVGElement;
-    tagged.dataset.bumpId ||= String(++count);
-
-    layers.forEach((layer) => {
-      layer.dataset.bumpFor = tagged.dataset.bumpId!;
-    });
 
     // A new dent eases in as the sheet settles; a rebuild of the same one swaps silently.
     if (fade === "in" && !(existing && existing.host === host)) {

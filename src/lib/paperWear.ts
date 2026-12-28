@@ -1,5 +1,5 @@
 // Paper edge wear
-export type PaperWear = "paper" | "photo" | "ticket" | "card" | "sharp";
+export type PaperWear = "paper" | "photo" | "ticket" | "sharp";
 
 export function paperRandom(seed: string) {
   let value = 2166136261;
@@ -23,7 +23,7 @@ const svgImage = (svg: string) =>
 export function paperEdgeMask(seed: string, wear: PaperWear = "paper") {
   if (wear === "sharp") return "none";
   const random = paperRandom(`${seed}:${wear}`);
-  const depth = { paper: 3.3, photo: 1.7, ticket: 5, card: 2.2 }[wear];
+  const depth = { paper: 3.3, photo: 1.7, ticket: 5 }[wear];
   const corner = wear === "photo" ? 5 : wear === "ticket" ? 9 : 6;
   const points: string[] = [];
 
@@ -124,10 +124,8 @@ function rimWidth(random: () => number, torn: boolean) {
   return wander.map((value) => Math.max(0, 11 + value * 9 + random() * 3));
 }
 
-export function tornSheet(
-  seed: string,
-  edges: [Edge, Edge, Edge, Edge] = ["torn", "torn", "cut", "torn"],
-) {
+export function tornSheet(seed: string) {
+  const edges: Edge[] = ["torn", "torn", "cut", "torn"];
   const random = paperRandom(`${seed}:torn`);
   const outer: string[] = [];
   const inner: string[] = [];

@@ -1,19 +1,10 @@
 ---
-import PaperCrease from "./PaperCrease.astro";
-
 interface Props {
   strength?: "faint" | "light" | "heavy";
-  material?: "cotton" | "kraft" | "laid" | "card" | "photo" | "map";
-  seed?: string;
-  creases?: boolean;
+  material: "cotton" | "kraft" | "laid" | "card" | "photo";
 }
 
-const {
-  strength = "light",
-  material = "cotton",
-  seed = material,
-  creases = true,
-} = Astro.props;
+const { strength = "light", material } = Astro.props;
 
 const texture = {
   cotton: "bg-[url('/textures/paper-grain.svg')]",
@@ -21,7 +12,6 @@ const texture = {
   laid: "bg-[url('/textures/laid-paper.svg')]",
   card: "bg-[url('/textures/card-stock.svg')]",
   photo: "bg-[url('/textures/photo-emulsion.svg')]",
-  map: "bg-[url('/textures/laid-paper.svg')]",
 };
 
 const patina = {
@@ -33,13 +23,11 @@ const patina = {
   card: "bg-[radial-gradient(ellipse_at_0%_20%,#c4c68922,transparent_50%),radial-gradient(ellipse_at_100%_95%,#384a2838,transparent_45%)]",
   photo:
     "bg-[linear-gradient(125deg,#fffde41a,transparent_30%,transparent_65%,#3c635026),radial-gradient(ellipse_at_0%_100%,#677b5c26,transparent_45%)]",
-  map: "bg-[radial-gradient(ellipse_at_0%_0%,#566b4140,transparent_45%),radial-gradient(ellipse_at_95%_100%,#a18e5330,transparent_50%)]",
 };
 ---
 
 <span
   aria-hidden="true"
-  data-material={material}
   class="pointer-events-none absolute inset-0 z-30 rounded-[inherit] mix-blend-multiply"
 >
   <span
@@ -76,4 +64,3 @@ const patina = {
     />
   )
 }
-{material === "laid" && creases && <PaperCrease {seed} />}

@@ -52,7 +52,7 @@ const articles = (await getArticles()).slice(0, 3);
         {folder.title}
       </h2>
       <ul class="divide-y divide-[#462d27]/40">
-        {folder.projects?.map((project) => (
+        {folder.projects.map((project) => (
           <li>
             <a
               href={project.href}
@@ -84,13 +84,9 @@ const articles = (await getArticles()).slice(0, 3);
       color="#f3eedc"
       height={4}
     />
-    <MetalClip
-      kind="paperclip"
-      color="red"
-      class="absolute -top-[19px] right-4 z-40 w-11"
-    />
+    <MetalClip color="red" class="absolute -top-[19px] right-4 z-40 w-11" />
     <h2 class="text-[22px] uppercase leading-none tracking-wider text-stamp">
-      {folder.pocket?.label}
+      {folder.pocket.label}
     </h2>
     <ul class="mt-3 divide-y divide-ink/30 border-y border-ink/50">
       {articles.map((article) => (

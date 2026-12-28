@@ -4,23 +4,22 @@ import { componentId } from "../../lib/deskGraphics";
 
 interface Props {
   class?: string;
-  kind?: "bulldog" | "paperclip" | "fastener";
+  kind?: "paperclip" | "fastener";
   shape?: "gem" | "triangle";
-  id?: string;
   mounted?: boolean;
   color?: "steel" | "red" | "yellow" | "blue";
 }
 
 const {
   class: className,
-  kind = "bulldog",
+  kind = "paperclip",
   shape = "gem",
   mounted = true,
   color = "steel",
 } = Astro.props;
 
 const movable = kind === "paperclip";
-const id = componentId("clip", Astro.props.id);
+const id = componentId("clip");
 
 const coating = {
   steel: ["#263022", "#a9aaa0", "#f1efd5"],
@@ -108,8 +107,7 @@ const rearWire =
 
 // Nominal viewBox units per CSS px at the usual sizes; the runtime re-aims from
 // the clip's real on-screen transform.
-const unitsPerPx =
-  kind === "fastener" ? 1.4 : kind === "paperclip" ? 76 / 48 : 76 / 52;
+const unitsPerPx = movable ? 76 / 48 : 1.4;
 ---
 
 <svg
@@ -125,14 +123,9 @@ const unitsPerPx =
   data-ray-caster={movable ? `${id}-desk` : undefined}
   style={movable && !mounted ? `filter:url(#${id}-desk)` : undefined}
   data-hardware={kind}
-  data-shape={kind === "paperclip" ? shape : undefined}
+  data-shape={movable ? shape : undefined}
   data-mounted={mounted}
-  data-color={color}
-  viewBox={kind === "fastener"
-    ? "0 0 28 120"
-    : kind === "paperclip"
-      ? "0 0 76 140"
-      : "0 0 76 100"}
+  viewBox={movable ? "0 0 76 140" : "0 0 28 120"}
   class:list={[
     "overflow-visible",
     movable
@@ -186,87 +179,38 @@ const unitsPerPx =
     >
     <!-- Ray-traced from the desk light. A gem clip's loops bow ~5px off the
          paper (a wire-thick 2px shadow would hide under the wire itself); the
-         bulldog jaw and fastener stand a little higher. -->
-    <RayShadow
-      inline
-      id={`${id}-contact`}
-      height={5}
-      {unitsPerPx}
-      region="-70% -30% 240% 180%"
-    />
-    <RayShadow
-      inline
-      id={`${id}-jaw-shadow`}
-      height={kind === "fastener" ? 4 : 6}
-      {unitsPerPx}
-      region="-50% -50% 220% 220%"
-    />
-    <!-- Loose on the desk, or lifted while carried: the whole clip casts (CSS px). -->
+         fastener lies a little lower. -->
     {
-      movable && (
+      movable ? (
+        <>
+          <RayShadow
+            inline
+            id={`${id}-contact`}
+            height={5}
+            {unitsPerPx}
+            region="-70% -30% 240% 180%"
+          />
+          {/* Loose on the desk, or lifted while carried: the whole clip casts (CSS px). */}
+          <RayShadow
+            inline
+            id={`${id}-desk`}
+            height={6}
+            region="-40% -25% 180% 150%"
+          />
+        </>
+      ) : (
         <RayShadow
           inline
-          id={`${id}-desk`}
-          height={6}
-          region="-40% -25% 180% 150%"
+          id={`${id}-fastener-shadow`}
+          height={4}
+          {unitsPerPx}
+          region="-50% -50% 220% 220%"
         />
       )
     }
   </defs>
   {
-    kind === "bulldog" && (
-      <>
-        <path
-          d="M18 69h40v10H18z"
-          fill="#2d3629"
-          stroke="#b7bda0"
-          stroke-width=".8"
-        />
-        <path
-          d="M25 57 24 22C24 5 52 5 52 22L51 57"
-          stroke={`url(#${id}-metal)`}
-          stroke-width="7"
-        />
-        <path
-          d="M29 46V22c0-12 18-12 18 0v24"
-          stroke="#f4efda"
-          stroke-opacity=".6"
-          stroke-width="1"
-        />
-        <path
-          d="m21 52-5 27 44 0-5-27Z"
-          fill={`url(#${id}-face)`}
-          stroke="#32382f"
-        />
-        <path
-          d="M14 77h48v10H14z"
-          fill={`url(#${id}-metal)`}
-          stroke="#393d32"
-          filter={`url(#${id}-jaw-shadow)`}
-          data-ray-caster={`${id}-jaw-shadow`}
-        />
-        <path d="M15 79h46M20 84h37" stroke="#e3e4ce" stroke-opacity=".8" />
-        <path d="M27 59h22v11H27z" fill="#5e6757" />
-        <path d="M30 60h16" stroke="#c4c6ae" />
-        <circle cx="38" cy="22" r="5.5" stroke="#33382d" stroke-width="2" />
-        <circle cx="38" cy="22" r="4" stroke="#cccab3" />
-        <path
-          d="m19 80 8-.4m16 .4 13-.5M24 58l7-1m13 1 5-.5M36 13l-2 4"
-          stroke="#fffde4"
-          stroke-width=".65"
-          stroke-opacity=".65"
-        />
-        <path
-          d="m21 83 12-.4m9-3 5-.5m-9-13 4-1"
-          stroke="#202b21"
-          stroke-width=".5"
-          stroke-opacity=".7"
-        />
-      </>
-    )
-  }
-  {
-    kind === "paperclip" && (
+    movable && (
       <>
         <g data-gem-obverse>
           {/* The long rear arm disappears at the paper edge (y=30). */}
@@ -393,7 +337,7 @@ const unitsPerPx =
     )
   }
   {
-    kind === "fastener" && (
+    !movable && (
       <>
         <rect
           x="4"
@@ -403,8 +347,8 @@ const unitsPerPx =
           rx="9"
           fill={`url(#${id}-metal)`}
           stroke="#383e31"
-          filter={`url(#${id}-jaw-shadow)`}
-          data-ray-caster={`${id}-jaw-shadow`}
+          filter={`url(#${id}-fastener-shadow)`}
+          data-ray-caster={`${id}-fastener-shadow`}
         />
         <rect x="9" y="11" width="10" height="98" rx="4" fill="#252e26" />
         <path d="M7 9v100M20 9v100" stroke="#d9dbc0" stroke-width="1.5" />
@@ -413,10 +357,8 @@ const unitsPerPx =
           fill={`url(#${id}-face)`}
           stroke="#686f59"
         />
-        <>
-          <circle cx="14" cy="9" r="2" fill="#40483a" />
-          <circle cx="14" cy="111" r="2" fill="#40483a" />
-        </>
+        <circle cx="14" cy="9" r="2" fill="#40483a" />
+        <circle cx="14" cy="111" r="2" fill="#40483a" />
         <path
           d="m6 24 2 12m12 50 1 9M5 60l17-.5M8 14l2 1m9 89 2 1"
           stroke="#e9e6c8"

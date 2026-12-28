@@ -16,3 +16,8 @@ https://commons.wikimedia.org/wiki/File:Stamp_of_India_-_2016_-_Colnect_634127_-
 Government Open Data License – India
 https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf
 The stamp is shown with a clipped edge, rotation and decorative cancellation.
+
+Map geography (india-geography.svg)
+States and union territories: Survey of India, simplified for display.
+https://github.com/ramSeraph/indian_admin_boundaries/releases/tag/states
+Neighbors and rivers: Natural Earth 1:50m.

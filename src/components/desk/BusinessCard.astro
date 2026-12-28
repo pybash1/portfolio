@@ -12,11 +12,10 @@ interface Props {
   /** Bottom-left and bottom-right details (e.g. a website, an email). */
   details: [string, string];
   /** Where the second detail links to. */
-  href?: string;
-  class?: string;
+  href: string;
 }
 
-const { house, name, role, details, href, class: className } = Astro.props;
+const { house, name, role, details, href } = Astro.props;
 
 // A dagger with a short rule, as the card's ornament.
 const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
@@ -26,10 +25,7 @@ const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
   data-clip-surface
   data-focus-turn="-90"
   aria-label={`Business card: ${name}, ${role}. ${details.join(", ")}.`}
-  class:list={[
-    "relative isolate aspect-[2/3.5] [container-type:inline-size]",
-    className,
-  ]}
+  class="relative isolate aspect-[2/3.5] [container-type:inline-size]"
 >
   <PaperSurface
     seed={name}

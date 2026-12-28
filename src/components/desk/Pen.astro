@@ -17,13 +17,12 @@ import { deskRays, rayOpacity, shadowInk } from "../../lib/rayShadow";
  * in under the collar's rim and slides the point out of the cone; clicking
  * again retracts it. The cast shadow is traced here from the same model. */
 interface Props {
-  color?: "black" | "blue";
-  angle?: number;
-  id?: string;
+  color: "black" | "blue";
+  angle: number;
 }
 
-const { color = "black", angle = 0 } = Astro.props;
-const id = componentId("pen", Astro.props.id);
+const { color, angle } = Astro.props;
+const id = componentId("pen");
 
 // CSS px per mm: the pen is 292px long on the desk.
 const length = 292,
@@ -92,7 +91,7 @@ const press = {
     >
   </defs>
   <!-- Ray-traced cast shadow on whatever the pen lies on. -->
-  <g data-pen-shadow fill={shadowInk} filter={`url(#${id}-edge)`}>
+  <g fill={shadowInk} filter={`url(#${id}-edge)`}>
     {
       rays.map((ray) => (
         <g opacity={opacity.toFixed(5)}>
@@ -113,17 +112,15 @@ const press = {
       ))
     }
   </g>
-  <g data-pen-body>
+  <g>
     <!-- refill point: back inside the cone until the pen is clicked -->
     <g
-      data-pen-refill
       class="translate-x-(--pen-travel) transition-transform duration-160 ease-[cubic-bezier(0.3,1.4,0.5,1)] group-data-[tip=out]/pen:translate-x-0"
       style={`--pen-travel:${(penTravel.refill * k).toFixed(2)}px`}
       ><image data-pen-layer="refill" data-href={layer("refill")} {...frame} /></g
     >
     <!-- the push button, slid in under the collar's rim when clicked -->
     <g
-      data-pen-button
       class="transition-transform duration-120 ease-[ease-out] group-data-[tip=out]/pen:translate-x-(--pen-travel)"
       style={`--pen-travel:${(-penTravel.button * k).toFixed(2)}px`}
       ><image data-pen-layer="button" data-href={layer("button")} {...frame} /></g

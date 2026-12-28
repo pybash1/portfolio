@@ -115,14 +115,6 @@
   --color-inspo-ink: #e9e7df;
   --color-inspo-muted: #aaa9a1;
   --color-inspo-faint: #85857e;
-  --shadow-paper:
-    3px 5px 3px #17201666, 9px 17px 20px #0009, inset 0 0 28px #7c875222;
-  --shadow-card:
-    3px 6px 3px #17201680, 10px 19px 22px #000a, inset 0 0 24px #39482b22;
-  --shadow-photo:
-    4px 8px 4px #15231b80, 12px 24px 24px #000a, inset 0 0 16px #63745022;
-  --shadow-folder:
-    5px 10px 5px #11180dcc, 14px 24px 30px #000b, inset 0 0 50px #39482b33;
 }
 
 @layer utilities {

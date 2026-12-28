@@ -9,7 +9,7 @@ interface Props {
   seed: string;
   color?: string;
   wear?: PaperWear;
-  material?: "cotton" | "kraft" | "laid" | "card" | "photo" | "map";
+  material: "kraft" | "laid" | "card" | "photo";
   strength?: "faint" | "light" | "heavy";
   /** How far (CSS px) the sheet's edges stand off whatever lies beneath it. */
   height?: number;
@@ -19,7 +19,7 @@ const {
   seed,
   color = "#eee9d4",
   wear = "paper",
-  material = "cotton",
+  material,
   strength = "light",
   height = 8,
 } = Astro.props;
@@ -37,7 +37,6 @@ const shadow = componentId("paper-shadow");
   class="pointer-events-none absolute inset-0 -z-10"
 >
   <span
-    data-paper-edge={wear}
     class="absolute inset-0 rounded-[inherit]"
     style={{
       backgroundColor: color,
@@ -46,7 +45,7 @@ const shadow = componentId("paper-shadow");
       maskRepeat: "no-repeat",
     }}
   >
-    <Grain {material} {strength} {seed} creases={false} />
+    <Grain {material} {strength} />
   </span>
 </span>
 <RayShadow id={shadow} {height} />

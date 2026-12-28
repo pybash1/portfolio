@@ -7,12 +7,12 @@ import { EditorError, env } from "./http";
 
 export const ownerCookie = "inspo-owner";
 const sessionSeconds = 60 * 60 * 8;
-export interface OwnerIdentity {
+interface OwnerIdentity {
   sub: string;
   username: string;
 }
 
-export function oidcSettings() {
+function oidcSettings() {
   return {
     issuer:
       env("AUTHENTIK_ISSUER") ||
@@ -50,10 +50,8 @@ export function ownerConfigured(): boolean {
   }
 }
 
-export function sign(
-  value: string,
-  secret = env("INSPO_SESSION_SECRET"),
-): string {
+export function sign(value: string): string {
+  const secret = env("INSPO_SESSION_SECRET");
   if (secret.length < 32)
     throw new EditorError("Owner access has not been configured yet.", 503);
   return createHmac("sha256", secret).update(value).digest("base64url");
@@ -70,14 +68,11 @@ export function validSignature(value: string, signature: unknown): boolean {
 }
 
 /** Separate signing purposes prevent a preview or login cookie becoming a session. */
-export function sealPayload(purpose: string, payload: unknown): string {
+function sealPayload(purpose: string, payload: unknown): string {
   const value = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${value}.${sign(`${purpose}:${value}`)}`;
 }
-export function readPayload(
-  purpose: string,
-  token: string | undefined,
-): unknown {
+function readPayload(purpose: string, token: string | undefined): unknown {
   if (!token || token.length > 3500) return null;
   const parts = token.split(".");
   if (
@@ -93,7 +88,7 @@ export function readPayload(
   }
 }
 
-export function assertOwner(identity: OwnerIdentity): void {
+function assertOwner(identity: OwnerIdentity): void {
   const { ownerSub } = oidcSettings();
   if (!ownerSub || identity.sub !== ownerSub) {
     throw new EditorError(
@@ -103,10 +98,7 @@ export function assertOwner(identity: OwnerIdentity): void {
   }
 }
 
-export function createOwnerSession(
-  identity: OwnerIdentity,
-  now = Date.now(),
-): string {
+export function createOwnerSession(identity: OwnerIdentity): string {
   if (!ownerConfigured())
     throw new EditorError("Owner access has not been configured yet.", 503);
   assertOwner(identity);
@@ -115,15 +107,13 @@ export function createOwnerSession(
     ...identity,
     issuer,
     clientId,
-    expires: now + sessionSeconds * 1000,
+    expires: Date.now() + sessionSeconds * 1000,
     nonce: randomUUID(),
   });
 }
 
-export function checkOwnerSession(
-  token: string | undefined,
-  now = Date.now(),
-): boolean {
+export function checkOwnerSession(token: string | undefined): boolean {
+  const now = Date.now();
   if (!ownerConfigured()) return false;
   const session = readPayload("owner-session-v2", token);
   if (
@@ -223,18 +213,14 @@ export function oidcConfiguration(): Promise<client.Configuration> {
   return config;
 }
 
-export async function beginLogin(
-  config: client.Configuration,
-  origin: string,
-  now = Date.now(),
-) {
+export async function beginLogin(config: client.Configuration, origin: string) {
   const verifier = client.randomPKCECodeVerifier();
   const transaction: LoginTransaction = {
     state: client.randomState(),
     nonce: client.randomNonce(),
     verifier,
     origin,
-    expires: now + loginSeconds * 1000,
+    expires: Date.now() + loginSeconds * 1000,
   };
   const url = client.buildAuthorizationUrl(config, {
     response_type: "code",
@@ -252,8 +238,8 @@ export async function beginLogin(
 export function readLoginTransaction(
   token: string | undefined,
   origin: string,
-  now = Date.now(),
 ): LoginTransaction {
+  const now = Date.now();
   const value = readPayload("oidc-login-v1", token);
   if (
     typeof value !== "object" ||
