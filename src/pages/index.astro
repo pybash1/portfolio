@@ -60,7 +60,7 @@ const folder = {
 const dossier = {
   title: "The Suspect.",
   reference: "BOLO / AM–001",
-  role: "Engineer by craft, student by circumstance",
+  role: "I'm a freshman in university who likes to build things",
   annotation: "ongoing investigation",
 };
 const card: ComponentProps<typeof BusinessCard> = {
@@ -90,18 +90,13 @@ const ticket = {
 const clipping = {
   headline: ["Read.cv features", "Local dev"],
   byline: "A special correspondent",
-  paragraphs: [
-    "Read.cv shut down some time ago. However, for this newspaper element nothing seemed more perfect than being featured someplace.",
-    "So, here it is. My open source \"single-day\" todo list app was featured by read.cv on their homepage.",
-    "I stopped maintaining it, but hey, it sounds pretty cool regardless.",
-    "While eventually unmaintained, the project helped me go on to make something much better for myself. I moved on to Agents working alongside me to keep track of my tasks which streamlined my workflow much more than Today ever could. In a way, it was a stepping stone. Also this was the first app I tried to build that was aimed at being self-hostable from the start, and I didn't get everything right. This helped me work on the same, and learn more about hosting, and a lot more."
-  ],
+  text: "Read.cv put Today on its homepage as a feature. It was my first attempt at a self hostable app and also something I really needed at the time - a todo app which forgets everything tomorrow. Read.cv has since shut down and I don't use Today anymore either - agents keep track of my tasks now. The project however did teach me about hosting, what works, what doesn't, so I'm really grateful for the project.",
   caption: "Local Developer",
 };
 const about = { birthday, firstBuilt };
 const email = "hi@pybash.xyz";
 const stamp = {
-  text: "Open to part-time remote work",
+  text: "Open to work",
   color: "#2f7a3a",
   angle: -4,
 };
@@ -133,8 +128,20 @@ const person = {
     is:inline
     set:html={JSON.stringify(person)}
   />
-  <link slot="head" rel="preload" as="image" href="/maps/atlas-paper-front.webp" media="(min-width: 1024px)" />
-  <link slot="head" rel="preload" as="image" href="/maps/india-geography.svg" media="(min-width: 1024px)" />
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    href="/maps/atlas-paper-front.webp"
+    media="(min-width: 1024px)"
+  />
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    href="/maps/india-geography.svg"
+    media="(min-width: 1024px)"
+  />
   <h1 class="sr-only">Ananjan Mitra’s portfolio</h1>
   <MobileStack
     {card}
@@ -173,6 +180,15 @@ const person = {
         color="steel"
         class="absolute -bottom-4.75 left-[18%] z-40 w-12 rotate-180"
       />
+    </Movable>
+
+    {/* The dossier gets shorter as it widens; this keeps the note on its last line. */}
+    <Movable
+      id="dossier-note"
+      label="A sticky note"
+      class="absolute left-[calc(29.4%-145px)] top-[max(1041px-28.1vw,789px-10vw)] z-30 w-30 rotate-6"
+    >
+      <StickyNote text={"also try 'tweet' and 'surpriseme'"} />
     </Movable>
 
     <Movable
@@ -214,8 +230,10 @@ const person = {
         <p>
           <a
             href={`mailto:${email}`}
-            class="font-bold underline underline-offset-2">{email}</a
+            class="font-bold underline underline-offset-2"
           >
+            {email}
+          </a>
         </p>
       </Document>
       <Stamp
@@ -255,19 +273,11 @@ const person = {
     </Movable>
 
     <Movable
-      id="clipping-note"
-      label="A sticky note"
-      class="absolute left-[78%] top-196 z-30 w-30 rotate-6"
-    >
-      <StickyNote text={"frame this\none?"} />
-    </Movable>
-
-    <Movable
       id="letter-note"
       label="A sticky note"
       class="absolute left-[79%] top-247 z-30 w-30 -rotate-3"
     >
-      <StickyNote text={"reply to every\nemail (eventually)"} color="#f7a9c4" />
+      <StickyNote text={"this site has cheat codes! type 'reset'"} color="#f7a9c4" />
     </Movable>
 
     <Movable
@@ -285,15 +295,13 @@ const person = {
       <Breadboard angle={-4} />
     </Movable>
     {/* Three wire layers, drawn and handled by jumperWires.ts. */}
-    {
-      (["red", "green", "blue"] as const).map((color) => (
-        <svg
-          data-jumper
-          data-color={color}
-          class="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
-        />
-      ))
-    }
+    {(["red", "green", "blue"] as const).map((color) => (
+      <svg
+        data-jumper
+        data-color={color}
+        class="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
+      />
+    ))}
     <Movable
       id="blue-pen"
       label="A blue gel pen. Press Enter to click it."

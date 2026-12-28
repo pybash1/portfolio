@@ -13,8 +13,8 @@ interface Props {
   /** One entry per line: each line is set to the full column width. */
   headline: string[];
   byline: string;
-  /** Column text; one paragraph per entry, flowing across three columns, or two on mobile. */
-  paragraphs: string[];
+  /** Column text, flowing across two columns. */
+  text: string;
   /** Under the halftone picture. */
   caption: string;
 }
@@ -22,7 +22,7 @@ interface Props {
 const {
   headline: lines,
   byline,
-  paragraphs,
+  text,
   caption,
 } = Astro.props;
 
@@ -39,7 +39,7 @@ const mask = (image: string) => ({
 <article
   data-clip-surface
   aria-label={`Newspaper cutting: ${headline}`}
-  class="relative isolate aspect-[4/7.9] lg:aspect-[4/5.2] text-[#2b261c] [container-type:inline-size]"
+  class="relative isolate aspect-[4/5.2] text-[#2b261c] [container-type:inline-size]"
 >
   <span
     data-paper-backing
@@ -78,7 +78,7 @@ const mask = (image: string) => ({
   </svg>
 
   <div
-    class="absolute inset-[9%] flex flex-col mix-blend-multiply [text-rendering:geometricPrecision]"
+    class="absolute inset-[9%] bottom-[5.5%] flex flex-col mix-blend-multiply [text-rendering:geometricPrecision]"
   >
     <h2
       class="font-sans text-[10.5cqw] font-bold uppercase leading-[0.95] tracking-tight"
@@ -91,35 +91,25 @@ const mask = (image: string) => ({
         ))
       }
     </h2>
-    <p class="mt-[1.6cqw] font-print text-[3.2cqw] uppercase lg:text-[2.6cqw] tracking-widest">
+    <p class="mt-[1.6cqw] font-print text-[3.2cqw] uppercase tracking-widest">
       {byline}
     </p>
 
     <div
       data-column-flow
-      class="relative mt-[2.4cqw] min-h-0 flex-1 columns-2 lg:columns-3 [column-fill:auto] gap-[3cqw] overflow-hidden text-left text-[4cqw] lg:text-[3.1cqw] leading-[1.32] [column-rule:1px_solid_#2b261c40] [hyphens:auto]"
+      class="relative mt-[2.4cqw] min-h-0 flex-1 columns-2 [column-fill:auto] gap-[3cqw] overflow-hidden text-left text-[4.4cqw] leading-tight [column-rule:1px_solid_#2b261c40] [hyphens:auto]"
       lang="en"
     >
-      {
-        paragraphs.map((p, i) => (
-          <p
-            class:list={[
-              "indent-[2.6cqw]",
-              i === 0 &&
-                "first-letter:float-left first-letter:mr-[0.6cqw] first-letter:font-sans first-letter:text-[11cqw] first-letter:font-bold first-letter:leading-[0.8] first-letter:indent-0",
-            ]}
-          >
-            {p}
-          </p>
-        ))
-      }
+      <p
+        class="indent-[2.6cqw] first-letter:float-left first-letter:mr-[0.6cqw] first-letter:font-sans first-letter:text-[11cqw] first-letter:font-bold first-letter:leading-[0.8] first-letter:indent-0"
+      >{text}</p>
       <!-- Pinned over the top of the last column; the script below pushes
            that column's text down beneath it. -->
       <figure
         data-column-photo
-        class="absolute right-0 top-0 w-[calc((100%-3cqw)/2)] lg:w-[calc((100%-6cqw)/3)]"
+        class="absolute right-0 top-0 w-[calc((100%-3cqw)/2)]"
       >
-        <div class="relative aspect-4/5 overflow-hidden bg-[#c9bb92]">
+        <div class="relative aspect-5/4 overflow-hidden bg-[#c9bb92]">
           <img
             src="/photos/headshot-mini.webp"
             alt="Ananjan sitting in front of library shelves, arms crossed"
@@ -135,7 +125,7 @@ const mask = (image: string) => ({
           ></span>
         </div>
         <figcaption
-          class="mt-[1cqw] font-print text-[3.2cqw] italic lg:text-[2.4cqw] leading-tight"
+          class="mt-[1cqw] font-print text-[3.2cqw] italic leading-tight"
         >
           {caption}
         </figcaption>
@@ -174,7 +164,10 @@ const mask = (image: string) => ({
       .forEach((flow) => {
         const photo = flow.querySelector<HTMLElement>("[data-column-photo]")!;
         const card = flow.closest<HTMLElement>("article")!;
-        flow.querySelector("[data-photo-spacer]")?.remove();
+        const para = flow.querySelector("p")!;
+        para.querySelector("[data-photo-spacer]")?.remove();
+        para.normalize();
+        const node = para.firstChild as Text;
 
         const probe = (left: string) => {
           const el = document.createElement("span");
@@ -196,33 +189,25 @@ const mask = (image: string) => ({
           Math.hypot(ax, ay) /
           scale;
 
-        const walker = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
         const range = document.createRange();
-        for (let node; (node = walker.nextNode() as Text | null); ) {
-          if (photo.contains(node)) continue;
-          for (let i = 0; i < node.length; i++) {
-            if (/\s/.test(node.data.charAt(i))) continue;
-            range.setStart(node, i);
-            range.setEnd(node, i + 1);
-            if (localX(range.getBoundingClientRect()) < photo.offsetLeft)
-              continue;
+        for (let i = 0; i < node.length; i++) {
+          if (/\s/.test(node.data.charAt(i))) continue;
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          if (localX(range.getBoundingClientRect()) < photo.offsetLeft)
+            continue;
 
-            // Move the whole word down, not just its hyphenated tail.
-            while (i > 0 && !/\s/.test(node.data.charAt(i - 1))) i--;
-            const spacer = document.createElement("span");
-            spacer.dataset.photoSpacer = "";
-            spacer.style.display = "block";
-            spacer.style.breakBefore = "column";
-            spacer.style.height = `${((photo.offsetHeight / card.clientWidth) * 100 + 2.5).toFixed(2)}cqw`;
-            const para = node.parentElement!;
-            if (i === 0 && node === para.firstChild) para.before(spacer);
-            else {
-              range.setStart(node, i);
-              range.collapse(true);
-              range.insertNode(spacer);
-            }
-            return;
-          }
+          // Move the whole word down, not just its hyphenated tail.
+          while (i > 0 && !/\s/.test(node.data.charAt(i - 1))) i--;
+          const spacer = document.createElement("span");
+          spacer.dataset.photoSpacer = "";
+          spacer.style.display = "block";
+          spacer.style.breakBefore = "column";
+          spacer.style.height = `${((photo.offsetHeight / card.clientWidth) * 100 + 2.5).toFixed(2)}cqw`;
+          range.setStart(node, i);
+          range.collapse(true);
+          range.insertNode(spacer);
+          return;
         }
       });
   };
