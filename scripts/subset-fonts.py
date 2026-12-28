@@ -2,19 +2,18 @@
 # requires-python = ">=3.10"
 # dependencies = ["fonttools", "brotli"]
 # ///
-"""Latin-only web fonts, cut from the full files in public/fonts.
+"""Latin-only Helvetica Now Regular, cut from the full file in public/fonts.
 
     uv run scripts/subset-fonts.py
 
-Each keeps only the characters below and the variable axes the site uses.
-globals.css serves them first; the full file loads only for other characters.
+It keeps only the characters below.
+globals.css serves it first; the full file loads only for other characters.
 """
 
 from pathlib import Path
 
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
-from fontTools.varLib.instancer import instantiateVariableFont
 
 FONTS = Path(__file__).parent.parent / "public" / "fonts"
 
@@ -28,30 +27,18 @@ RANGES = [
     (0x2212, 0x2212),
 ]
 
-# Source file, output name, and variable axes to pin or narrow. Balete keeps its
-# italic axis: browsers set it for italic text.
-SOURCES = [
-    ("Berkeley-Mono-Variable", "Berkeley-Mono-Latin", {"wght": (400, 700), "wdth": 100, "slnt": 0}),
-    ("balete-variablevf", "Balete-Latin", {"wght": (400, 700)}),
-    ("HelveticaNowDisplay-Regular", "HelveticaNowDisplay-Regular-Latin", {}),
-    ("HelveticaNowDisplay-Bold", "HelveticaNowDisplay-Bold-Latin", {}),
-    ("Caveat-Regular", "Caveat-Latin", {}),
-    ("MonsieurLaDoulaise-Regular", "MonsieurLaDoulaise-Latin", {}),
-]
+SOURCE = FONTS / "HelveticaNowDisplay-Regular.woff2"
+OUTPUT = FONTS / "HelveticaNowDisplay-Regular-Latin.woff2"
 
-for source, output, axes in SOURCES:
-    font = TTFont(FONTS / f"{source}.woff2")
+font = TTFont(SOURCE)
 
-    options = Options()
-    options.hinting = False
-    subsetter = Subsetter(options)
-    subsetter.populate(unicodes=[c for a, b in RANGES for c in range(a, b + 1)])
-    subsetter.subset(font)
+options = Options()
+options.hinting = False
+subsetter = Subsetter(options)
+subsetter.populate(unicodes=[c for a, b in RANGES for c in range(a, b + 1)])
+subsetter.subset(font)
 
-    if axes:
-        font = instantiateVariableFont(font, axes)
-
-    font.flavor = "woff2"
-    font.save(FONTS / f"{output}.woff2")
-    before, after = ((FONTS / f"{name}.woff2").stat().st_size for name in (source, output))
-    print(f"{output}: {before / 1000:.0f} KB -> {after / 1000:.0f} KB")
+font.flavor = "woff2"
+font.save(OUTPUT)
+before, after = (path.stat().st_size for path in (SOURCE, OUTPUT))
+print(f"{OUTPUT.stem}: {before / 1000:.0f} KB -> {after / 1000:.0f} KB")

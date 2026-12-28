@@ -1,93 +1,54 @@
 @import "tailwindcss";
 
+/* Latin characters only. */
 @font-face {
   font-family: "Berkeley Mono";
-  src: url("/fonts/Berkeley-Mono-Variable.woff2") format("woff2");
-  font-style: normal;
+  src: url("/fonts/Berkeley-Mono-Latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Balete";
-  src: url("/fonts/balete-variablevf.woff2") format("woff2");
-  font-style: normal;
+  src: url("/fonts/Balete-Latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-  /* Without the clipping's ✣, which it lacks and would load in vain. */
-  unicode-range: U+0-2722, U+2724-FFFF;
 }
 
+@font-face {
+  font-family: "Caveat";
+  src: url("/fonts/Caveat-Latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Monsieur La Doulaise";
+  src: url("/fonts/MonsieurLaDoulaise-Latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Helvetica Now";
+  src: url("/fonts/HelveticaNowDisplay-Bold-Latin.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* The inspo board can hold any name, so Helvetica Now Regular keeps its full
+   file. Its Latin cut (scripts/subset-fonts.py) comes later, so it wins for its
+   characters; the full file loads only for any others. */
 @font-face {
   font-family: "Helvetica Now";
   src: url("/fonts/HelveticaNowDisplay-Regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
-@font-face {
-  font-family: "Helvetica Now";
-  src: url("/fonts/HelveticaNowDisplay-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Caveat";
-  src: url("/fonts/Caveat-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Monsieur La Doulaise";
-  src: url("/fonts/MonsieurLaDoulaise-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
 
-/* Latin-only cuts of the fonts above (scripts/subset-fonts.py). Coming later,
-   they win for these characters; a full file loads only for any others. */
-@font-face {
-  font-family: "Berkeley Mono";
-  src: url("/fonts/Berkeley-Mono-Latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range:
-    U+0-FF, U+2010-2026, U+20AC, U+2122, U+2190-2193, U+2212;
-}
-@font-face {
-  font-family: "Balete";
-  src: url("/fonts/Balete-Latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range:
-    U+0-FF, U+2010-2026, U+20AC, U+2122, U+2190-2193, U+2212;
-}
 @font-face {
   font-family: "Helvetica Now";
   src: url("/fonts/HelveticaNowDisplay-Regular-Latin.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-  unicode-range:
-    U+0-FF, U+2010-2026, U+20AC, U+2122, U+2190-2193, U+2212;
-}
-@font-face {
-  font-family: "Helvetica Now";
-  src: url("/fonts/HelveticaNowDisplay-Bold-Latin.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-  unicode-range:
-    U+0-FF, U+2010-2026, U+20AC, U+2122, U+2190-2193, U+2212;
-}
-@font-face {
-  font-family: "Caveat";
-  src: url("/fonts/Caveat-Latin.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-  unicode-range:
-    U+0-FF, U+2010-2026, U+20AC, U+2122, U+2190-2193, U+2212;
-}
-@font-face {
-  font-family: "Monsieur La Doulaise";
-  src: url("/fonts/MonsieurLaDoulaise-Latin.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
   unicode-range:

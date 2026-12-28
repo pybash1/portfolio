@@ -39,9 +39,9 @@ The pen and breadboard sprites in `public/hardware/` are Blender renders from
 
 ## Fonts
 
-`public/fonts/*-Latin.woff2` are cut from the full files beside them, which load
-only for characters the cuts lack. After changing a font, or using a new weight
-or width, update `scripts/subset-fonts.py` and run it (needs uv):
+The fonts in `public/fonts/` are cut down to Latin characters. Helvetica Now
+Regular also keeps its full file, which loads only for characters the cut lacks
+(the inspo board can hold any name). After changing it, re-cut it (needs uv):
 
 ```sh
 uv run scripts/subset-fonts.py
