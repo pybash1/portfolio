@@ -1,0 +1,55 @@
+MIT License
+
+Copyright (c) 2026 Ananjan Mitra
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+What the MIT License above does not cover
+
+The license above covers the code. It does not cover:
+
+- The writing, and the photographs and portraits in public/photos/ and
+  public/og.jpg: copyright Ananjan Mitra, all rights reserved.
+- The images credited below, which belong to their owners.
+
+Images on the back of the India map
+
+Nilgiris Mountain Railway tickets © Premnath Kudva
+https://commons.wikimedia.org/wiki/File:Ooty-coonoor-nmr-tickets.jpg
+https://creativecommons.org/licenses/by-sa/3.0/
+The Coonoor ticket is shown cropped and rotated under CC BY-SA 3.0.
+
+Kolkata Metro Token © ArnabSaha, 2020
+https://commons.wikimedia.org/wiki/File:Kolkata_Metro_Token.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+The token is shown cropped and rotated under CC BY-SA 4.0.
+
+Tiger (Panthera tigris), Tadoba-Andhari National Park, 2016
+Post of India, Government of India. Scan via Colnect and Wikimedia Commons.
+https://commons.wikimedia.org/wiki/File:Stamp_of_India_-_2016_-_Colnect_634127_-_Tiger_Panthera_tigris.jpeg
+Government Open Data License – India
+https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf
+The stamp is shown with a clipped edge, rotation and decorative cancellation.
+
+Map geography (india-geography.svg)
+States and union territories: Survey of India, simplified for display.
+https://github.com/ramSeraph/indian_admin_boundaries/releases/tag/states
+Neighbors and rivers: Natural Earth 1:50m.

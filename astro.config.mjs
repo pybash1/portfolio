@@ -1,6 +1,5 @@
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
-import sitemap from "@astrojs/sitemap";
 import vercel from "@astrojs/vercel";
 import { thumbnails } from "./src/lib/thumbnails";
 import tailwindcss from "@tailwindcss/vite";
@@ -9,7 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   site: "https://pybash.xyz",
   trailingSlash: "never",
-  integrations: [react(), sitemap()],
+  integrations: [react()],
   adapter: vercel({ maxDuration: 60, imagesConfig: thumbnails }),
   vite: {
     plugins: [tailwindcss()],
