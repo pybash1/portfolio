@@ -45,10 +45,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <slot />
     <script is:inline>
       (() => {
-        const serial = document.querySelector("[data-ticket-serial]");
+        const serials = document.querySelectorAll("[data-ticket-serial]");
         const showCount = (count) => {
-          if (serial && Number.isSafeInteger(count) && count >= 0)
-            serial.textContent = `NO. ${String(count).padStart(6, "0")}`;
+          if (Number.isSafeInteger(count) && count >= 0)
+            for (const serial of serials)
+              serial.textContent = `NO. ${String(count).padStart(6, "0")}`;
         };
 
         try {

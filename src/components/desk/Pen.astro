@@ -74,6 +74,7 @@ const press = {
 
 <svg
   data-pen
+  data-lazy-images
   data-tip="in"
   data-color={color}
   data-lit={lit}
@@ -118,16 +119,16 @@ const press = {
       data-pen-refill
       class="translate-x-(--pen-travel) transition-transform duration-160 ease-[cubic-bezier(0.3,1.4,0.5,1)] group-data-[tip=out]/pen:translate-x-0"
       style={`--pen-travel:${(penTravel.refill * k).toFixed(2)}px`}
-      ><image data-pen-layer="refill" href={layer("refill")} {...frame} /></g
+      ><image data-pen-layer="refill" data-href={layer("refill")} {...frame} /></g
     >
     <!-- the push button, slid in under the collar's rim when clicked -->
     <g
       data-pen-button
       class="transition-transform duration-120 ease-[ease-out] group-data-[tip=out]/pen:translate-x-(--pen-travel)"
       style={`--pen-travel:${(-penTravel.button * k).toFixed(2)}px`}
-      ><image data-pen-layer="button" href={layer("button")} {...frame} /></g
+      ><image data-pen-layer="button" data-href={layer("button")} {...frame} /></g
     >
-    <image data-pen-layer="body" href={layer("body")} {...frame} />
+    <image data-pen-layer="body" data-href={layer("body")} {...frame} />
     <path d={outline} fill="transparent" pointer-events="all"></path>
     <rect
       data-pen-press

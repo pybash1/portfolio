@@ -13,7 +13,7 @@ interface Props {
   /** One entry per line: each line is set to the full column width. */
   headline: string | string[];
   byline: string;
-  /** Column text; one paragraph per entry, flowing across two columns. */
+  /** Column text; one paragraph per entry, flowing across three columns, or two on mobile. */
   paragraphs?: string[];
   /** Under the halftone picture. */
   caption: string;
@@ -43,7 +43,7 @@ const mask = (image: string) => ({
   data-clip-surface
   aria-label={`Newspaper cutting: ${headline}`}
   class:list={[
-    "relative isolate aspect-[4/5.2] text-[#2b261c] [container-type:inline-size]",
+    "relative isolate aspect-[4/7.9] lg:aspect-[4/5.2] text-[#2b261c] [container-type:inline-size]",
     className,
   ]}
 >
@@ -101,13 +101,13 @@ const mask = (image: string) => ({
         ))
       }
     </h2>
-    <p class="mt-[1.6cqw] font-print text-[2.6cqw] uppercase tracking-widest">
+    <p class="mt-[1.6cqw] font-print text-[3.2cqw] uppercase lg:text-[2.6cqw] tracking-widest">
       {byline}
     </p>
 
     <div
       data-column-flow
-      class="relative mt-[2.4cqw] min-h-0 flex-1 columns-3 [column-fill:auto] gap-[3cqw] overflow-hidden text-left font-book text-[3.1cqw] leading-[1.32] [column-rule:1px_solid_#2b261c40] [hyphens:auto]"
+      class="relative mt-[2.4cqw] min-h-0 flex-1 columns-2 lg:columns-3 [column-fill:auto] gap-[3cqw] overflow-hidden text-left font-book text-[4cqw] lg:text-[3.1cqw] leading-[1.32] [column-rule:1px_solid_#2b261c40] [hyphens:auto]"
       lang="en"
     >
       {
@@ -127,7 +127,7 @@ const mask = (image: string) => ({
            that column's text down beneath it. -->
       <figure
         data-column-photo
-        class="absolute right-0 top-0 w-[calc((100%-6cqw)/3)]"
+        class="absolute right-0 top-0 w-[calc((100%-3cqw)/2)] lg:w-[calc((100%-6cqw)/3)]"
       >
         <div class="relative aspect-4/5 overflow-hidden bg-[#c9bb92]">
           <img
@@ -145,7 +145,7 @@ const mask = (image: string) => ({
           ></span>
         </div>
         <figcaption
-          class="mt-[1cqw] font-print text-[2.4cqw] italic leading-tight"
+          class="mt-[1cqw] font-print text-[3.2cqw] italic lg:text-[2.4cqw] leading-tight"
         >
           {caption}
         </figcaption>
@@ -237,8 +237,13 @@ const mask = (image: string) => ({
       });
   };
 
-  document.fonts.ready.then(() => {
+  const set = () => {
     fit();
     wrapPhoto();
-  });
+  };
+
+  document.fonts.ready.then(set);
+  // The desk and the mobile stack each have a copy; only the shown one can be
+  // measured, so set it again when they swap.
+  matchMedia("(min-width: 1024px)").addEventListener("change", set);
 </script>

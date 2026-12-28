@@ -1,4 +1,5 @@
 ---
+import type { ComponentProps } from "astro/types";
 import Layout from "../layouts/Layout.astro";
 import Folder from "../components/desk/Folder.astro";
 import Dossier from "../components/desk/Dossier.astro";
@@ -15,12 +16,95 @@ import Breadboard from "../components/desk/Breadboard.astro";
 import Stamp from "../components/desk/Stamp.astro";
 import StickyNote from "../components/desk/StickyNote.astro";
 import DeskCanvas from "../components/desk/DeskCanvas.astro";
+import MobileStack from "../components/desk/MobileStack.astro";
+import AboutText from "../components/desk/AboutText.astro";
 import Movable from "../components/desk/Movable.astro";
 import { yearsSince } from "../lib/currentDates";
 
 const ticketNumber = "NO. 000018";
 const birthday = "2008-03-25";
 const firstBuilt = "2020-01-01";
+const folder = {
+  title: "Selected work",
+  subtitle: "Public Works Department",
+  label: "Personal archive",
+  referenceNo: "AM/008–026",
+  startDate: "25/03/2008",
+  photo: {
+    src: "/photos/bengaluru-lake.webp",
+    alt: "A lakeside at dusk, lights coming on along the far shore",
+    caption: "15 / 03 / 2025",
+  },
+  pocket: { label: "Field notes" },
+  projects: [
+    {
+      name: "Curius",
+      category: "A place for curious minds",
+      year: "2026",
+      href: "https://github.com/pybash1",
+    },
+    {
+      name: "Provoke",
+      category: "Following the good rabbit holes",
+      year: "2026",
+      href: "https://github.com/pybash1/provoke",
+    },
+    {
+      name: "Harvence",
+      category: "A little more intentional living",
+      year: "2024",
+      href: "https://harvence.pybash.xyz",
+    },
+  ],
+};
+const dossier = {
+  title: "The Suspect.",
+  reference: "BOLO / AM–001",
+  role: "Engineer by craft, student by circumstance",
+  annotation: "ongoing investigation",
+};
+const card: ComponentProps<typeof BusinessCard> = {
+  house: "pybash",
+  name: "Ananjan Mitra",
+  role: "Interdisciplinary Engineer",
+  details: ["pybash.xyz · github.com/pybash1", "hi@pybash.xyz"],
+  href: "mailto:hi@pybash.xyz",
+};
+const letter = {
+  title: "A note to whoever finds this",
+  signature: "Ananjan",
+  postscript: "P.S. There's always something else in the works.",
+  paragraphs: [
+    "I've never been very good at fitting everything into a neat little introduction.",
+    "So here's a collection instead. Things I've built, places I've wandered, and ideas that haven't quite left me alone.",
+    "Have a look around. If something catches your eye, I'd love to hear from you.",
+  ],
+};
+const ticket = {
+  title: "The other room",
+  subtitle: "Admit one · back room",
+  serial: ticketNumber,
+  footer: "Images, sounds, words worth keeping.",
+  href: "/inspo",
+};
+const clipping = {
+  headline: ["Read.cv features", "Local dev"],
+  byline: "A special correspondent",
+  paragraphs: [
+    "Read.cv shut down some time ago. However, for this newspaper element nothing seemed more perfect than being featured someplace.",
+    "So, here it is. My open source \"single-day\" todo list app was featured by read.cv on their homepage.",
+    "I stopped maintaining it, but hey, it sounds pretty cool regardless.",
+    "While eventually unmaintained, the project helped me go on to make something much better for myself. I moved on to Agents working alongside me to keep track of my tasks which streamlined my workflow much more than Today ever could. In a way, it was a stepping stone. Also this was the first app I tried to build that was aimed at being self-hostable from the start, and I didn't get everything right. This helped me work on the same, and learn more about hosting, and a lot more."
+  ],
+  caption: "Local Developer",
+};
+const about = { birthday, firstBuilt };
+const email = "hi@pybash.xyz";
+const stamp = {
+  text: "Open to part-time remote work",
+  color: "#2f7a3a",
+  angle: -4,
+};
 const person = {
   "@context": "https://schema.org",
   "@type": "Person",
@@ -51,64 +135,38 @@ const person = {
   />
   <link slot="head" rel="preload" as="image" href="/maps/atlas-paper-front.webp" media="(min-width: 1024px)" />
   <link slot="head" rel="preload" as="image" href="/maps/india-geography.svg" media="(min-width: 1024px)" />
+  <h1 class="sr-only">Ananjan Mitra’s portfolio</h1>
+  <MobileStack
+    {card}
+    {folder}
+    {dossier}
+    {about}
+    {clipping}
+    {ticket}
+    {letter}
+    {email}
+    {stamp}
+  />
   <DeskCanvas
     storageKey="portfolio"
     label="Portfolio collection"
-    class="m-0 grid w-full grid-cols-1 justify-items-center gap-16 overflow-clip p-0 sm:grid-cols-2 sm:items-center lg:block lg:h-370 lg:overflow-visible"
+    class="hidden h-370 w-full lg:block"
   >
-    <h1 class="sr-only">Ananjan Mitra’s portfolio</h1>
     <Movable
       id="work-folder"
       label="Selected work folder"
-      class="z-10 w-full max-w-170 sm:col-span-2 lg:absolute lg:left-[30%] lg:top-9 lg:w-[53%] lg:-rotate-3"
+      class="absolute left-[30%] top-9 z-10 w-[53%] max-w-170 -rotate-3"
     >
-      <Folder
-        title="Selected work"
-        subtitle="Public Works Department"
-        label="Personal archive"
-        referenceNo="AM/008–026"
-        startDate="25/03/2008"
-        photo={{
-          src: "/photos/bengaluru-lake.webp",
-          alt: "A lakeside at dusk, lights coming on along the far shore",
-          caption: "15 / 03 / 2025",
-        }}
-        pocket={{ label: "Field notes" }}
-        projects={[
-          {
-            name: "Curius",
-            category: "A place for curious minds",
-            year: "2026",
-            href: "https://github.com/pybash1",
-          },
-          {
-            name: "Provoke",
-            category: "Following the good rabbit holes",
-            year: "2026",
-            href: "https://github.com/pybash1/provoke",
-          },
-          {
-            name: "Harvence",
-            category: "A little more intentional living",
-            year: "2024",
-            href: "https://harvence.pybash.xyz",
-          },
-        ]}
-      />
+      <Folder {...folder} />
     </Movable>
 
     <Movable
       id="dossier"
       label="About Ananjan"
-      class="z-20 w-full max-w-[min(82vw,315px)] -rotate-4 lg:absolute lg:left-[5%] lg:top-80 lg:w-[25%] lg:max-w-none"
+      class="absolute left-[5%] top-80 z-20 w-[25%] -rotate-4"
     >
-      <Dossier
-        title={"The Suspect."}
-        reference="BOLO / AM–001"
-        role="Engineer by craft, student by circumstance"
-        annotation="ongoing investigation"
-      >
-        I'm <span data-years-since={birthday}>{yearsSince(birthday)}</span>. I've been building with LEGO since I was 6, and I've been building on the internet since 2020 - that's <span data-years-since={firstBuilt}>{yearsSince(firstBuilt)}</span> years. All because I simply enjoy the work, I have a good eye, and I ship real value. Production deployments to side projects, and now even bits of hardware, I'm a sucker for tinkering with things I don't understand and breaking things open until I can put them back together. I think that should tell you enough about who you'll be working with.
+      <Dossier {...dossier}>
+        <AboutText {...about} />
       </Dossier>
       <MetalClip
         id="dossier-triangle"
@@ -122,21 +180,15 @@ const person = {
     <Movable
       id="field-guide"
       label="A business card"
-      class="z-20 w-[107px] rotate-5 lg:absolute lg:right-[8%] lg:top-97.5"
+      class="absolute right-[8%] top-97.5 z-20 w-[107px] rotate-5"
     >
-      <BusinessCard
-        house="pybash"
-        name="Ananjan Mitra"
-        role="Interdisciplinary Engineer"
-        details={["pybash.xyz · github.com/pybash1", "hi@pybash.xyz"]}
-        href="mailto:hi@pybash.xyz"
-      />
+      <BusinessCard {...card} />
     </Movable>
 
     <Movable
       id="india-map"
       label="India field atlas"
-      class="z-20 w-full max-w-105 rotate-[-7deg] lg:absolute lg:left-[31%] lg:top-147.5 lg:w-[32%]"
+      class="absolute left-[31%] top-147.5 z-20 w-[32%] max-w-105 rotate-[-7deg]"
     >
       <Map
         cities={[
@@ -168,7 +220,7 @@ const person = {
     <Movable
       id="mountain-photo"
       label="A photograph of a Durga Puja pandal in Kolkata"
-      class="z-10 w-60 rotate-6 lg:absolute lg:left-[12%] lg:top-190 lg:w-[27%]"
+      class="absolute left-[12%] top-190 z-10 w-[27%] rotate-6"
     >
       <Photo
         src="/photos/kolkata-pandal.webp"
@@ -182,29 +234,18 @@ const person = {
     <Movable
       id="letter"
       label="Personal correspondence"
-      class="z-10 w-full max-w-87.5 rotate-3 lg:absolute lg:left-[66%] lg:top-236.25 lg:w-[26%]"
+      class="absolute left-[66%] top-236.25 z-10 w-[26%] max-w-87.5 rotate-3"
     >
-      <Document
-        title="A note to whoever finds this"
-        signature="Ananjan"
-        postscript="P.S. There's always something else in the works."
-        paragraphs={[
-          "I've never been very good at fitting everything into a neat little introduction.",
-          "So here's a collection instead. Things I've built, places I've wandered, and ideas that haven't quite left me alone.",
-          "Have a look around. If something catches your eye, I'd love to hear from you.",
-        ]}
-      >
+      <Document {...letter}>
         <p>
           <a
-            href="mailto:hi@pybash.xyz"
-            class="font-bold underline underline-offset-2">hi@pybash.xyz</a
+            href={`mailto:${email}`}
+            class="font-bold underline underline-offset-2">{email}</a
           >
         </p>
       </Document>
       <Stamp
-        text="Open to part-time remote work"
-        color="#2f7a3a"
-        angle={-4}
+        {...stamp}
         class="absolute bottom-[2.5%] right-[4%] z-30 whitespace-nowrap"
       />
       <FridgeMagnet class="absolute -bottom-3 left-[9%] z-40 w-11 -rotate-24" />
@@ -213,7 +254,7 @@ const person = {
     <Movable
       id="forest-photo"
       label="A photograph of a temple in Bengaluru"
-      class="z-20 w-46.25 -rotate-6 lg:absolute lg:left-[67%] lg:top-110 lg:w-[16%]"
+      class="absolute left-[67%] top-110 z-20 w-[16%] -rotate-6"
     >
       <Photo
         src="/photos/bengaluru-temple.webp"
@@ -225,40 +266,24 @@ const person = {
     <Movable
       id="ticket"
       label="A ticket to the inspiration board"
-      class="z-30 w-full max-w-77.5 -rotate-6 sm:col-span-2 lg:absolute lg:left-[32%] lg:top-296.25 lg:w-[29%] lg:max-w-none"
+      class="absolute left-[32%] top-296.25 z-30 w-[29%] -rotate-6"
     >
-      <Ticket
-        title="The other room"
-        subtitle="Admit one · back room"
-        serial={ticketNumber}
-        footer="Images, sounds, words worth keeping."
-        href="/inspo"
-      />
+      <Ticket {...ticket} />
       <FridgeMagnet class="absolute -top-3 left-[16%] z-40 w-11 rotate-18" />
     </Movable>
 
     <Movable
       id="news-clipping"
       label="A newspaper cutting"
-      class="z-20 w-full max-w-72 rotate-4 lg:absolute lg:left-[70%] lg:top-160 lg:w-[19%] lg:max-w-none"
+      class="absolute left-[70%] top-160 z-20 w-[19%] rotate-4"
     >
-      <NewsClipping
-        headline={["Read.cv features", "Local dev"]}
-        byline="A special correspondent"
-        paragraphs={[
-          "Read.cv shut down some time ago. However, for this newspaper element nothing seemed more perfect than being featured someplace.",
-          "So, here it is. My open source \"single-day\" todo list app was featured by read.cv on their homepage.",
-          "I stopped maintaining it, but hey, it sounds pretty cool regardless.",
-          "While eventually unmaintained, the project helped me go on to make something much better for myself. I moved on to Agents working alongside me to keep track of my tasks which streamlined my workflow much more than Today ever could. In a way, it was a stepping stone. Also this was the first app I tried to build that was aimed at being self-hostable from the start, and I didn't get everything right. This helped me work on the same, and learn more about hosting, and a lot more."
-        ]}
-        caption="Local Developer"
-      />
+      <NewsClipping {...clipping} />
     </Movable>
 
     <Movable
       id="clipping-note"
       label="A sticky note"
-      class="z-30 w-30 rotate-6 lg:absolute lg:left-[78%] lg:top-196"
+      class="absolute left-[78%] top-196 z-30 w-30 rotate-6"
     >
       <StickyNote text={"frame this\none?"} />
     </Movable>
@@ -266,7 +291,7 @@ const person = {
     <Movable
       id="letter-note"
       label="A sticky note"
-      class="z-30 w-30 -rotate-3 lg:absolute lg:left-[79%] lg:top-247"
+      class="absolute left-[79%] top-247 z-30 w-30 -rotate-3"
     >
       <StickyNote text={"reply to every\nemail (eventually)"} color="#f7a9c4" />
     </Movable>
@@ -274,14 +299,14 @@ const person = {
     <Movable
       id="black-pen"
       label="A black gel pen. Press Enter to click it."
-      class="z-30 w-80.5 lg:absolute lg:left-[40%] lg:top-265"
+      class="absolute left-[40%] top-265 z-30 w-80.5"
     >
       <Pen id="pen-black" color="black" angle={-14} />
     </Movable>
     <Movable
       id="breadboard"
       label="A solderless breadboard with a coin cell and an LED. Two jumper wires can light it."
-      class="z-30 w-91.5 lg:absolute lg:left-[5%] lg:top-322.5"
+      class="absolute left-[5%] top-322.5 z-30 w-91.5"
     >
       <Breadboard id="breadboard-board" angle={-4} />
     </Movable>
@@ -298,7 +323,7 @@ const person = {
     <Movable
       id="blue-pen"
       label="A blue gel pen. Press Enter to click it."
-      class="z-30 w-80.5 lg:absolute lg:left-[62%] lg:top-82.5"
+      class="absolute left-[62%] top-82.5 z-30 w-80.5"
     >
       <Pen id="pen-blue" color="blue" angle={24} />
     </Movable>
@@ -308,7 +333,7 @@ const person = {
       kind="paperclip"
       color="yellow"
       mounted={false}
-      class="absolute left-[8%] top-167.5 hidden w-11 -rotate-12 lg:block"
+      class="absolute left-[8%] top-167.5 w-11 -rotate-12"
     />
     <MetalClip
       id="loose-triangle"
@@ -316,7 +341,7 @@ const person = {
       shape="triangle"
       color="steel"
       mounted={false}
-      class="absolute left-[14%] top-27.5 hidden w-11 rotate-28 lg:block"
+      class="absolute left-[14%] top-27.5 w-11 rotate-28"
     />
   </DeskCanvas>
 </Layout>

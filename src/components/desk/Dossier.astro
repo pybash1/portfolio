@@ -37,13 +37,13 @@ const id = componentId("dossier");
     <div class="relative border border-current p-4">
       {
         reference && (
-          <p class="border-b border-current/60 pb-2 font-print text-[10px] font-bold uppercase tracking-[.12em]">
+          <p class="border-b border-current/60 pb-2 font-print text-[12px] lg:text-[10px] font-bold uppercase tracking-[.12em]">
             {reference}
           </p>
         )
       }
       <h2
-        class="my-4 whitespace-pre-line font-sans text-[30px] leading-[.95] tracking-tight"
+        class="my-4 whitespace-pre-line font-sans text-[38px] lg:text-[30px] leading-[.95] tracking-tight"
       >
         {title}
       </h2>
@@ -55,8 +55,8 @@ const id = componentId("dossier");
           height="525"
           class="relative -top-1.5 float-left mr-3 mb-2 h-25 w-20 scale-105 object-contain"
         />
-        <p class="font-print text-[15px] font-bold leading-snug">{role}</p>
-        <p class="mt-3 font-mono text-[10px] font-medium leading-[1.35]">
+        <p class="font-print text-[17px] lg:text-[15px] font-bold leading-snug">{role}</p>
+        <p class="mt-3 font-mono text-[14px] font-medium leading-normal lg:text-[10px] lg:leading-[1.35]">
           <slot />
         </p>
       </div>

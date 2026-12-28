@@ -78,8 +78,7 @@ const decode = (text: string) =>
 const field = (item: string, tag: string) =>
   decode(item.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1] ?? "");
 
-/** Newest first. */
-export async function getArticles(): Promise<Article[]> {
+async function fetchArticles(): Promise<Article[]> {
   try {
     const response = await fetch(`${site}/rss.xml`, {
       signal: AbortSignal.timeout(5000),
@@ -144,3 +143,8 @@ export async function getArticles(): Promise<Article[]> {
     return known;
   }
 }
+
+let articles: Promise<Article[]> | undefined;
+
+/** Newest first. Read once, however many components ask. */
+export const getArticles = () => (articles ??= fetchArticles());

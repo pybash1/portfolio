@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { label = "Field notes", class: className } = Astro.props;
-const articles = (await getArticles()).reverse();
+const articles = (await getArticles()).toReversed();
 const shadow = componentId("pocket-shadow");
 const ink = "text-[#2f3a52]";
 const heading = "Field log sheet";

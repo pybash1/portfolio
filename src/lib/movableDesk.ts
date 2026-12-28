@@ -49,8 +49,9 @@ type Body = {
 const liftHeight = 18,
   liftTilt = 4;
 
-export const mode = () =>
-  innerWidth >= 1024 ? "desktop" : innerWidth >= 640 ? "tablet" : "mobile";
+// Below 1024px the portfolio's desk is hidden and measures zero: kept apart, so
+// a window made narrow never overwrites the desktop arrangement.
+export const mode = () => (innerWidth >= 1024 ? "desktop" : "narrow");
 
 const interactive =
   "button,audio,video,input,textarea,select,summary,dialog,[contenteditable=true],[data-gem-clip],[data-desk-magnet]";

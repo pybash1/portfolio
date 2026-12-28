@@ -42,20 +42,20 @@ const {
     ></span>
   </div>
   <div
-    class="border-y-2 border-stamp/60 py-1 text-center font-print text-[9px] font-bold uppercase tracking-wider text-stamp"
+    class="border-y-2 border-stamp/60 py-1 text-center font-print text-[11px] lg:text-[9px] font-bold uppercase tracking-wider text-stamp"
   >
     Personal correspondence
   </div>
-  <h2 class="mb-6 mt-6 font-typewriter text-[16px] font-bold leading-tight">
+  <h2 class="mb-6 mt-6 font-typewriter text-[18px] lg:text-[16px] font-bold leading-tight">
     {title}
   </h2>
-  <div class="space-y-4 font-typewriter text-[11px] leading-[1.65]">
+  <div class="space-y-4 font-typewriter text-[14px] lg:text-[11px] leading-[1.65]">
     {paragraphs.map((p) => <p>{p}</p>)}
     <slot />
   </div>
   {
     signature && (
-      <p class="mb-5 mt-4 -rotate-6 text-right font-signature text-[28px] leading-none text-[#1d3050] [-webkit-text-stroke:0.4px_currentColor]">
+      <p class="mb-5 mt-4 -rotate-6 text-right font-signature text-[36px] lg:text-[28px] leading-none text-[#1d3050] [-webkit-text-stroke:0.4px_currentColor]">
         {signature}
       </p>
     )
