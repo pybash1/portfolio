@@ -2,13 +2,11 @@
 /** The gel pen as a 3D model, in millimetres. The pen lies along x with the
  * cone's mouth at x = 0, its axis at y = z = 0 (z toward the viewer, y down
  * the screen). It is a solid of revolution, a profile radius(x) built from
- * segments, plus a wire clip lying along the barrel. The same numbers drive the
- * ray tracer that renders the pen (scripts/pen-render) and the shadow and dent
- * the page traces for it, so the picture and its shadow always agree. */
-type Part = "body" | "button" | "refill";
-
+ * segments, plus a wire clip lying along the barrel. The pen was rendered from
+ * these numbers, and the page traces its shadow and dent from them, so the
+ * picture and its shadow always agree. */
 type Segment = {
-  part: Part;
+  part: "body" | "button";
   from: number;
   to: number;
   r0: number;
@@ -45,14 +43,12 @@ export const penClip = {
 export const penTravel = { refill: 3.4, button: 1.5 };
 export const penLength = 139.5;
 
-/** Profile radius at x for the given parts (a smooth maximum of segments). */
-export function penRadius(x: number, parts: Part[] = ["body", "button"]) {
+/** Profile radius at x (a smooth maximum of segments). */
+export function penRadius(x: number) {
   let r = -10;
 
-  for (const s of penSegments) {
-    if (!parts.includes(s.part)) continue;
+  for (const s of penSegments)
     r = smoothMax(r, segmentRadius(s, x), penWalls.fillet);
-  }
 
   return r;
 }
@@ -112,7 +108,7 @@ export function penOutline() {
 
 // Breadboard dimensions and holes
 /** A standard full-size solderless breadboard (830 tie points), in mm: the
- * numbers behind its render (scripts/breadboard-render) and its shadow and
+ * numbers behind its render and its shadow and
  * hit area on the page. It lies with its length along x, centred on the
  * origin, rows of the terminal strip running across (y). */
 export const board = {

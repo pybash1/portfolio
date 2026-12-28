@@ -49,8 +49,9 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA inspo GRANT USAGE, SELECT ON SEQUENCES TO por
 
 ## Rendered hardware
 
-The pen and breadboard sprites in `public/hardware/` are Blender renders from
-`scripts/pen-render/` and `scripts/breadboard-render/` (`render-angles.sh`).
+The pen and breadboard sprites in `public/hardware/` are Blender renders. The
+scripts that made them are in the git history: `scripts/pen-render/` and
+`scripts/breadboard-render/` at commit `3bab8af`.
 
 ## Fonts
 

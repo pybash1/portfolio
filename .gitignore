@@ -25,8 +25,3 @@ node_modules/
 # claude
 .claude/
 .playwright-mcp/
-
-# generated inputs to the Blender renders (re-made by their render scripts)
-scripts/pen-render/model.json
-scripts/pen-render/print.png
-scripts/breadboard-render/model.json

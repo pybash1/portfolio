@@ -10,7 +10,7 @@ import {
 
 /** A full-size solderless breadboard lying on the desk, seen from above. A 3D
  * model built in code (hardwareModels.ts), path-traced in Blender under the
- * desk light at every 15° turn (scripts/breadboard-render); the page shows the
+ * desk light at every 15° turn; the page shows the
  * render for its angle on screen and traces its shadow from the same model.
  * An LED and a coin cell sit on it, drawn here: jumperWires.ts lights the LED
  * (data-powered) when the wires complete the circuit. */
@@ -27,7 +27,7 @@ const k = 292 / 139.5;
 const w = board.length * k,
   h = board.width * k;
 
-// The rendered frame (breadboard.py): ±87 mm by ±30 mm.
+// The rendered frame: ±87 mm by ±30 mm.
 const frame = { x: -87 * k, y: -30 * k, width: 174 * k, height: 60 * k };
 const lit = (((Math.round(angle / 15) * 15) % 360) + 360) % 360;
 

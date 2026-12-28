@@ -12,7 +12,7 @@ import { deskRays, rayOpacity, shadowInk } from "../../lib/rayShadow";
 
 /** A retractable gel pen ("ADD Gel · Designer Series") lying on the desk, seen
  * from above. The pen is a 3D model (hardwareModels.ts) path-traced in Blender under
- * the desk light (scripts/pen-render), rendered as three layers: the refill,
+ * the desk light, rendered as three layers: the refill,
  * the push button, and the body over both. Clicking the pen pushes the button
  * in under the collar's rim and slides the point out of the cone; clicking
  * again retracts it. The cast shadow is traced here from the same model. */
@@ -28,10 +28,10 @@ const id = componentId("pen");
 const length = 292,
   k = length / penLength;
 
-// The rendered frame (scripts/pen-render/pen.py): x −6…146 mm, y ±7 mm.
+// The rendered frame: x −6…146 mm, y ±7 mm.
 const frame = { x: -6 * k, y: -7 * k, width: 152 * k, height: 14 * k };
 
-// Rendered every 15° (scripts/pen-render/render-angles.sh): the set lit for
+// Rendered every 15°: the set lit for
 // the nearest turn. Turned on the desk, the page swaps sets (aimPen).
 const lit = (((Math.round(angle / 15) * 15) % 360) + 360) % 360;
 const layer = (part: string) => `/hardware/pens/${color}/${lit}-${part}.webp`;
