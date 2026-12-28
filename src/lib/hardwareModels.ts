@@ -182,19 +182,30 @@ export function holes() {
  * in two neighbouring columns, and a 3 V coin cell in a holder over the upper
  * rails, feeding both. A red LED runs straight off a coin cell, no resistor. */
 export const circuit = {
-  led: { anode: "g18", cathode: "g19", radius: 2.5, height: 8 },
+  led: { anode: "g18", cathode: "g19", radius: 2.5, rim: 2.95, height: 8 },
   cell: { x: 60, y: 29, size: 23, radius: 10, height: 5 },
 };
 
-/** Holes the parts stand in or cover, by index. */
+/** Holes the parts stand in or cover, or where a plug (one pitch wide) would
+ * run into them, by index. */
 export function coveredHoles() {
   const { led, cell } = circuit;
   const reach = cell.size / 2 + board.hole;
+  const all = holes();
+  const legs = all.filter((h) => h.name === led.anode || h.name === led.cathode);
+  const x = (legs[0]!.x + legs[1]!.x) / 2,
+    y = legs[0]!.y;
+
+  /** From the LED's middle to the nearest point of a plug in this hole. */
+  const clearance = (hole: { x: number; y: number }) =>
+    Math.hypot(
+      Math.max(0, Math.abs(hole.x - x) - board.pitch / 2),
+      Math.max(0, Math.abs(hole.y - y) - board.pitch / 2),
+    );
 
   return new Set(
-    holes().flatMap((hole, index) =>
-      hole.name === led.anode ||
-      hole.name === led.cathode ||
+    all.flatMap((hole, index) =>
+      clearance(hole) < led.rim ||
       (Math.abs(hole.x - cell.x) < reach && Math.abs(hole.y - cell.y) < reach)
         ? [index]
         : [],

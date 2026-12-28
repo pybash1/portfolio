@@ -57,6 +57,7 @@ const bulb = {
   x: ((anode!.x + cathode!.x) / 2) * k,
   y: -anode!.y * k,
   r: led.radius * k,
+  rim: led.rim * k,
 };
 
 const holder = { x: cell.x * k, y: -cell.y * k, side: cell.size * k };
@@ -212,7 +213,7 @@ const parts = [
     stroke-width=".4"
   ></rect>
 
-  <!-- LED from above: a domed lens on its rim, flat on the cathode's side. -->
+  <!-- LED from above: a domed lens on its rim. -->
   <circle
     cx={bulb.x}
     cy={bulb.y}
@@ -220,12 +221,14 @@ const parts = [
     fill={`url(#${id}-glow)`}
     class="opacity-0 transition-opacity duration-150 group-data-[powered=true]/board:opacity-100"
   ></circle>
-  <path
-    d={`M${bulb.x + bulb.r} ${bulb.y - bulb.r * 0.62}A${bulb.r * 1.18} ${bulb.r * 1.18} 0 1 0 ${bulb.x + bulb.r} ${bulb.y + bulb.r * 0.62}Z`}
+  <circle
+    cx={bulb.x}
+    cy={bulb.y}
+    r={bulb.rim}
     fill="#8c1a15"
     stroke="#4a0a08"
     stroke-width=".4"
-  ></path>
+  ></circle>
   <use href={`#${id}-led`} fill={`url(#${id}-lens)`}></use>
   <use
     href={`#${id}-led`}
