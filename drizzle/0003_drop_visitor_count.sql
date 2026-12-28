@@ -1,0 +1,1 @@
+DROP TABLE "inspo"."visitor_count" CASCADE;
