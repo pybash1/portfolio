@@ -23,8 +23,8 @@ interface Props {
   referenceNo: string;
   startDate: string;
   projects: { name: string; category: string; year: string; href: string }[];
-  /** A field-notes pocket of journal articles, with this label. */
-  pocket: { label: string };
+  /** On the pocket of journal articles. */
+  pocketLabel: string;
   photo: { src: string; alt: string; caption: string };
 }
 
@@ -35,12 +35,11 @@ const {
   referenceNo,
   startDate,
   projects,
-  pocket,
+  pocketLabel,
   photo,
 } = Astro.props;
 
 const id = componentId("folder");
-const projectsHeading = "Registry";
 
 // The whole folder's shadow on the desk and anything under it. A folding
 // cover needs the widest penumbra, so the sample count is fixed at its max.
@@ -363,7 +362,7 @@ const nominal = (folderHeight * 2000) / 700;
             data-folder-sheet="list"
             role="button"
             tabindex="0"
-            aria-label={`${projectsHeading} sheet. Drag it out of the folder to read; Enter to take it out or put it back.`}
+            aria-label="Registry sheet. Drag it out of the folder to read; Enter to take it out or put it back."
             data-ray-caster={`${id}-list-shadow`}
             style={`filter:url(#${id}-list-shadow)`}
             class="data-near-home:opacity-85 pointer-events-auto absolute isolate left-[7.2%] top-[31.2%] h-[41.4%] w-[72%] cursor-grab touch-none select-none border border-[#762e2b]/60 bg-[#bc3436] p-[2.45%]"
@@ -375,7 +374,7 @@ const nominal = (folderHeight * 2000) / 700;
               <h2
                 class="mb-[4%] border-b border-[#462d27]/50 pb-[4%] text-center font-serif text-[5.1cqw] leading-none"
               >
-                {projectsHeading}
+                Registry
               </h2>
               <div class="divide-y divide-[#462d27]/40">
                 {
@@ -571,7 +570,7 @@ const nominal = (folderHeight * 2000) / 700;
             data-clip-surface-key="1"
             class="absolute isolate left-[19%] top-[36%] h-[57%] w-[39%] -rotate-[.7deg]"
           >
-            <JournalPocket label={pocket.label} />
+            <JournalPocket label={pocketLabel} />
           </div>
           <figure
             data-ray-caster={`${id}-portrait-shadow`}

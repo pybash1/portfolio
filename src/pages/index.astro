@@ -1,5 +1,4 @@
 ---
-import type { ComponentProps } from "astro/types";
 import Layout from "../layouts/Layout.astro";
 import Folder from "../components/desk/Folder.astro";
 import Dossier from "../components/desk/Dossier.astro";
@@ -17,13 +16,11 @@ import Stamp from "../components/desk/Stamp.astro";
 import StickyNote from "../components/desk/StickyNote.astro";
 import DeskCanvas from "../components/desk/DeskCanvas.astro";
 import MobileStack from "../components/desk/MobileStack.astro";
-import AboutText from "../components/desk/AboutText.astro";
 import Movable from "../components/desk/Movable.astro";
 import { yearsSince } from "../lib/currentDates";
 
-const ticketNumber = "NO. 000018";
+const email = "hi@pybash.xyz";
 const birthday = "2008-03-25";
-const firstBuilt = "2020-01-01";
 const folder = {
   title: "Selected work",
   subtitle: "Public Works Department",
@@ -35,7 +32,7 @@ const folder = {
     alt: "A lakeside at dusk, lights coming on along the far shore",
     caption: "15 / 03 / 2025",
   },
-  pocket: { label: "Field notes" },
+  pocketLabel: "Field notes",
   projects: [
     {
       name: "Curius",
@@ -62,17 +59,20 @@ const dossier = {
   reference: "BOLO / AM–001",
   role: "I'm a freshman in university who likes to build things",
   annotation: "ongoing investigation",
+  birthday,
+  firstBuilt: "2020-01-01",
 };
-const card: ComponentProps<typeof BusinessCard> = {
+const card = {
   house: "pybash",
   name: "Ananjan Mitra",
   role: "Interdisciplinary Engineer",
-  details: ["pybash.xyz · github.com/pybash1", "hi@pybash.xyz"],
-  href: "mailto:hi@pybash.xyz",
+  links: "pybash.xyz · github.com/pybash1",
+  email,
 };
 const letter = {
   title: "A note to whoever finds this",
   signature: "Ananjan",
+  email,
   postscript: "P.S. There's always something else in the works.",
   paragraphs: [
     "I've never been very good at fitting everything into a neat little introduction.",
@@ -83,7 +83,7 @@ const letter = {
 const ticket = {
   title: "The other room",
   subtitle: "Admit one · back room",
-  serial: ticketNumber,
+  serial: "NO. 000018",
   footer: "Images, sounds, words worth keeping.",
   href: "/inspo",
 };
@@ -93,8 +93,6 @@ const clipping = {
   text: "Read.cv put Today on its homepage as a feature. It was my first attempt at a self hostable app and also something I really needed at the time - a todo app which forgets everything tomorrow. Read.cv has since shut down and I don't use Today anymore either - agents keep track of my tasks now. The project however did teach me about hosting, what works, what doesn't, so I'm really grateful for the project.",
   caption: "Local Developer",
 };
-const about = { birthday, firstBuilt };
-const email = "hi@pybash.xyz";
 const stamp = {
   text: "Open to work",
   color: "#2f7a3a",
@@ -106,7 +104,7 @@ const person = {
   name: "Ananjan Mitra",
   alternateName: "pybash",
   url: "https://pybash.xyz",
-  email: "mailto:hi@pybash.xyz",
+  email: `mailto:${email}`,
   jobTitle: "Interdisciplinary Engineer",
   image: "https://pybash.xyz/photos/headshot-mini.webp",
   sameAs: [
@@ -147,11 +145,9 @@ const person = {
     {card}
     {folder}
     {dossier}
-    {about}
     {clipping}
     {ticket}
     {letter}
-    {email}
     {stamp}
   />
   <DeskCanvas
@@ -172,9 +168,7 @@ const person = {
       label="About Ananjan"
       class="absolute left-[5%] top-80 z-20 w-[25%] -rotate-4"
     >
-      <Dossier {...dossier}>
-        <AboutText {...about} />
-      </Dossier>
+      <Dossier {...dossier} />
       <MetalClip
         shape="triangle"
         color="steel"
@@ -217,7 +211,7 @@ const person = {
         alt="A Durga Puja pandal at night: giant carved serpents lit red, the goddess below"
         date="Kolkata, October 2026"
         blue
-        edges="worn"
+        worn
       />
     </Movable>
 
@@ -226,16 +220,7 @@ const person = {
       label="Personal correspondence"
       class="absolute left-[66%] top-236.25 z-10 w-[26%] max-w-87.5 rotate-3"
     >
-      <Document {...letter}>
-        <p>
-          <a
-            href={`mailto:${email}`}
-            class="font-bold underline underline-offset-2"
-          >
-            {email}
-          </a>
-        </p>
-      </Document>
+      <Document {...letter} />
       <Stamp
         {...stamp}
         class="absolute bottom-[2.5%] right-[4%] z-30 whitespace-nowrap"

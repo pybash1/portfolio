@@ -1,12 +1,15 @@
 ---
 import PaperSurface from "./PaperSurface.astro";
 import MetalClip from "./MetalClip.astro";
+import { yearsSince } from "../../lib/currentDates";
 
 interface Props {
   title: string;
   reference: string;
   role: string;
   annotation: string;
+  birthday: string;
+  firstBuilt: string;
 }
 
 const {
@@ -14,6 +17,8 @@ const {
   reference,
   role,
   annotation,
+  birthday,
+  firstBuilt,
 } = Astro.props;
 ---
 
@@ -34,7 +39,7 @@ const {
         {reference}
       </p>
       <h2
-        class="my-4 whitespace-pre-line font-sans text-[38px] lg:text-[30px] leading-[.95] tracking-tight"
+        class="my-4 font-sans text-[38px] lg:text-[30px] leading-[.95] tracking-tight"
       >
         {title}
       </h2>
@@ -48,7 +53,13 @@ const {
         />
         <p class="font-print text-[17px] lg:text-[15px] font-bold leading-snug">{role}</p>
         <p class="mt-3 font-mono text-[14px] font-medium leading-normal lg:text-[10px] lg:leading-[1.35]">
-          <slot />
+          I'm <span data-years-since={birthday}>{yearsSince(birthday)}</span>. I've been
+          building with LEGO since I was 6, and moved to the internet in 2020 - that's{" "}
+          <span data-years-since={firstBuilt}>{yearsSince(firstBuilt)}</span> years of
+          building side projects, products - some dead, some in production, and lately
+          some devops and hardware too. Also, I like taking things apart, and usually put
+          them back together to understand them. I think that's enough to figure out who
+          you'll be working with.
         </p>
       </div>
       <p class="mt-3 -rotate-3 text-right font-hand text-[21px]">

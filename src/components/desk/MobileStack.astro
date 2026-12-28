@@ -1,6 +1,5 @@
 ---
 import type { ComponentProps } from "astro/types";
-import AboutText from "./AboutText.astro";
 import BusinessCard from "./BusinessCard.astro";
 import Document from "./Document.astro";
 import Dossier from "./Dossier.astro";
@@ -20,16 +19,13 @@ interface Props {
   card: ComponentProps<typeof BusinessCard>;
   folder: ComponentProps<typeof Folder>;
   dossier: ComponentProps<typeof Dossier>;
-  about: ComponentProps<typeof AboutText>;
   clipping: ComponentProps<typeof NewsClipping>;
   ticket: ComponentProps<typeof Ticket>;
   letter: ComponentProps<typeof Document>;
-  email: string;
   stamp: ComponentProps<typeof Stamp>;
 }
 
-const { card, folder, dossier, about, clipping, ticket, letter, email, stamp } =
-  Astro.props;
+const { card, folder, dossier, clipping, ticket, letter, stamp } = Astro.props;
 const articles = (await getArticles()).slice(0, 3);
 ---
 
@@ -86,7 +82,7 @@ const articles = (await getArticles()).slice(0, 3);
     />
     <MetalClip color="red" class="absolute -top-[19px] right-4 z-40 w-11" />
     <h2 class="text-[22px] uppercase leading-none tracking-wider text-stamp">
-      {folder.pocket.label}
+      {folder.pocketLabel}
     </h2>
     <ul class="mt-3 divide-y divide-ink/30 border-y border-ink/50">
       {articles.map((article) => (
@@ -125,9 +121,7 @@ const articles = (await getArticles()).slice(0, 3);
   </section>
 
   <div class="relative -rotate-[1.2deg]">
-    <Dossier {...dossier}>
-      <AboutText {...about} />
-    </Dossier>
+    <Dossier {...dossier} />
   </div>
 
   <div class="relative rotate-1">
@@ -140,16 +134,7 @@ const articles = (await getArticles()).slice(0, 3);
   </div>
 
   <div class="relative rotate-[.8deg]">
-    <Document {...letter} class="pb-20!">
-      <p>
-        <a
-          href={`mailto:${email}`}
-          class="-my-3 inline-block py-3 font-bold underline underline-offset-2"
-        >
-          {email}
-        </a>
-      </p>
-    </Document>
+    <Document {...letter} />
     <Stamp
       {...stamp}
       class="absolute bottom-5 right-5 z-30 whitespace-nowrap"

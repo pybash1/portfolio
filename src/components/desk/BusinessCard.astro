@@ -9,13 +9,12 @@ interface Props {
   house: string;
   name: string;
   role: string;
-  /** Bottom-left and bottom-right details (e.g. a website, an email). */
-  details: [string, string];
-  /** Where the second detail links to. */
-  href: string;
+  /** Printed bottom left; the email goes bottom right. */
+  links: string;
+  email: string;
 }
 
-const { house, name, role, details, href } = Astro.props;
+const { house, name, role, links, email } = Astro.props;
 
 // A dagger with a short rule, as the card's ornament.
 const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
@@ -24,7 +23,7 @@ const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
 <article
   data-clip-surface
   data-focus-turn="-90"
-  aria-label={`Business card: ${name}, ${role}. ${details.join(", ")}.`}
+  aria-label={`Business card: ${name}, ${role}. ${links}, ${email}.`}
   class="relative isolate aspect-[2/3.5] [container-type:inline-size]"
 >
   <PaperSurface
@@ -63,8 +62,8 @@ const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
     <div
       class="mt-auto flex w-full justify-between font-mono text-[5.2cqw] leading-none"
     >
-      <span>{details[0]}</span>
-      {href ? <a href={href} class="max-lg:-m-4 max-lg:p-4">{details[1]}</a> : <span>{details[1]}</span>}
+      <span>{links}</span>
+      <a href={`mailto:${email}`} class="max-lg:-m-4 max-lg:p-4">{email}</a>
     </div>
   </div>
 </article>

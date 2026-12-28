@@ -7,7 +7,7 @@ interface Props {
   alt: string;
   date: string;
   blue?: boolean;
-  edges?: "sharp" | "worn";
+  worn?: boolean;
 }
 
 const {
@@ -15,7 +15,7 @@ const {
   alt,
   date,
   blue = false,
-  edges = "sharp",
+  worn = false,
 } = Astro.props;
 ---
 
@@ -26,7 +26,7 @@ const {
   <PaperSurface
     seed={src}
     material="photo"
-    wear={edges === "sharp" ? "sharp" : "photo"}
+    wear={worn ? "photo" : "sharp"}
     color={blue ? "#9cbdc2" : "#e9e9d7"}
   />
   <FridgeMagnet class="absolute -top-2 left-[43%] z-40 w-11 -rotate-6" />

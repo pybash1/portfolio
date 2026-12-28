@@ -189,7 +189,6 @@ export default function InspoBoard({ items }: Props) {
           ? "flex h-dvh min-h-[540px] flex-col overflow-hidden select-none"
           : "min-h-dvh select-text"
       }`}
-      data-view={isCanvas ? "canvas" : "grid"}
     >
       <a
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-5 focus:z-10 focus:bg-inspo-ink focus:p-3 focus:text-inspo-bg"

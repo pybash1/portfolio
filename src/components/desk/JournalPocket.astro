@@ -18,8 +18,6 @@ const { label } = Astro.props;
 const articles = (await getArticles()).toReversed();
 const shadow = componentId("pocket-shadow");
 const ink = "text-[#2f3a52]";
-const heading = "Field log sheet";
-const signed = "A. Mitra";
 ---
 
 <div
@@ -59,7 +57,7 @@ const signed = "A. Mitra";
 
             <div class="absolute inset-0 px-[7%] pt-[5%]">
               <p class="text-center text-[5.4cqw] uppercase tracking-[0.12em] text-stamp">
-                {heading}
+                Field log sheet
               </p>
 
               <div class="-mx-[7%] mt-[3%] bg-[#c8463a] px-[5%] py-[2.4%]">
@@ -136,7 +134,7 @@ const signed = "A. Mitra";
                   <span
                     class:list={["font-hand text-[6cqw] leading-none", ink]}
                   >
-                    {signed}
+                    A. Mitra
                   </span>
                 </p>
               </div>
