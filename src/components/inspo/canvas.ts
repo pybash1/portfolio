@@ -11,6 +11,9 @@ interface Point {
 interface Camera extends Point {
   scale: number;
 }
+export const useBrowserLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 const clampScale = (scale: number) => Math.max(0.5, Math.min(1.6, scale));
 
 /** The camera moves a DOM layer; panning never rerenders the collection. */
@@ -20,13 +23,15 @@ export function useCanvas(enabled: boolean) {
   const camera = useRef<Camera>({ x: 0, y: 0, scale: 1 });
   const frame = useRef(0);
 
+  function draw() {
+    const { x, y, scale } = camera.current;
+    if (sceneRef.current)
+      sceneRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+  }
+
   function paint() {
     cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() => {
-      const { x, y, scale } = camera.current;
-      if (sceneRef.current)
-        sceneRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-    });
+    frame.current = requestAnimationFrame(draw);
   }
 
   function zoomAt(factor: number, point?: Point) {
@@ -62,10 +67,12 @@ export function useCanvas(enabled: boolean) {
     paint();
   }
 
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!enabled || !viewport) return;
     reset();
+    // At once, so the board is never seen away from its opening view.
+    draw();
     const points = new Map<number, Point>();
     let origin: Point = { x: 0, y: 0 };
     let dragging = false;
@@ -251,9 +258,6 @@ export function useCanvas(enabled: boolean) {
 }
 
 // --- Layout ---
-
-const useBrowserLayoutEffect =
-  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const center = { x: 1100, y: 650 };
 const openingSpots = [

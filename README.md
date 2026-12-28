@@ -14,7 +14,8 @@ bun run dev                  # http://localhost:4321
 
 Astro + React + Tailwind, deployed to Vercel. `/` is the desk; `/inspo` is the
 inspiration board. The board's items live in PostgreSQL (`inspo` schema), and
-its uploads live in S3. The owner signs in through Authentik to add or delete
+its uploads live in S3. Vercel's edge caches the page and resizes its card images
+(`src/lib/thumbnails.ts`). The owner signs in through Authentik to add or delete
 items. The ticket's visitor count uses CountAPI in the background and counts a
 browser once while its cookie remains available. The desk renders without
 waiting for the counter; the ticket starts with a numeric fallback and uses a

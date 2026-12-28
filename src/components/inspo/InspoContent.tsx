@@ -6,6 +6,7 @@ import {
   safeEmbedUrl,
   socialEmbed,
 } from "../../lib/inspo";
+import { thumbnailSrcSet } from "../../lib/thumbnails";
 import { formatLabels, type InspoItem, type PreviewFont } from "./types";
 import {
   Icon,
@@ -181,15 +182,24 @@ function InspoContent({
 }) {
   const [loadEmbed, setLoadEmbed] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
   const embed = "embed" in item ? item.embed : undefined;
   const embedUrl = embed ? safeEmbedUrl(embed.url) : null;
   const image = "image" in item ? item.image : undefined;
+  const srcSet =
+    image && !expanded && !thumbnailFailed
+      ? thumbnailSrcSet(image.src)
+      : undefined;
+  // Without its thumbnail a card falls back to the full image.
+  const onImageError = () =>
+    srcSet ? setThumbnailFailed(true) : setImageFailed(true);
 
   useEffect(() => {
     const element = imageRef.current;
     // A failed server-rendered image may finish before React attaches onError.
-    setImageFailed(!!image && !!element?.complete && !element.naturalWidth);
+    if (image && element?.complete && !element.naturalWidth) onImageError();
+    else setImageFailed(false);
   }, [image?.src]);
 
   const textClass = "wrap-anywhere whitespace-pre-wrap";
@@ -263,12 +273,15 @@ function InspoContent({
           <img
             ref={imageRef}
             className={`block size-full ${expanded ? "object-contain" : "object-cover"}`}
+            // Before src, or the full image starts loading first.
+            srcSet={srcSet}
+            sizes={srcSet && `${item.position.width}px`}
             src={image.src}
             alt={image.alt}
             loading="lazy"
             decoding="async"
             draggable={false}
-            onError={() => setImageFailed(true)}
+            onError={onImageError}
           />
           {(item.kind === "video" || item.kind === "youtube") && !expanded && (
             <span className="absolute inset-0 grid place-content-center bg-[#0002]">
@@ -482,25 +495,36 @@ function FontSpecimen({
     "loading",
   );
   const id = useId();
+  const specimenRef = useRef<HTMLDivElement>(null);
 
+  // Font files are large: fetch one only as its specimen nears the screen.
   useEffect(() => {
     let mounted = true;
     setStatus("loading");
-    loadPreviewFont(font).then(
-      () => {
-        if (mounted) setStatus("ready");
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        observer.disconnect();
+        loadPreviewFont(font).then(
+          () => {
+            if (mounted) setStatus("ready");
+          },
+          () => {
+            if (mounted) setStatus("error");
+          },
+        );
       },
-      () => {
-        if (mounted) setStatus("error");
-      },
+      { rootMargin: "250px" },
     );
+    observer.observe(specimenRef.current!);
     return () => {
       mounted = false;
+      observer.disconnect();
     };
   }, [font]);
 
   return (
-    <div>
+    <div ref={specimenRef}>
       <div
         className={`text-[38px]/[1.25] wrap-anywhere whitespace-pre-wrap ${
           expanded

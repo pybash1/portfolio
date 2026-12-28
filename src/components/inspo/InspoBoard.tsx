@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   searchInspo,
   authErrorMessages,
   editorRequest,
   type OwnerSession,
 } from "../../lib/inspo";
-import InspoAddDialog from "./InspoAddDialog";
 import { InspoCard, InspoDetail } from "./InspoContent";
-import { useCanvas, useCanvasLayout } from "./canvas";
+import { useBrowserLayoutEffect, useCanvas, useCanvasLayout } from "./canvas";
 import type { InspoItem } from "./types";
 import { Icon, iconButton, textButton } from "./ui";
+
+const InspoAddDialog = lazy(() => import("./InspoAddDialog"));
 
 interface Props {
   items: InspoItem[];
@@ -23,6 +24,10 @@ export default function InspoBoard({ items }: Props) {
   const [collection, setCollection] = useState<InspoItem[]>(items);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [owner, setOwner] = useState(false);
+  // Cards get their places in the browser. Until then they stay hidden, so none
+  // are seen jumping, and no images load for places they won't keep.
+  const [placed, setPlaced] = useState(false);
+  useBrowserLayoutEffect(() => setPlaced(true), []);
   const searchRef = useRef<HTMLInputElement>(null);
   const mutationVersion = useRef(0);
   const searching = !!query.trim();
@@ -35,7 +40,7 @@ export default function InspoBoard({ items }: Props) {
   const { viewportRef, sceneRef, reveal } = useCanvas(
     isCanvas && results.length > 0,
   );
-  useCanvasLayout(sceneRef, results, isCanvas);
+  useCanvasLayout(sceneRef, results, isCanvas && placed);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -69,7 +74,12 @@ export default function InspoBoard({ items }: Props) {
         .then(({ items: next }) => {
           if (!signal.aborted) {
             if (version === mutationVersion.current) {
-              setCollection(next);
+              // Unchanged items keep their identity, sparing a new layout.
+              setCollection((current) =>
+                JSON.stringify(current) === JSON.stringify(next)
+                  ? current
+                  : next,
+              );
               setSelected((current) =>
                 current
                   ? (next.find((item) => item.id === current.id) ?? null)
@@ -304,6 +314,7 @@ export default function InspoBoard({ items }: Props) {
           >
             <div
               ref={sceneRef}
+              hidden={!placed}
               className={
                 isCanvas
                   ? "absolute top-0 left-0 m-0 h-[1800px] w-[2400px] max-w-none origin-top-left p-0 will-change-transform"
@@ -336,24 +347,26 @@ export default function InspoBoard({ items }: Props) {
         />
       )}
       {adding && (
-        <InspoAddDialog
-          initialError={signInError}
-          onClose={() => {
-            setAdding(false);
-            setSignInError("");
-            checkOwner();
-          }}
-          onAdded={(item) => {
-            mutationVersion.current++;
-            setCollection((current) => [
-              ...current.filter((entry) => entry.id !== item.id),
-              item,
-            ]);
-            setQuery("");
-            setAdding(false);
-            setAddedId(item.id);
-          }}
-        />
+        <Suspense>
+          <InspoAddDialog
+            initialError={signInError}
+            onClose={() => {
+              setAdding(false);
+              setSignInError("");
+              checkOwner();
+            }}
+            onAdded={(item) => {
+              mutationVersion.current++;
+              setCollection((current) => [
+                ...current.filter((entry) => entry.id !== item.id),
+                item,
+              ]);
+              setQuery("");
+              setAdding(false);
+              setAddedId(item.id);
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

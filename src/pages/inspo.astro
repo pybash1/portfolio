@@ -10,6 +10,12 @@ Astro.response.headers.set("Cache-Control", "no-store");
 let items = null;
 try {
   items = await availableInspoItems();
+  // The page is the same for everyone (the board asks who is signed in, and for
+  // newer items, once it loads), so Vercel's edge answers without the database.
+  Astro.response.headers.set(
+    "Vercel-CDN-Cache-Control",
+    "max-age=60, stale-while-revalidate=86400",
+  );
 } catch {
   Astro.response.status = 503;
   Astro.response.statusText = "Service Unavailable";
@@ -20,11 +26,9 @@ try {
   title="Inspo — Ananjan Mitra"
   description="A collection of images, words, sounds, and things worth keeping. Explore my inspiration canvas."
 >
-  {
-    items ? (
-      <InspoBoard items={items} client:load />
-    ) : (
-      <main class={unavailable}>Homelab is down</main>
-    )
-  }
+  {items ? (
+    <InspoBoard items={items} client:load />
+  ) : (
+    <main class={unavailable}>Homelab is down</main>
+  )}
 </Layout>
