@@ -42,7 +42,7 @@ const ink = "text-[#2f3a52]";
           role="button"
           tabindex="0"
           aria-label={`Journal entry: ${article.title}. Drag it out of the pocket to read; Enter to take it out or put it back.`}
-          class="absolute left-[3%] top-0 w-[94%] cursor-grab touch-none select-none data-near-pocket:opacity-85"
+          class="absolute left-[3%] top-0 w-[94%] cursor-grab touch-none select-none data-near-home:opacity-85"
           style={`--slot-x:${(i - (articles.length - 1) / 2) * 1.6}cqw;--slot-y:${i * 5.2}cqw;--slot-turn:${((i % 3) - 1) * 1.2}deg;translate:var(--slot-x) var(--slot-y);rotate:var(--slot-turn);z-index:${i + 1}`}
         >
           <article

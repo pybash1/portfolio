@@ -1,3 +1,4 @@
+import { announceOn, deskStore } from "./deskUnits";
 import { aimRayShadowsWithin } from "./rayShadow";
 
 const NEAR = 70;
@@ -44,25 +45,314 @@ const measureSheet = (element: HTMLElement) => {
   };
 };
 
-// Sheets in the folder leaf
-/** Papers lying in the folder's right leaf (`data-folder-sheet`): each can be
- * pulled out and laid anywhere on the desk, and slides back into its place
- * when put down near it with the folder open. Taken out, a sheet is carried
- * in a transparent frame the size of the leaf (so its type, sized to the
- * leaf, stays as it was), turned about the sheet's own centre; the frame
- * sits on the desk at the same place and angle on screen, with its own desk
- * layer. A hidden twin keeps the sheet's place in the leaf. A sheet out on
- * the desk can be brought up close like any document (deskFocus). A sheet put
- * back goes on top of the others in the leaf. Where each sheet is (in the
- * leaf, or on the desk) and the leaf's order are saved. Keyboard: Enter takes
+// Sheets kept in a home, taken out onto the desk
+/** Sheets with a home in the folder (its right leaf, or the field-notes
+ * pocket): each can be pulled out and laid anywhere on the desk, and goes back
+ * in, in front of the others, when put down near home. Taken out, a sheet
+ * keeps its place and angle on screen and gets its own desk layer, so it can
+ * be covered or cover things like any sheet put down. Where each sheet is (at
+ * home, or on the desk) and the home's order are saved. Keyboard: Enter takes
  * a focused sheet out beside the folder or puts it back. */
 const interactive = "[data-gem-clip], [data-desk-magnet], button";
 
-type Saved = { x: number; y: number; turn: number; z: number };
+/** A sheet's centre in canvas px, and its turn in radians. */
+type Place = { x: number; y: number; turn: number };
 
+type Saved = Record<string, Place & { z: number; width?: number }>;
+
+type Home = {
+  /** What its parts are saved under. */
+  name: string;
+  /** As announced: "put back in the …". */
+  title: string;
+  sheets: HTMLElement[];
+  idOf: (sheet: HTMLElement) => string;
+  nameOf: (sheet: HTMLElement) => string;
+  /** Can sheets come out and go back in now? */
+  ready: () => boolean;
+  /** What a sheet is dropped near to go back. */
+  spot: (sheet: HTMLElement) => Element;
+  /** Where Enter lays a sheet: its centre on screen, and its turn. */
+  beside: (sheet: HTMLElement) => Place;
+  /** What is positioned on the desk for a sheet that is out: itself, or a
+   * frame around it, and the sheet's centre in that. */
+  carrier: (sheet: HTMLElement) => HTMLElement;
+  centre: (sheet: HTMLElement) => { x: number; y: number };
+  /** Moves a sheet onto the desk, `width` wide if it was saved so. */
+  takeOut: (sheet: HTMLElement, width?: number) => void;
+  /** Undoes `takeOut`, before the sheet is stacked again. */
+  release: (sheet: HTMLElement) => void;
+  /** The sheets at home, back to front. */
+  stacked: () => HTMLElement[];
+  /** Puts sheets in front of the others at home, in order. */
+  stack: (sheets: HTMLElement[]) => void;
+};
+
+function initializeSheets(canvas: HTMLElement, home: Home) {
+  const { sheets, idOf, nameOf, carrier } = home;
+  const places = deskStore<Saved>(canvas, home.name);
+  const order = deskStore<string[]>(canvas, `${home.name}-order`);
+
+  const announce = (text: string) => announceOn(canvas, text);
+  const isOut = (sheet: HTMLElement) => sheet.dataset.out !== undefined;
+
+  const sheetAt = (target: EventTarget | null) =>
+    sheets.find((sheet) => sheet.contains(target as Node | null));
+
+  const canvasPoint = (x: number, y: number) => {
+    const box = canvas.getBoundingClientRect();
+    return { x: x - box.left, y: y - box.top };
+  };
+
+  const moveTo = (sheet: HTMLElement, x: number, y: number) => {
+    const c = home.centre(sheet);
+    carrier(sheet).style.left = `${x - c.x}px`;
+    carrier(sheet).style.top = `${y - c.y}px`;
+  };
+
+  /** On the desk: the sheet's centre at (x, y) in canvas px, turned `turn`. */
+  const layOnDesk = (sheet: HTMLElement, at: Place, width?: number) => {
+    if (!isOut(sheet)) {
+      home.takeOut(sheet, width);
+      sheet.dataset.out = "";
+    }
+
+    moveTo(sheet, at.x, at.y);
+    carrier(sheet).style.rotate = `${at.turn}rad`;
+    aimRayShadowsWithin(carrier(sheet));
+  };
+
+  /** Put down on the desk, it lies on top of what is there now. */
+  const putDown = (sheet: HTMLElement) => {
+    canvas.dispatchEvent(
+      new CustomEvent("desk:lay", { detail: carrier(sheet) }),
+    );
+    announce(`${nameOf(sheet)} taken out and laid on the desk.`);
+  };
+
+  const putBack = (sheet: HTMLElement) => {
+    if (!isOut(sheet)) return;
+    delete carrier(sheet).dataset.deskLayer;
+    carrier(sheet).style.removeProperty("z-index");
+    home.release(sheet);
+    delete sheet.dataset.out;
+    home.stack([sheet]);
+    aimRayShadowsWithin(sheet);
+    canvas.dispatchEvent(new CustomEvent("desk:layout-changed"));
+  };
+
+  const returnHome = (sheet: HTMLElement) => {
+    putBack(sheet);
+    announce(`${nameOf(sheet)} put back in the ${home.title}.`);
+  };
+
+  /** Is a screen point over the sheet's home (or near it)? */
+  const nearHome = (sheet: HTMLElement, x: number, y: number) => {
+    if (!home.ready()) return false;
+    const r = home.spot(sheet).getBoundingClientRect();
+
+    return (
+      x > r.left - NEAR &&
+      x < r.right + NEAR &&
+      y > r.top - NEAR &&
+      y < r.bottom + NEAR
+    );
+  };
+
+  const save = () => {
+    const box = canvas.getBoundingClientRect();
+
+    places.save(
+      Object.fromEntries(
+        sheets.filter(isOut).map((sheet) => {
+          const at = measureSheet(sheet);
+          const width = parseFloat(sheet.style.width);
+
+          return [
+            idOf(sheet),
+            {
+              x: (at.x - box.left) / box.width,
+              y: (at.y - box.top) / box.height,
+              turn: at.turn,
+              z: Number(carrier(sheet).style.zIndex) || 0,
+              ...(width ? { width } : {}),
+            },
+          ];
+        }),
+      ),
+    );
+
+    order.save(home.stacked().map(idOf));
+  };
+
+  // --- dragging ------------------------------------------------------------
+  let drag: {
+    sheet: HTMLElement;
+    id: number;
+    dx: number;
+    dy: number;
+    startX: number;
+    startY: number;
+    started: boolean;
+    turn: number;
+  } | null = null;
+
+  let swallowClick = 0;
+
+  canvas.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.button !== 0 || !event.isPrimary || drag) return;
+      const sheet = sheetAt(event.target);
+      if (!sheet || (event.target as Element).closest(interactive)) return;
+      if (!isOut(sheet) && !home.ready()) return;
+
+      // The folder (or desk) must not pick itself up instead.
+      event.stopPropagation();
+
+      const at = measureSheet(sheet);
+
+      drag = {
+        sheet,
+        id: event.pointerId,
+        dx: event.clientX - at.x,
+        dy: event.clientY - at.y,
+        startX: event.clientX,
+        startY: event.clientY,
+        started: false,
+        turn: at.turn,
+      };
+    },
+    true,
+  );
+
+  window.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { sheet } = drag;
+    const p = canvasPoint(event.clientX - drag.dx, event.clientY - drag.dy);
+
+    if (!drag.started) {
+      if (
+        Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5
+      )
+        return;
+
+      // Lifted onto the desk, above everything.
+      drag.started = true;
+      layOnDesk(sheet, { ...p, turn: drag.turn });
+      carrier(sheet).style.zIndex = "1000003";
+      sheet.dataset.dragging = "true";
+      document.documentElement.style.cursor = "grabbing";
+    }
+
+    event.preventDefault();
+    moveTo(sheet, p.x, p.y);
+
+    sheet.toggleAttribute(
+      "data-near-home",
+      nearHome(sheet, event.clientX, event.clientY),
+    );
+  });
+
+  const drop = (event: PointerEvent) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { sheet, started } = drag;
+    drag = null;
+    if (!started) return;
+
+    swallowClick = performance.now() + 300;
+    document.documentElement.style.removeProperty("cursor");
+    delete sheet.dataset.dragging;
+    sheet.removeAttribute("data-near-home");
+
+    if (nearHome(sheet, event.clientX, event.clientY)) returnHome(sheet);
+    else {
+      carrier(sheet).style.removeProperty("z-index");
+      putDown(sheet);
+      aimRayShadowsWithin(carrier(sheet));
+    }
+
+    save();
+  };
+
+  window.addEventListener("pointerup", drop);
+  window.addEventListener("pointercancel", drop);
+
+  // A drag never follows a link or toggles the folder.
+  canvas.addEventListener(
+    "click",
+    (event) => {
+      if (performance.now() < swallowClick && sheetAt(event.target)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
+
+  canvas.addEventListener("dragstart", (event) => {
+    if (sheetAt(event.target)) event.preventDefault();
+  });
+
+  // Keyboard: Enter takes a sheet out (beside the folder) or puts it back.
+  canvas.addEventListener("keydown", (event) => {
+    const sheet = event.target as HTMLElement;
+    if (!sheets.includes(sheet) || event.key !== "Enter") return;
+    event.preventDefault();
+    if (!home.ready()) return;
+
+    if (isOut(sheet)) returnHome(sheet);
+    else {
+      const at = home.beside(sheet);
+      layOnDesk(sheet, { ...canvasPoint(at.x, at.y), turn: at.turn });
+      putDown(sheet);
+    }
+
+    sheet.focus({ preventScroll: true });
+    save();
+  });
+
+  // Saved: sheets left out on the desk go back where they were.
+  const saved = places.load() ?? {};
+  const box = canvas.getBoundingClientRect();
+
+  for (const sheet of sheets) {
+    const at = saved[idOf(sheet)];
+    if (!at || ![at.x, at.y, at.turn].every(Number.isFinite)) continue;
+
+    layOnDesk(
+      sheet,
+      { x: at.x * box.width, y: at.y * box.height, turn: at.turn },
+      at.width,
+    );
+
+    carrier(sheet).style.zIndex = String(at.z);
+    carrier(sheet).dataset.deskLayer = "";
+  }
+
+  // Those at home, in the order they were left.
+  home.stack(
+    (order.load() ?? []).flatMap(
+      (id) => sheets.find((sheet) => idOf(sheet) === id && !isOut(sheet)) ?? [],
+    ),
+  );
+
+  // The canvas reset puts every sheet back home, in its first order.
+  canvas.addEventListener("desk:reset", () => {
+    sheets.forEach(putBack);
+    home.stack(sheets);
+    places.clear();
+    order.clear();
+  });
+}
+
+// Sheets in the folder leaf
+/** Papers lying in the folder's right leaf (`data-folder-sheet`), out only
+ * while the folder is open and still. A sheet is carried in a transparent
+ * frame the size of the leaf (so its type, sized to the leaf, stays as it
+ * was), turned about the sheet's own centre. A hidden twin keeps the sheet's
+ * place in the leaf. */
 export function initializeFolderSheets(canvas: HTMLElement) {
-  const storageKey = `${canvas.dataset.storageKey}:folder-sheets`;
-
   const sheets = [
     ...canvas.querySelectorAll<HTMLElement>("[data-folder-sheet]"),
   ];
@@ -71,38 +361,12 @@ export function initializeFolderSheets(canvas: HTMLElement) {
 
   // All the sheets lie in the same leaf, stacked in document order.
   const papers = sheets[0]!.parentElement!;
+  const folder = papers.closest<HTMLElement>("[data-work-folder]")!;
 
   const homes = new Map<
     HTMLElement,
     { place: HTMLElement; frame: HTMLElement }
   >();
-
-  const announce = (text: string) => {
-    const live = canvas.querySelector("[data-desk-announcement]");
-    if (live) live.textContent = text;
-  };
-
-  const nameOf = (sheet: HTMLElement) =>
-    sheet.getAttribute("aria-label")?.split(".")[0] ?? "Folder sheet";
-
-  const folderOf = (sheet: HTMLElement) =>
-    (homes.get(sheet)?.place.closest("[data-work-folder]") ??
-      sheet.closest("[data-work-folder]")) as HTMLElement | null;
-
-  const canvasPoint = (x: number, y: number) => {
-    const box = canvas.getBoundingClientRect();
-    return { x: x - box.left, y: y - box.top };
-  };
-
-  /** The sheet is in the folder's leaf; the folder is open and still. */
-  const inLeaf = (sheet: HTMLElement) => sheet.dataset.out === undefined;
-
-  const folderReady = (sheet: HTMLElement) => {
-    const folder = folderOf(sheet);
-    return (
-      folder?.dataset.open === "true" && folder.dataset.animating !== "true"
-    );
-  };
 
   /** The frame for a sheet: the leaf's size, turning about the sheet's centre. */
   const frameFor = (sheet: HTMLElement) => {
@@ -112,6 +376,7 @@ export function initializeFolderSheets(canvas: HTMLElement) {
     const leaf = sheet.closest<HTMLElement>("[data-folder-inside]")!;
     const frame = document.createElement("div");
     frame.dataset.sheetFrame = "";
+    const c = centre(sheet);
 
     Object.assign(frame.style, {
       position: "absolute",
@@ -121,7 +386,7 @@ export function initializeFolderSheets(canvas: HTMLElement) {
       containerType: "inline-size",
       // Ink colour is inherited from the folder; carry it out with the sheet.
       color: getComputedStyle(sheet).color,
-      transformOrigin: `${sheet.offsetLeft + sheet.offsetWidth / 2}px ${sheet.offsetTop + sheet.offsetHeight / 2}px`,
+      transformOrigin: `${c.x}px ${c.y}px`,
     });
 
     // Its place in the leaf, empty, so the sheet knows where home is.
@@ -139,323 +404,61 @@ export function initializeFolderSheets(canvas: HTMLElement) {
     return entry;
   };
 
-  const centreInFrame = (sheet: HTMLElement) => ({
+  const centre = (sheet: HTMLElement) => ({
     x: sheet.offsetLeft + sheet.offsetWidth / 2,
     y: sheet.offsetTop + sheet.offsetHeight / 2,
   });
 
-  /** On the desk: the sheet's centre at (x, y) in canvas px, turned `turn`. */
-  const layOnDesk = (
-    sheet: HTMLElement,
-    at: { x: number; y: number; turn: number },
-  ) => {
-    const { place, frame } = frameFor(sheet);
+  initializeSheets(canvas, {
+    name: "folder-sheets",
+    title: "folder",
+    sheets,
+    idOf: (sheet) => sheet.dataset.folderSheet!,
+    nameOf: (sheet) =>
+      sheet.getAttribute("aria-label")?.split(".")[0] ?? "Folder sheet",
+    ready: () =>
+      folder.dataset.open === "true" && folder.dataset.animating !== "true",
+    spot: (sheet) => frameFor(sheet).place,
+    beside: (sheet) => {
+      const stage = folder
+        .querySelector("[data-folder-stage]")!
+        .getBoundingClientRect();
 
-    if (inLeaf(sheet)) {
+      return {
+        ...measureSheet(sheet),
+        x: Math.min(innerWidth - 40, stage.right + sheet.offsetWidth * 0.55),
+      };
+    },
+    carrier: (sheet) => frameFor(sheet).frame,
+    centre,
+    takeOut: (sheet) => {
+      const { place, frame } = frameFor(sheet);
       sheet.before(place);
       sheet.style.rotate = "none";
       frame.append(sheet);
       canvas.append(frame);
-      sheet.dataset.out = "";
-    }
-
-    const c = centreInFrame(sheet);
-    frame.style.left = `${at.x - c.x}px`;
-    frame.style.top = `${at.y - c.y}px`;
-    frame.style.rotate = `${at.turn}rad`;
-    aimRayShadowsWithin(frame);
-  };
-
-  const moveTo = (sheet: HTMLElement, x: number, y: number) => {
-    const { frame } = homes.get(sheet)!;
-    const c = centreInFrame(sheet);
-    frame.style.left = `${x - c.x}px`;
-    frame.style.top = `${y - c.y}px`;
-  };
-
-  /** Back in its place in the folder's leaf, on top of the others. */
-  const putBack = (sheet: HTMLElement) => {
-    const home = homes.get(sheet);
-    if (!home || inLeaf(sheet)) return;
-
-    home.place.remove();
-    papers.append(sheet);
-    home.frame.remove();
-    sheet.style.removeProperty("rotate");
-    delete sheet.dataset.out;
-    delete home.frame.dataset.deskLayer;
-    home.frame.style.removeProperty("z-index");
-    aimRayShadowsWithin(sheet);
-    canvas.dispatchEvent(new CustomEvent("desk:layout-changed"));
-  };
-
-  /** Is a screen point over the sheet's place in the leaf (or near it)? */
-  const nearHome = (sheet: HTMLElement, x: number, y: number) => {
-    const home = homes.get(sheet);
-    if (!home || !folderReady(sheet)) return false;
-    const r = home.place.getBoundingClientRect();
-
-    return (
-      x > r.left - NEAR &&
-      x < r.right + NEAR &&
-      y > r.top - NEAR &&
-      y < r.bottom + NEAR
-    );
-  };
-
-  const save = () => {
-    const box = canvas.getBoundingClientRect();
-
-    const data: Record<string, Saved> = {};
-
-    for (const sheet of sheets) {
-      if (inLeaf(sheet)) continue;
-      const { frame } = homes.get(sheet)!;
-      const at = measureSheet(sheet);
-
-      data[sheet.dataset.folderSheet!] = {
-        x: (at.x - box.left) / box.width,
-        y: (at.y - box.top) / box.height,
-        turn: at.turn,
-        z: Number(frame.style.zIndex) || 0,
-      };
-    }
-
-    const order = [
+    },
+    release: (sheet) => {
+      const { place, frame } = frameFor(sheet);
+      place.remove();
+      frame.remove();
+      sheet.style.removeProperty("rotate");
+    },
+    stacked: () => [
       ...papers.querySelectorAll<HTMLElement>(":scope > [data-folder-sheet]"),
-    ].map((sheet) => sheet.dataset.folderSheet);
-
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
-      localStorage.setItem(`${storageKey}-order`, JSON.stringify(order));
-    } catch {
-      /* Optional persistence. */
-    }
-  };
-
-  // --- dragging ------------------------------------------------------------
-  let drag: {
-    sheet: HTMLElement;
-    id: number;
-    dx: number;
-    dy: number;
-    startX: number;
-    startY: number;
-    started: boolean;
-    turn: number;
-  } | null = null;
-
-  let swallowClick = 0;
-
-  canvas.addEventListener(
-    "pointerdown",
-    (event) => {
-      if (event.button !== 0 || !event.isPrimary || drag) return;
-      const target = event.target as Element | null;
-      const sheet = target?.closest<HTMLElement>("[data-folder-sheet]");
-      if (!sheet || !sheets.includes(sheet) || target?.closest(interactive))
-        return;
-
-      // A sheet in the leaf only comes out of an open folder at rest.
-      if (inLeaf(sheet) && !folderReady(sheet)) return;
-
-      // The folder (or desk) must not pick itself up instead.
-      event.stopPropagation();
-
-      const at = measureSheet(sheet);
-
-      drag = {
-        sheet,
-        id: event.pointerId,
-        dx: event.clientX - at.x,
-        dy: event.clientY - at.y,
-        startX: event.clientX,
-        startY: event.clientY,
-        started: false,
-        turn: at.turn,
-      };
-    },
-    true,
-  );
-
-  window.addEventListener("pointermove", (event) => {
-    if (!drag || event.pointerId !== drag.id) return;
-
-    if (!drag.started) {
-      if (
-        Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5
-      )
-        return;
-
-      drag.started = true;
-      const p = canvasPoint(event.clientX - drag.dx, event.clientY - drag.dy);
-      layOnDesk(drag.sheet, { ...p, turn: drag.turn });
-      homes.get(drag.sheet)!.frame.style.zIndex = "1000003";
-      drag.sheet.dataset.dragging = "true";
-      document.documentElement.style.cursor = "grabbing";
-    }
-
-    event.preventDefault();
-    const p = canvasPoint(event.clientX - drag.dx, event.clientY - drag.dy);
-    moveTo(drag.sheet, p.x, p.y);
-
-    drag.sheet.toggleAttribute(
-      "data-near-home",
-      nearHome(drag.sheet, event.clientX, event.clientY),
-    );
-  });
-
-  const drop = (event: PointerEvent) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const { sheet, started } = drag;
-    drag = null;
-    if (!started) return;
-
-    swallowClick = performance.now() + 300;
-    document.documentElement.style.removeProperty("cursor");
-    delete sheet.dataset.dragging;
-    sheet.removeAttribute("data-near-home");
-
-    if (nearHome(sheet, event.clientX, event.clientY)) {
-      putBack(sheet);
-      announce(`${nameOf(sheet)} put back in the folder.`);
-    } else {
-      const { frame } = homes.get(sheet)!;
-      // Put down, it lies on top of what is there now.
-      frame.style.removeProperty("z-index");
-      canvas.dispatchEvent(new CustomEvent("desk:lay", { detail: frame }));
-      aimRayShadowsWithin(frame);
-      announce(`${nameOf(sheet)} taken out and laid on the desk.`);
-    }
-
-    save();
-  };
-
-  window.addEventListener("pointerup", drop);
-  window.addEventListener("pointercancel", drop);
-
-  // A drag never follows a link or toggles the folder.
-  canvas.addEventListener(
-    "click",
-    (event) => {
-      if (
-        performance.now() < swallowClick &&
-        (event.target as Element | null)?.closest("[data-folder-sheet]")
-      ) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    },
-    true,
-  );
-
-  canvas.addEventListener("dragstart", (event) => {
-    if ((event.target as Element | null)?.closest("[data-folder-sheet]"))
-      event.preventDefault();
-  });
-
-  // Keyboard: Enter takes a sheet out (beside the folder) or puts it back.
-  canvas.addEventListener("keydown", (event) => {
-    const sheet = event.target as HTMLElement;
-    if (!sheets.includes(sheet) || event.key !== "Enter") return;
-    event.preventDefault();
-
-    if (!inLeaf(sheet)) {
-      if (!folderReady(sheet)) return;
-      putBack(sheet);
-      announce(`${nameOf(sheet)} put back in the folder.`);
-    } else {
-      if (!folderReady(sheet)) return;
-      const stage = folderOf(sheet)!
-        .querySelector<HTMLElement>("[data-folder-stage]")!
-        .getBoundingClientRect();
-      const at = measureSheet(sheet);
-      const p = canvasPoint(
-        Math.min(innerWidth - 40, stage.right + sheet.offsetWidth * 0.55),
-        at.y,
-      );
-
-      layOnDesk(sheet, { ...p, turn: at.turn });
-      const { frame } = homes.get(sheet)!;
-      canvas.dispatchEvent(new CustomEvent("desk:lay", { detail: frame }));
-      announce(`${nameOf(sheet)} taken out and laid on the desk.`);
-    }
-
-    sheet.focus({ preventScroll: true });
-    save();
-  });
-
-  // Saved: sheets left out on the desk go back where they were.
-  try {
-    const data = JSON.parse(localStorage.getItem(storageKey) ?? "{}") as Record<
-      string,
-      Saved
-    >;
-
-    const box = canvas.getBoundingClientRect();
-
-    for (const sheet of sheets) {
-      const saved = data[sheet.dataset.folderSheet ?? ""];
-      if (!saved || ![saved.x, saved.y, saved.turn].every(Number.isFinite))
-        continue;
-
-      layOnDesk(sheet, {
-        x: saved.x * box.width,
-        y: saved.y * box.height,
-        turn: saved.turn,
-      });
-
-      const { frame } = homes.get(sheet)!;
-      frame.style.zIndex = String(saved.z);
-      frame.dataset.deskLayer = "";
-    }
-
-    // The leaf's sheets in the order they were left, bottom to top.
-    const order = JSON.parse(
-      localStorage.getItem(`${storageKey}-order`) ?? "[]",
-    ) as string[];
-
-    for (const id of order) {
-      const sheet = sheets.find((other) => other.dataset.folderSheet === id);
-      if (sheet && inLeaf(sheet)) papers.append(sheet);
-    }
-  } catch {
-    /* Optional persistence. */
-  }
-
-  // The canvas reset puts every sheet back in the folder, in its first order.
-  canvas.addEventListener("desk:reset", () => {
-    sheets.forEach(putBack);
-    papers.append(...sheets);
-
-    try {
-      localStorage.removeItem(storageKey);
-      localStorage.removeItem(`${storageKey}-order`);
-    } catch {
-      /* Optional persistence. */
-    }
+    ],
+    stack: (sheets) => papers.append(...sheets),
   });
 }
 
 // Journal pocket sheets
 /** Journal log sheets in the folder's field-notes pocket
- * (JournalPocket.astro). A sheet can be pulled out of the pocket and laid
- * anywhere on the desk; dropped back near the pocket it slides in at the
- * front, and the sheets in the pocket fan out again in their new order.
- *
- * In the pocket a sheet lives in the folder (it folds and moves with it).
- * Taken out, it moves to the desk itself, at the same place and angle on
- * screen, with its own desk layer, so it can be covered or cover things like
- * any sheet put down. Where each sheet is (in the pocket, or on the desk) and
- * the pocket's order are saved. Keyboard: Enter takes a focused sheet out (laid beside the folder)
- * or puts it back. */
-type Place = { x: number; y: number; turn: number };
-
+ * (JournalPocket.astro). In the pocket a sheet folds and moves with the
+ * folder; taken out, it moves to the desk itself. The sheets in the pocket
+ * fan out again in their new order whenever one leaves or comes back. */
 export function initializeJournalPocket(canvas: HTMLElement) {
   const pocket = canvas.querySelector<HTMLElement>("[data-journal-pocket]");
   if (!pocket) return;
-
-  const storageKey = `${canvas.dataset.storageKey}:journal`;
 
   const sheets = [
     ...pocket.querySelectorAll<HTMLElement>("[data-pocket-sheet]"),
@@ -464,14 +467,14 @@ export function initializeJournalPocket(canvas: HTMLElement) {
   // The sleeve in front; sheets in the pocket sit before it, back to front.
   const sleeve = pocket.querySelector(":scope > :not([data-pocket-sheet])");
 
-  const inPocket = () => [
+  const stacked = () => [
     ...pocket.querySelectorAll<HTMLElement>(":scope > [data-pocket-sheet]"),
   ];
 
   /** Fans the sheets in the pocket out in their order (as JournalPocket.astro
    * first lays them), each one a step lower and in front of the last. */
   const arrange = () =>
-    inPocket().forEach((sheet, i) => {
+    stacked().forEach((sheet, i) => {
       sheet.style.setProperty(
         "--slot-x",
         `${(i - (sheets.length - 1) / 2) * 1.6}cqw`,
@@ -481,285 +484,48 @@ export function initializeJournalPocket(canvas: HTMLElement) {
       sheet.style.zIndex = String(i + 1);
     });
 
-  const announce = (text: string) => {
-    const live = canvas.querySelector("[data-desk-announcement]");
-    if (live) live.textContent = text;
-  };
+  initializeSheets(canvas, {
+    name: "journal",
+    title: "field notes pocket",
+    sheets,
+    idOf: (sheet) => sheet.dataset.slot!,
+    nameOf: (sheet) =>
+      sheet.querySelector("h3")?.textContent?.trim() ?? "Journal entry",
+    ready: () => true,
+    spot: () => pocket,
+    beside: (sheet) => {
+      const r = pocket.getBoundingClientRect();
 
-  const titleOf = (sheet: HTMLElement) =>
-    sheet.querySelector("h3")?.textContent?.trim() ?? "Journal entry";
-
-  // The width a sheet has in the pocket, kept when it is taken out.
-  const widthOf = (sheet: HTMLElement) => sheet.getBoundingClientRect().width;
-
-  /** On the desk: centred at (x, y) in canvas px, turned `turn` radians. */
-  const layOnDesk = (sheet: HTMLElement, place: Place, width: number) => {
-    canvas.append(sheet);
-    Object.assign(sheet.style, {
-      position: "absolute",
-      left: `${place.x}px`,
-      top: `${place.y}px`,
-      width: `${width}px`,
-      translate: "-50% -50%",
-      rotate: `${place.turn}rad`,
-      transform: "",
-    });
-    sheet.dataset.out = "";
-    arrange();
-  };
-
-  /** Back in the pocket, at the front. */
-  const putBack = (sheet: HTMLElement) => {
-    pocket.insertBefore(sheet, sleeve);
-
-    sheet.style.removeProperty("position");
-    sheet.style.removeProperty("left");
-    sheet.style.removeProperty("top");
-    sheet.style.removeProperty("width");
-    sheet.style.removeProperty("transform");
-    sheet.style.translate = "var(--slot-x) var(--slot-y)";
-    sheet.style.rotate = "var(--slot-turn)";
-    delete sheet.dataset.out;
-    delete sheet.dataset.deskLayer;
-    arrange();
-    canvas.dispatchEvent(new CustomEvent("desk:layout-changed"));
-  };
-
-  const canvasPoint = (x: number, y: number) => {
-    const box = canvas.getBoundingClientRect();
-    return { x: x - box.left, y: y - box.top };
-  };
-
-  /** Is a screen point over the pocket (or close to it)? */
-  const nearPocket = (x: number, y: number) => {
-    const r = pocket.getBoundingClientRect();
-    return (
-      x > r.left - NEAR &&
-      x < r.right + NEAR &&
-      y > r.top - NEAR &&
-      y < r.bottom + NEAR
-    );
-  };
-
-  const save = () => {
-    const box = canvas.getBoundingClientRect();
-
-    const data = Object.fromEntries(
-      sheets
-        .filter((sheet) => sheet.dataset.out !== undefined)
-        .map((sheet) => {
-          const r = sheet.getBoundingClientRect();
-          return [
-            sheet.dataset.slot,
-            {
-              x: (r.x + r.width / 2 - box.left) / box.width,
-              y: (r.y + r.height / 2 - box.top) / box.height,
-              turn: parseFloat(sheet.style.rotate) || 0,
-              width: parseFloat(sheet.style.width) || 0,
-              z: Number(sheet.style.zIndex) || 0,
-            },
-          ];
-        }),
-    );
-
-    const order = inPocket().map((sheet) => sheet.dataset.slot);
-
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
-      localStorage.setItem(`${storageKey}-order`, JSON.stringify(order));
-    } catch {
-      /* Optional persistence. */
-    }
-  };
-
-  // --- dragging ------------------------------------------------------------
-  let drag: {
-    sheet: HTMLElement;
-    id: number;
-    dx: number;
-    dy: number;
-    startX: number;
-    startY: number;
-    started: boolean;
-    width: number;
-    turn: number;
-  } | null = null;
-
-  let swallowClick = 0;
-
-  canvas.addEventListener(
-    "pointerdown",
-    (event) => {
-      if (event.button !== 0 || !event.isPrimary || drag) return;
-      const sheet = (event.target as Element | null)?.closest<HTMLElement>(
-        "[data-pocket-sheet]",
-      );
-      if (!sheet || !sheets.includes(sheet)) return;
-
-      // The folder (or desk) must not pick itself up instead.
-      event.stopPropagation();
-
-      const at = measureSheet(sheet);
-
-      drag = {
-        sheet,
-        id: event.pointerId,
-        dx: event.clientX - at.x,
-        dy: event.clientY - at.y,
-        startX: event.clientX,
-        startY: event.clientY,
-        started: false,
-        width: widthOf(sheet),
-        turn: at.turn,
+      return {
+        x: r.left - sheet.offsetWidth * 0.75,
+        y: r.top + r.height / 2 + Number(sheet.dataset.slot) * 24,
+        turn: -0.05,
       };
     },
-    true,
-  );
-
-  window.addEventListener("pointermove", (event) => {
-    if (!drag || event.pointerId !== drag.id) return;
-
-    if (!drag.started) {
-      if (
-        Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5
-      )
-        return;
-
-      drag.started = true;
-      // Lifted out of the pocket onto the desk, above everything.
-      const p = canvasPoint(event.clientX - drag.dx, event.clientY - drag.dy);
-      layOnDesk(drag.sheet, { ...p, turn: drag.turn }, drag.width);
-      drag.sheet.style.zIndex = "1000003";
-      drag.sheet.dataset.dragging = "true";
-      document.documentElement.style.cursor = "grabbing";
-    }
-
-    event.preventDefault();
-    const p = canvasPoint(event.clientX - drag.dx, event.clientY - drag.dy);
-    drag.sheet.style.left = `${p.x}px`;
-    drag.sheet.style.top = `${p.y}px`;
-    drag.sheet.toggleAttribute(
-      "data-near-pocket",
-      nearPocket(event.clientX, event.clientY),
-    );
-  });
-
-  const drop = (event: PointerEvent) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const { sheet, started } = drag;
-    drag = null;
-    if (!started) return;
-
-    swallowClick = performance.now() + 300;
-    document.documentElement.style.removeProperty("cursor");
-    delete sheet.dataset.dragging;
-    sheet.removeAttribute("data-near-pocket");
-
-    if (nearPocket(event.clientX, event.clientY)) {
-      putBack(sheet);
-      announce(`${titleOf(sheet)} put back in the field notes pocket.`);
-    } else {
-      // Put down, it lies on top of what is there now.
-      sheet.style.removeProperty("z-index");
-      canvas.dispatchEvent(new CustomEvent("desk:lay", { detail: sheet }));
-      announce(`${titleOf(sheet)} taken out and laid on the desk.`);
-    }
-
-    save();
-  };
-
-  window.addEventListener("pointerup", drop);
-  window.addEventListener("pointercancel", drop);
-
-  // A drag never follows the title's link.
-  canvas.addEventListener(
-    "click",
-    (event) => {
-      if (
-        performance.now() < swallowClick &&
-        (event.target as Element | null)?.closest("[data-pocket-sheet]")
-      ) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
+    carrier: (sheet) => sheet,
+    // Laid by its middle (see `translate`).
+    centre: () => ({ x: 0, y: 0 }),
+    // It keeps the width it has in the pocket.
+    takeOut: (sheet, width = sheet.offsetWidth) => {
+      canvas.append(sheet);
+      Object.assign(sheet.style, {
+        position: "absolute",
+        width: `${width}px`,
+        translate: "-50% -50%",
+      });
+      arrange();
     },
-    true,
-  );
-
-  // Keyboard: Enter takes a sheet out (beside the folder) or puts it back.
-  canvas.addEventListener("keydown", (event) => {
-    const sheet = event.target as HTMLElement;
-    if (!sheets.includes(sheet) || event.key !== "Enter") return;
-    event.preventDefault();
-
-    if (sheet.dataset.out !== undefined) {
-      putBack(sheet);
-      announce(`${titleOf(sheet)} put back in the field notes pocket.`);
-    } else {
-      const r = pocket.getBoundingClientRect();
-      const width = widthOf(sheet);
-      const p = canvasPoint(
-        r.left - width * 0.75,
-        r.top + r.height / 2 + Number(sheet.dataset.slot) * 24,
-      );
-      layOnDesk(sheet, { ...p, turn: -0.05 }, width);
-      canvas.dispatchEvent(new CustomEvent("desk:lay", { detail: sheet }));
-      announce(`${titleOf(sheet)} taken out and laid on the desk.`);
-    }
-
-    sheet.focus({ preventScroll: true });
-    save();
-  });
-
-  // Saved: sheets left out on the desk go back where they were.
-  try {
-    const data = JSON.parse(localStorage.getItem(storageKey) ?? "{}") as Record<
-      string,
-      { x: number; y: number; turn: number; width: number; z: number }
-    >;
-    const box = canvas.getBoundingClientRect();
-
-    for (const sheet of sheets) {
-      const saved = data[sheet.dataset.slot ?? ""];
-      if (
-        !saved ||
-        ![saved.x, saved.y, saved.turn, saved.width].every(Number.isFinite)
-      )
-        continue;
-
-      layOnDesk(
-        sheet,
-        { x: saved.x * box.width, y: saved.y * box.height, turn: saved.turn },
-        saved.width,
-      );
-      sheet.style.zIndex = String(saved.z);
-      sheet.dataset.deskLayer = "";
-    }
-
-    // The pocket's sheets in the order they were left, back to front.
-    const order = JSON.parse(
-      localStorage.getItem(`${storageKey}-order`) ?? "[]",
-    ) as string[];
-
-    for (const slot of order) {
-      const sheet = sheets.find((other) => other.dataset.slot === slot);
-      if (sheet?.parentElement === pocket) pocket.insertBefore(sheet, sleeve);
-    }
-
-    arrange();
-  } catch {
-    /* Optional persistence. */
-  }
-
-  // The canvas reset puts every sheet back in the pocket, in its first order.
-  canvas.addEventListener("desk:reset", () => {
-    sheets.forEach(putBack);
-    try {
-      localStorage.removeItem(storageKey);
-      localStorage.removeItem(`${storageKey}-order`);
-    } catch {
-      /* Optional persistence. */
-    }
+    release: (sheet) => {
+      for (const name of ["position", "left", "top", "width"])
+        sheet.style.removeProperty(name);
+      sheet.style.translate = "var(--slot-x) var(--slot-y)";
+      sheet.style.rotate = "var(--slot-turn)";
+    },
+    stacked,
+    stack: (sheets) => {
+      for (const sheet of sheets) pocket.insertBefore(sheet, sleeve);
+      arrange();
+    },
   });
 }
 
@@ -771,11 +537,7 @@ export function initializeJournalPocket(canvas: HTMLElement) {
  * on its faces) folds with it as before. */
 export function initializeFolderClose(canvas: HTMLElement) {
   // Things shut in by earlier versions are let out.
-  try {
-    localStorage.removeItem(`${canvas.dataset.storageKey}:pocket`);
-  } catch {
-    /* Optional persistence. */
-  }
+  deskStore(canvas, "pocket").clear();
 
   const zOf = (element: Element) =>
     Number(getComputedStyle(element).zIndex) || 0;
