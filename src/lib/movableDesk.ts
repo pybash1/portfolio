@@ -1,4 +1,4 @@
-import { clippedUnit } from "./deskUnits";
+import { announceOn, clippedUnit, deskStore } from "./deskUnits";
 import { aimRayShadowsWithin, setRayShadowHeight } from "./rayShadow";
 
 // `r`: degrees the item has been turned on the desk by handling, on top of
@@ -14,7 +14,6 @@ type Drag = {
   startY: number;
   scrollY: number;
   original: Position;
-  rect: DOMRect;
   started: boolean;
   lastX: number;
   lastY: number;
@@ -65,7 +64,7 @@ export function initializeDesk(canvas: HTMLElement) {
 
   const positions = new Map<HTMLElement, Position>();
   const defaults = new Map<HTMLElement, string>();
-  const storageKey = canvas.dataset.storageKey!;
+  const store = deskStore<{ version: number; layouts: Layouts }>(canvas);
   let layouts: Layouts = {};
   let drag: Drag | null = null;
   let touchId: number | null = null;
@@ -80,29 +79,15 @@ export function initializeDesk(canvas: HTMLElement) {
   // Reading mode owns the document's layer until its closing transition ends.
   const documentFocused = () => canvas.dataset.deskFocused !== undefined;
 
-  const announce = (message: string) => {
-    const live = canvas.querySelector<HTMLElement>("[data-desk-announcement]");
-    if (live) live.textContent = message;
-  };
+  const announce = (text: string) => announceOn(canvas, text);
 
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem(storageKey) ?? "null",
-    );
-
-    if (
-      saved &&
-      typeof saved === "object" &&
-      "version" in saved &&
-      saved.version === 1 &&
-      "layouts" in saved &&
-      saved.layouts &&
-      typeof saved.layouts === "object"
-    )
-      layouts = saved.layouts as Layouts;
-  } catch {
-    /* Storage may be disabled or contain an older layout. */
-  }
+  const saved = store.load();
+  if (
+    saved?.version === 1 &&
+    saved.layouts &&
+    typeof saved.layouts === "object"
+  )
+    layouts = saved.layouts;
 
   let layoutFrame = 0;
 
@@ -194,7 +179,7 @@ export function initializeDesk(canvas: HTMLElement) {
     const unit = new Set(clippedUnit(canvas, item));
     const hosts = new Map(notes.map((note) => [note, stuckTo(note)]));
 
-    for (let grew = true; grew; ) {
+    for (let grew = true; grew;) {
       grew = false;
 
       for (const [note, host] of hosts)
@@ -270,12 +255,6 @@ export function initializeDesk(canvas: HTMLElement) {
         original: { ...positions.get(member)! },
       }));
 
-  // No margins: objects can be moved anywhere, off the screen too (the
-  // "reset" cheat code brings everything back).
-  function constrain(_rect: DOMRect, x: number, y: number) {
-    return { x, y };
-  }
-
   function persist() {
     const width = canvas.clientWidth || 1,
       height = canvas.clientHeight || 1;
@@ -296,11 +275,7 @@ export function initializeDesk(canvas: HTMLElement) {
       }),
     );
 
-    try {
-      localStorage.setItem(storageKey, JSON.stringify({ version: 1, layouts }));
-    } catch {
-      /* Dragging still works without storage. */
-    }
+    store.save({ version: 1, layouts });
   }
 
   function restore() {
@@ -317,11 +292,8 @@ export function initializeDesk(canvas: HTMLElement) {
       item.style.removeProperty("rotate");
 
       if (p && [p.x, p.y, p.z].every(Number.isFinite)) {
-        const offset = constrain(
-          item.getBoundingClientRect(),
-          p.x * canvas.clientWidth,
-          p.y * canvas.clientHeight,
-        );
+        const x = p.x * canvas.clientWidth,
+          y = p.y * canvas.clientHeight;
 
         const z = Math.min(1000000, Math.max(0, p.z));
 
@@ -329,7 +301,7 @@ export function initializeDesk(canvas: HTMLElement) {
           ? Math.max(-180, Math.min(180, p.r!))
           : 0;
 
-        apply(item, { ...offset, z, r });
+        apply(item, { x, y, z, r });
         layer = Math.max(layer, z);
       } else positions.set(item, { x: 0, y: 0, z: base });
     }
@@ -511,15 +483,6 @@ export function initializeDesk(canvas: HTMLElement) {
     const dx = drag.lastX - drag.startX,
       dy = drag.lastY - drag.startY + scrollDelta;
 
-    const rect = new DOMRect(
-      drag.rect.x,
-      drag.rect.y - scrollDelta,
-      drag.rect.width,
-      drag.rect.height,
-    );
-
-    const delta = constrain(rect, dx, dy);
-
     if (!drag.body) {
       // Handling a sheet never selects its text.
       window.getSelection()?.removeAllRanges();
@@ -527,7 +490,7 @@ export function initializeDesk(canvas: HTMLElement) {
     }
 
     const body = drag.body!;
-    const grab = { x: body.grab.x + delta.x, y: body.grab.y + delta.y };
+    const grab = { x: body.grab.x + dx, y: body.grab.y + dy };
 
     const now = performance.now(),
       dt = Math.min(0.05, (now - body.time) / 1000);
@@ -686,27 +649,9 @@ export function initializeDesk(canvas: HTMLElement) {
 
       time = now;
 
-      // Never off the desk: the same bounds as a drag.
-      const scrollDelta = window.scrollY - current.scrollY;
-
-      const rect = new DOMRect(
-        current.rect.x,
-        current.rect.y - scrollDelta,
-        current.rect.width,
-        current.rect.height,
-      );
-
       spin *= friction;
       body.turn += spin * dt;
-      const want = {
-        x: grab.x + velocity.x * dt - body.grab.x,
-        y: grab.y + velocity.y * dt - body.grab.y,
-      };
-
-      const delta = constrain(rect, want.x, want.y);
-      if (delta.x !== want.x) velocity.x = 0;
-      if (delta.y !== want.y) velocity.y = 0;
-      grab = { x: body.grab.x + delta.x, y: body.grab.y + delta.y };
+      grab = { x: grab.x + velocity.x * dt, y: grab.y + velocity.y * dt };
       place(body, grab);
 
       if (pen) {
@@ -799,7 +744,6 @@ export function initializeDesk(canvas: HTMLElement) {
       startY: event.clientY,
       scrollY: window.scrollY,
       original: { ...positions.get(item)! },
-      rect: item.getBoundingClientRect(),
       started: false,
       lastX: event.clientX,
       lastY: event.clientY,
@@ -896,7 +840,6 @@ export function initializeDesk(canvas: HTMLElement) {
         startY: touch.clientY,
         scrollY: window.scrollY,
         original: { ...positions.get(item)! },
-        rect: item.getBoundingClientRect(),
         started: false,
         lastX: touch.clientX,
         lastY: touch.clientY,
@@ -1052,17 +995,15 @@ export function initializeDesk(canvas: HTMLElement) {
 
     const step = event.shiftKey ? 40 : 10;
 
-    const offset = constrain(
-      item.getBoundingClientRect(),
-      delta[0]! * step,
-      delta[1]! * step,
-    );
-
     raise(item);
 
     for (const member of unitOf(item)) {
       const p = positions.get(member)!;
-      apply(member, { ...p, x: p.x + offset.x, y: p.y + offset.y });
+      apply(member, {
+        ...p,
+        x: p.x + delta[0]! * step,
+        y: p.y + delta[1]! * step,
+      });
     }
 
     persist();
@@ -1081,13 +1022,7 @@ export function initializeDesk(canvas: HTMLElement) {
     finish(true);
     for (const stop of new Set(glides.values())) stop();
     layouts = {};
-
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      /* Optional persistence. */
-    }
-
+    store.clear();
     restore();
     announce("Object arrangement reset.");
   });

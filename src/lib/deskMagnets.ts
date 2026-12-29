@@ -1,3 +1,4 @@
+import { announceOn, deskStore } from "./deskUnits";
 import { aimMagnet, magnetCarried } from "./rayShadow";
 
 /** Where a magnet rests: on a paper (by stable key, on one of its faces), or
@@ -161,7 +162,7 @@ export function initializeMagnets(canvas: HTMLElement) {
     }),
   );
 
-  const storageKey = `${canvas.dataset.storageKey}:magnets`;
+  const store = deskStore<Record<string, Placement>>(canvas, "magnets");
   let saved: Record<string, Placement> = {};
   let scrollFrame = 0;
 
@@ -176,10 +177,7 @@ export function initializeMagnets(canvas: HTMLElement) {
     started: boolean;
   } | null = null;
 
-  const announce = (text: string) => {
-    const live = canvas.querySelector("[data-desk-announcement]");
-    if (live) live.textContent = text;
-  };
+  const announce = (text: string) => announceOn(canvas, text);
 
   const settle = (element: HTMLElement, lift: number) => {
     element.dataset.lift = String(lift);
@@ -300,39 +298,33 @@ export function initializeMagnets(canvas: HTMLElement) {
     return true;
   };
 
-  try {
-    const data: unknown = JSON.parse(
-      localStorage.getItem(storageKey) ?? "null",
-    );
+  const data = store.load();
 
-    if (data && typeof data === "object")
-      for (const magnet of magnets) {
-        const p = (data as Record<string, Placement>)[magnet.key];
+  if (data && typeof data === "object")
+    for (const magnet of magnets) {
+      const p = data[magnet.key];
 
+      if (
+        p &&
+        [p.x, p.y].every(Number.isFinite) &&
+        (p.surface === null ||
+          (p.x >= -0.2 && p.x <= 1.2 && p.y >= -0.2 && p.y <= 1.2)) &&
+        (p.surface === null || typeof p.surface === "string") &&
+        (p.face === "" || faces.includes(p.face))
+      ) {
         if (
-          p &&
-          [p.x, p.y].every(Number.isFinite) &&
-          (p.surface === null ||
-            (p.x >= -0.2 && p.x <= 1.2 && p.y >= -0.2 && p.y <= 1.2)) &&
-          (p.surface === null || typeof p.surface === "string") &&
-          (p.face === "" || faces.includes(p.face))
-        ) {
-          if (
-            p.binds !== undefined &&
-            !(
-              Array.isArray(p.binds) &&
-              p.binds.every((id) => typeof id === "string")
-            )
+          p.binds !== undefined &&
+          !(
+            Array.isArray(p.binds) &&
+            p.binds.every((id) => typeof id === "string")
           )
-            delete p.binds;
+        )
+          delete p.binds;
 
-          if (p.z !== undefined && !Number.isFinite(p.z)) delete p.z;
-          if (place(magnet, p)) saved[magnet.key] = p;
-        }
+        if (p.z !== undefined && !Number.isFinite(p.z)) delete p.z;
+        if (place(magnet, p)) saved[magnet.key] = p;
       }
-  } catch {
-    /* Optional per-visitor persistence. */
-  }
+    }
 
   /** The topmost sheet under a point, and which of its faces is showing there. */
   function targetAt(x: number, y: number): Placement {
@@ -479,11 +471,7 @@ export function initializeMagnets(canvas: HTMLElement) {
 
     saved[current.magnet.key] = placement;
 
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(saved));
-    } catch {
-      /* Still usable without storage. */
-    }
+    store.save(saved);
 
     const owner = placement.surface
       ? current.magnet.element.closest<HTMLElement>("[data-movable-item]")
@@ -661,11 +649,7 @@ export function initializeMagnets(canvas: HTMLElement) {
       canvas.dispatchEvent(new CustomEvent("desk:holds-changed"));
     });
 
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      /* Optional persistence. */
-    }
+    store.clear();
   });
 
   window.addEventListener("resize", () => {

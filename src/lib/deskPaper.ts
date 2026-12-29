@@ -1,5 +1,5 @@
 // Turning sheets over
-import { clippedUnit } from "./deskUnits";
+import { announceOn, clippedUnit, deskStore } from "./deskUnits";
 import { aimRayShadowsWithin, lightingTransform, toScreen } from "./rayShadow";
 
 /** Turning a clipped stack over. When the map flips, everything clipped to it
@@ -22,7 +22,7 @@ type Member = {
 type Vec = { x: number; y: number };
 
 export function initializeTurnover(canvas: HTMLElement) {
-  const storageKey = `${canvas.dataset.storageKey}:turns`;
+  const store = deskStore<Record<string, Turn>>(canvas, "turns");
   let turns: Record<string, Turn> = {};
   const turning = new Set<HTMLElement>();
 
@@ -113,14 +113,6 @@ export function initializeTurnover(canvas: HTMLElement) {
     } else delete item.dataset.turnedOver;
   };
 
-  const save = () => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(turns));
-    } catch {
-      /* Optional persistence. */
-    }
-  };
-
   const record = (item: HTMLElement) => {
     const m = turnOf(item),
       [w, h] = sizeOf(item);
@@ -170,24 +162,18 @@ export function initializeTurnover(canvas: HTMLElement) {
     }
   };
 
-  try {
-    const data: unknown = JSON.parse(
-      localStorage.getItem(storageKey) ?? "null",
-    );
+  const data = store.load();
 
-    if (data && typeof data === "object")
-      for (const [id, turn] of Object.entries(data as Record<string, Turn>)) {
-        if (
-          Array.isArray(turn?.m) &&
-          turn.m.length === 6 &&
-          turn.m.every(Number.isFinite) &&
-          typeof turn.back === "boolean"
-        )
-          turns[id] = turn;
-      }
-  } catch {
-    /* Optional per-visitor persistence. */
-  }
+  if (data && typeof data === "object")
+    for (const [id, turn] of Object.entries(data)) {
+      if (
+        Array.isArray(turn?.m) &&
+        turn.m.length === 6 &&
+        turn.m.every(Number.isFinite) &&
+        typeof turn.back === "boolean"
+      )
+        turns[id] = turn;
+    }
 
   restore();
 
@@ -336,7 +322,7 @@ export function initializeTurnover(canvas: HTMLElement) {
         record(item);
       });
 
-      save();
+      store.save(turns);
       canvas.dispatchEvent(new CustomEvent("desk:settled"));
     };
 
@@ -419,10 +405,10 @@ export function initializeTurnover(canvas: HTMLElement) {
 
     // Held down by a fridge magnet: the stack can't be turned over.
     if (stack.some((member) => member.dataset.pinned === "true")) {
-      const live = canvas.querySelector("[data-desk-announcement]");
-
-      if (live)
-        live.textContent = `${item.getAttribute("aria-label")} is held down by a magnet. Lift the magnet off to turn it over.`;
+      announceOn(
+        canvas,
+        `${item.getAttribute("aria-label")} is held down by a magnet. Lift the magnet off to turn it over.`,
+      );
 
       return;
     }
@@ -474,11 +460,7 @@ export function initializeTurnover(canvas: HTMLElement) {
   canvas.addEventListener("desk:reset", () => {
     turns = {};
 
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      /* Optional persistence. */
-    }
+    store.clear();
 
     restore();
     canvas.dispatchEvent(new CustomEvent("desk:settled"));
@@ -523,10 +505,7 @@ export function initializeDeskFocus(canvas: HTMLElement) {
   let open: { item: HTMLElement; transform: string; z: string } | null = null;
   let busy = false;
 
-  const announce = (text: string) => {
-    const live = canvas.querySelector("[data-desk-announcement]");
-    if (live) live.textContent = text;
-  };
+  const announce = (text: string) => announceOn(canvas, text);
 
   /** The extra transform that centres the item, upright, at reading size. */
   const lift = (item: HTMLElement) => {

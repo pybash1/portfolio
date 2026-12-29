@@ -1,3 +1,4 @@
+import { announceOn, deskStore } from "./deskUnits";
 import { board, coveredHoles, holes, lightsLed } from "./hardwareModels";
 import { mode } from "./movableDesk";
 import { deskLight, shadowInk } from "./rayShadow";
@@ -23,6 +24,11 @@ type Plug = { board: string; hole: number };
 type Loose = { x: number; y: number; turn: number };
 
 type End = { plug?: Plug; loose?: Loose };
+
+type Saved = Record<
+  string,
+  ((Plug | (Loose & { plug?: Plug })) & { bow?: 1 | -1 })[]
+>;
 
 type Wire = {
   color: string;
@@ -53,12 +59,9 @@ const holeList = holes();
 const covered = coveredHoles();
 
 export function initializeJumperWires(canvas: HTMLElement) {
-  const storageKey = `${canvas.dataset.storageKey}:wires`;
+  const store = deskStore<{ layouts: Record<string, Saved> }>(canvas, "wires");
 
-  const announce = (text: string) => {
-    const live = canvas.querySelector("[data-desk-announcement]");
-    if (live) live.textContent = text;
-  };
+  const announce = (text: string) => announceOn(canvas, text);
 
   const node = <T extends SVGElement>(
     tag: string,
@@ -649,19 +652,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
   };
 
   // --- placement, saving ---------------------------------------------------------
-  type Saved = Record<
-    string,
-    ((Plug | (Loose & { plug?: Plug })) & { bow?: 1 | -1 })[]
-  >;
-
-  let layouts: Record<string, Saved> = {};
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-    if (saved) layouts = saved.layouts;
-  } catch {
-    /* Optional persistence. */
-  }
+  let layouts = store.load()?.layouts ?? {};
 
   const save = () => {
     const box = canvasBox();
@@ -682,11 +673,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
       ]),
     ) as Saved;
 
-    try {
-      localStorage.setItem(storageKey, JSON.stringify({ layouts }));
-    } catch {
-      /* Optional persistence. */
-    }
+    store.save({ layouts });
   };
 
   /** As authored: red across the board from a rail, green from the board
@@ -1044,12 +1031,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
   canvas.addEventListener("desk:reset", () => {
     layouts = {};
-
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      /* Optional persistence. */
-    }
+    store.clear();
 
     requestAnimationFrame(() => {
       defaults();

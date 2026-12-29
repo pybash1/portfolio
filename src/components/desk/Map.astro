@@ -143,6 +143,7 @@ const foldPositions = [33.3, 66.7] as const;
     screenToLocal,
     turningSheetMatrix,
   } from "../../lib/rayShadow";
+  import { announceOn, deskStore } from "../../lib/deskUnits";
   import { loadImages } from "../../lib/lazyImages";
 
   document
@@ -243,19 +244,12 @@ const foldPositions = [33.3, 66.7] as const;
       // Which side is up is remembered with the desk layout, so a stack turned
       // over with the map stays consistent across reloads.
       const canvas = sheet.closest<HTMLElement>("[data-desk-canvas]");
-      const sideKey = canvas && `${canvas.dataset.storageKey}:map-sides`;
+      const store =
+        canvas && deskStore<Record<string, string>>(canvas, "map-sides");
 
       const sheetId =
         sheet.closest<HTMLElement>("[data-movable-id]")?.dataset.movableId ??
         "map";
-
-      const sides = (): Record<string, string> => {
-        try {
-          return JSON.parse(localStorage.getItem(sideKey!) ?? "{}") ?? {};
-        } catch {
-          return {};
-        }
-      };
 
       const setSide = (back: boolean, animate: boolean) => {
         if (back) loadBack();
@@ -283,18 +277,7 @@ const foldPositions = [33.3, 66.7] as const;
 
         trackFacing(animate);
 
-        if (sideKey)
-          try {
-            localStorage.setItem(
-              sideKey,
-              JSON.stringify({
-                ...sides(),
-                [sheetId]: back ? "back" : "front",
-              }),
-            );
-          } catch {
-            /* Optional persistence. */
-          }
+        store?.save({ ...store.load(), [sheetId]: back ? "back" : "front" });
       };
 
       const toggle = () => {
@@ -302,10 +285,11 @@ const foldPositions = [33.3, 66.7] as const;
         const item = sheet.closest<HTMLElement>("[data-movable-item]");
 
         if (item?.dataset.pinned === "true") {
-          const live = canvas?.querySelector("[data-desk-announcement]");
-
-          if (live)
-            live.textContent = `${item.getAttribute("aria-label")} is held down by a magnet. Lift the magnet off to turn it over.`;
+          if (canvas)
+            announceOn(
+              canvas,
+              `${item.getAttribute("aria-label")} is held down by a magnet. Lift the magnet off to turn it over.`,
+            );
 
           return;
         }
@@ -315,7 +299,7 @@ const foldPositions = [33.3, 66.7] as const;
         setSide(sheet.dataset.side !== "back", true);
       };
 
-      if (sideKey && sides()[sheetId] === "back") setSide(true, false);
+      if (store?.load()?.[sheetId] === "back") setSide(true, false);
 
       canvas?.addEventListener("desk:reset", () => {
         if (sheet.dataset.side === "back") setSide(false, false);

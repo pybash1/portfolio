@@ -1,5 +1,5 @@
 import { setRayShadowHeight, updateRayShadow } from "./rayShadow";
-import { clippedUnit } from "./deskUnits";
+import { announceOn, clippedUnit, deskStore } from "./deskUnits";
 
 type Edge = "top" | "right" | "bottom" | "left";
 
@@ -144,7 +144,7 @@ export function initializePaperClips(canvas: HTMLElement) {
     }),
   );
 
-  const storageKey = `${canvas.dataset.storageKey}:clips`;
+  const store = deskStore<Record<string, Placement>>(canvas, "clips");
   let saved: Record<string, Placement> = {};
   let scrollFrame = 0;
 
@@ -160,10 +160,7 @@ export function initializePaperClips(canvas: HTMLElement) {
     target: Target | null;
   } | null = null;
 
-  const announce = (text: string) => {
-    const live = canvas.querySelector("[data-desk-announcement]");
-    if (live) live.textContent = text;
-  };
+  const announce = (text: string) => announceOn(canvas, text);
 
   const mounted = (element: SVGSVGElement, value: boolean) => {
     element.dataset.mounted = String(value);
@@ -383,39 +380,33 @@ export function initializePaperClips(canvas: HTMLElement) {
     return true;
   };
 
-  try {
-    const data: unknown = JSON.parse(
-      localStorage.getItem(storageKey) ?? "null",
-    );
+  const data = store.load();
 
-    if (data && typeof data === "object") {
-      for (const clip of clips) {
-        const p = (data as Record<string, Placement>)[clip.key];
+  if (data && typeof data === "object") {
+    for (const clip of clips) {
+      const p = data[clip.key];
 
+      if (
+        p &&
+        [p.x, p.y].every(Number.isFinite) &&
+        (p.surface === null ||
+          (p.x >= -0.1 && p.x <= 1.1 && p.y >= 0 && p.y <= 1)) &&
+        Object.hasOwn(angles, p.edge) &&
+        (p.surface === null || typeof p.surface === "string")
+      ) {
         if (
-          p &&
-          [p.x, p.y].every(Number.isFinite) &&
-          (p.surface === null ||
-            (p.x >= -0.1 && p.x <= 1.1 && p.y >= 0 && p.y <= 1)) &&
-          Object.hasOwn(angles, p.edge) &&
-          (p.surface === null || typeof p.surface === "string")
-        ) {
-          if (
-            p.binds !== undefined &&
-            !(
-              Array.isArray(p.binds) &&
-              p.binds.every((id) => typeof id === "string")
-            )
+          p.binds !== undefined &&
+          !(
+            Array.isArray(p.binds) &&
+            p.binds.every((id) => typeof id === "string")
           )
-            delete p.binds;
+        )
+          delete p.binds;
 
-          if (p.z !== undefined && !Number.isFinite(p.z)) delete p.z;
-          if (place(clip, p)) saved[clip.key] = p;
-        }
+        if (p.z !== undefined && !Number.isFinite(p.z)) delete p.z;
+        if (place(clip, p)) saved[clip.key] = p;
       }
     }
-  } catch {
-    /* Optional per-visitor persistence. */
   }
 
   function syncFolderClips(folder: HTMLElement) {
@@ -770,11 +761,7 @@ export function initializePaperClips(canvas: HTMLElement) {
 
     saved[current.clip.key] = p;
 
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(saved));
-    } catch {
-      /* Still usable without storage. */
-    }
+    store.save(saved);
 
     reseat();
 
@@ -1016,12 +1003,7 @@ export function initializePaperClips(canvas: HTMLElement) {
       }
     }
 
-    if (changed)
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(saved));
-      } catch {
-        /* Optional persistence. */
-      }
+    if (changed) store.save(saved);
   };
 
   // Stacks settle after turning over, flipping, folding or loading.
@@ -1173,11 +1155,7 @@ export function initializePaperClips(canvas: HTMLElement) {
     saved = {};
     folders.forEach(syncFolderClips);
 
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      /* Optional persistence. */
-    }
+    store.clear();
   });
 
   window.addEventListener("resize", () => {
