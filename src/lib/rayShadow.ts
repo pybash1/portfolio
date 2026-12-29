@@ -459,7 +459,7 @@ export function aimMagnet(magnet: HTMLElement) {
 /** A pen turned on the desk: show the renders lit for the nearest 15° turn
  * (each loaded before it is swapped in), and re-aim its swept shadow, whose
  * rays are fixed on screen while the pen's own frame turns. */
-function aimPen(pen: SVGSVGElement) {
+export function aimPen(pen: SVGSVGElement) {
   const m = pen.getScreenCTM();
 
   // Face-down (mirrored) it is out of sight.
@@ -493,7 +493,6 @@ function aimPen(pen: SVGSVGElement) {
   );
 
   if (pen.dataset.lit === lit || pen.dataset.lighting === lit) return;
-  pen.dataset.lighting = lit;
 
   const layers = [
     ...pen.querySelectorAll<SVGImageElement>("image[data-pen-layer]"),
@@ -508,6 +507,15 @@ function aimPen(pen: SVGSVGElement) {
       : `/hardware/pens/${pen.dataset.color}/${lit}-${image.dataset.penLayer}.webp`,
   );
 
+  // Still held back (lazyImages): these are the ones to load.
+  if (layers.every((image) => image.dataset.href)) {
+    layers.forEach((image, i) => (image.dataset.href = sources[i]!));
+    pen.dataset.lit = lit;
+    return;
+  }
+
+  pen.dataset.lighting = lit;
+
   void Promise.all(
     sources.map((src) => {
       const image = new Image();
@@ -516,10 +524,7 @@ function aimPen(pen: SVGSVGElement) {
     }),
   ).then(() => {
     if (pen.dataset.lighting !== lit) return;
-    layers.forEach((image, i) => {
-      image.setAttribute("href", sources[i]!);
-      delete image.dataset.href;
-    });
+    layers.forEach((image, i) => image.setAttribute("href", sources[i]!));
     pen.dataset.lit = lit;
   });
 }
