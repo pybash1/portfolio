@@ -36,23 +36,11 @@
   font-display: swap;
 }
 
-/* The inspo board can hold any name, so Helvetica Now Regular keeps its full
-   file. Its Latin cut (scripts/subset-fonts.py) comes later, so it wins for its
-   characters; the full file loads only for any others. */
-@font-face {
-  font-family: "Helvetica Now";
-  src: url("/fonts/HelveticaNowDisplay-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-
 @font-face {
   font-family: "Helvetica Now";
   src: url("/fonts/HelveticaNowDisplay-Regular-Latin.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
-  unicode-range:
-    U+0-17F, U+218-21B, U+2010-2026, U+20AC, U+2122, U+2190-2193, U+2212;
 }
 
 @theme {

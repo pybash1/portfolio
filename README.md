@@ -55,10 +55,5 @@ scripts that made them are in the git history: `scripts/pen-render/` and
 
 ## Fonts
 
-The fonts in `public/fonts/` are cut down to Latin characters. Helvetica Now
-Regular also keeps its full file, which loads only for characters the cut lacks
-(the inspo board can hold any name). After changing it, re-cut it (needs uv):
-
-```sh
-uv run scripts/subset-fonts.py
-```
+The fonts in `public/fonts/` are cut down to Latin characters. Any others show in
+a fallback font.
