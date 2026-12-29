@@ -1057,6 +1057,11 @@ export function initializeDesk(canvas: HTMLElement) {
     }
   });
 
+  // Left while something still slides, it lands (and is saved) where it is.
+  window.addEventListener("pagehide", () => {
+    for (const stop of new Set(glides.values())) stop();
+  });
+
   window.addEventListener("resize", () => {
     cancelAnimationFrame(resizeFrame);
 
