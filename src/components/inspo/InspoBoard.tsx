@@ -63,6 +63,8 @@ export default function InspoBoard({ items }: Props) {
   useEffect(() => {
     let controller: AbortController | null = null;
     const refresh = () => {
+      // A hidden tab catches up on its next focus.
+      if (document.hidden) return;
       controller?.abort();
       controller = new AbortController();
       const signal = controller.signal;
