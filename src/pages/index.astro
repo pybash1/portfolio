@@ -126,15 +126,14 @@ const person = {
     is:inline
     set:html={JSON.stringify(person)}
   />
+  {/* In the body, so they aren't fetched without JavaScript (see Layout). */}
   <link
-    slot="head"
     rel="preload"
     as="image"
     href="/maps/atlas-paper-front.webp"
     media="(min-width: 1024px)"
   />
   <link
-    slot="head"
     rel="preload"
     as="image"
     href="/maps/india-geography.svg"

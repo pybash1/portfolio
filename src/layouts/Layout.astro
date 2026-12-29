@@ -9,6 +9,14 @@ interface Props {
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = new URL("/og.jpg", Astro.site);
+
+// Without JavaScript only this is shown. The template is left open on purpose:
+// it takes in the rest of the page, so none of it is drawn or downloaded.
+const withoutScripts = `
+  <main class="grid min-h-dvh place-items-center px-6 text-center text-[24px] leading-tight">
+    <h1>This site won’t work without JavaScript.</h1>
+  </main>
+  <template>`;
 ---
 
 <!doctype html>
@@ -45,6 +53,7 @@ const image = new URL("/og.jpg", Astro.site);
     <slot name="head" />
   </head>
   <body class="min-h-dvh overflow-x-clip">
+    <noscript set:html={withoutScripts} />
     <slot />
     <script is:inline>
       (() => {
