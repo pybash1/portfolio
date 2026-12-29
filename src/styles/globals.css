@@ -52,7 +52,7 @@
   font-weight: 400;
   font-display: swap;
   unicode-range:
-    U+0-FF, U+2010-2026, U+20AC, U+2122, U+2190-2193, U+2212;
+    U+0-17F, U+218-21B, U+2010-2026, U+20AC, U+2122, U+2190-2193, U+2212;
 }
 
 @theme {

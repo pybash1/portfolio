@@ -4,9 +4,11 @@ import "../styles/globals.css";
 interface Props {
   title: string;
   description: string;
+  /** The font file most of the page is set in, fetched first. */
+  font?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, font = "Balete-Latin" } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = new URL("/og.jpg", Astro.site);
 
@@ -45,7 +47,7 @@ const withoutScripts = `
     <meta name="twitter:creator" content="@py_bash1" />
     <link
       rel="preload"
-      href="/fonts/Balete-Latin.woff2"
+      href={`/fonts/${font}.woff2`}
       as="font"
       type="font/woff2"
       crossorigin

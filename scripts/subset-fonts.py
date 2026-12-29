@@ -19,7 +19,8 @@ FONTS = Path(__file__).parent.parent / "public" / "fonts"
 
 # Keep in step with the unicode-range in globals.css.
 RANGES = [
-    (0x00, 0xFF),
+    (0x00, 0x17F),
+    (0x218, 0x21B),
     (0x2010, 0x2026),
     (0x20AC, 0x20AC),
     (0x2122, 0x2122),
