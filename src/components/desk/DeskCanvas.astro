@@ -27,8 +27,15 @@ const { storageKey, label, class: className } = Astro.props;
           saved?.version === 1 &&
           saved.layouts?.[innerWidth >= 1024 ? "desktop" : "narrow"];
 
-        if (layout && typeof layout === "object") {
-          canvas.prepaintLayout = layout;
+        // A folder left closed is closed by its own script, once that has run.
+        const folded =
+          JSON.parse(
+            localStorage.getItem(`${canvas.dataset.storageKey}:folder`) ??
+              "null",
+          )?.open === false;
+
+        if (folded || (layout && typeof layout === "object")) {
+          canvas.prepaint = { layout: layout || {}, folded };
           canvas.style.visibility = "hidden";
         }
       } catch {
@@ -40,11 +47,11 @@ const { storageKey, label, class: className } = Astro.props;
   <script is:inline>
     (() => {
       const canvas = document.currentScript.parentElement;
-      const layout = canvas.prepaintLayout;
-      if (!layout) return;
+      if (!canvas.prepaint) return;
+      const { layout, folded } = canvas.prepaint;
 
       const reveal = () => {
-        delete canvas.prepaintLayout;
+        delete canvas.prepaint;
         canvas.style.removeProperty("visibility");
       };
 
@@ -78,7 +85,18 @@ const { storageKey, label, class: className } = Astro.props;
       };
 
       // Text can change the height of an auto-sized canvas after it first parses.
-      void document.fonts.ready.then(showSavedLayout, showSavedLayout);
+      const ready = [document.fonts.ready];
+
+      if (folded)
+        ready.push(
+          new Promise((resolve) =>
+            document.addEventListener("DOMContentLoaded", resolve, {
+              once: true,
+            }),
+          ),
+        );
+
+      void Promise.all(ready).then(showSavedLayout, showSavedLayout);
     })();
   </script>
   <span data-desk-announcement aria-live="polite" class="sr-only"></span>

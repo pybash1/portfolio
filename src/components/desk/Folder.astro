@@ -599,6 +599,7 @@ const nominal = (folderHeight * 2000) / 700;
   </div>
 </div>
 <script>
+  import { deskStore } from "../../lib/deskUnits";
   import {
     folderOutlines,
     projectFolderShadow,
@@ -715,13 +716,15 @@ const nominal = (folderHeight * 2000) / 700;
         }
       };
 
-      folder
-        .closest("[data-desk-canvas]")
-        ?.addEventListener("desk:light-refresh", () =>
-          castOnDesk(new DOMMatrix(getComputedStyle(cover).transform).m11),
-        );
+      const canvas = folder.closest<HTMLElement>("[data-desk-canvas]");
+
+      canvas?.addEventListener("desk:light-refresh", () =>
+        castOnDesk(new DOMMatrix(getComputedStyle(cover).transform).m11),
+      );
 
       const projectShadow = (cosine: number) => {
+        // On a hidden desk it has no size; it is drawn once the desk shows.
+        if (!cover.clientHeight) return;
         castOnDesk(cosine);
         const side = folder.dataset.foldSide as FolderSide;
         const aspect = cover.clientWidth / cover.clientHeight;
@@ -826,9 +829,11 @@ const nominal = (folderHeight * 2000) / 700;
           );
       };
 
-      const toggle = (side?: string) => {
-        const open = folder.dataset.open !== "true";
+      // Whether it was left closed, and on which side, is saved with the desk.
+      const store =
+        canvas && deskStore<{ open: boolean; side: string }>(canvas, "folder");
 
+      const setOpen = (open: boolean, side?: string, animate = true) => {
         if (!open && folder.dataset.animating !== "true" && side) {
           folder.dataset.foldSide = side;
           cover = leaves.find((leaf) => leaf.dataset.folderLeaf === side)!;
@@ -838,12 +843,14 @@ const nominal = (folderHeight * 2000) / 700;
         for (const leaf of leaves) if (leaf !== cover) leaf.style.zIndex = "0";
 
         // What lies inside is shut in (or let out) with the cover: see folderClose.ts.
-        folder.dispatchEvent(
-          new CustomEvent("desk:folder-fold", {
-            bubbles: true,
-            detail: { opening: open, cover },
-          }),
-        );
+        // Closed as it was saved, it already has its layer.
+        if (animate)
+          folder.dispatchEvent(
+            new CustomEvent("desk:folder-fold", {
+              bubbles: true,
+              detail: { opening: open, cover },
+            }),
+          );
 
         folder.dataset.foldRest = "moving";
         folder.dataset.open = String(open);
@@ -854,11 +861,31 @@ const nominal = (folderHeight * 2000) / 700;
             new CustomEvent("desk:folder-toggle", { bubbles: true }),
           );
 
+        if (!animate) cover.style.transition = "none";
         cover.style.transform = `rotateY(${open ? (folder.dataset.foldSide === "right" ? 180 : -180) : 0}deg)`;
         folder.setAttribute("aria-expanded", String(open));
+
+        if (!animate) {
+          void cover.offsetWidth;
+          cover.style.removeProperty("transition");
+        }
+
         cancelAnimationFrame(frame);
         trackFold();
+        store?.save({ open, side: folder.dataset.foldSide! });
       };
+
+      const toggle = (side?: string) =>
+        setOpen(folder.dataset.open !== "true", side);
+
+      const saved = store?.load();
+      if (saved?.open === false)
+        setOpen(false, saved.side === "right" ? "right" : "left", false);
+
+      canvas?.addEventListener("desk:reset", () => {
+        if (folder.dataset.open !== "true") setOpen(true, undefined, false);
+        store?.clear();
+      });
 
       folder.addEventListener("click", (event) => {
         if (
