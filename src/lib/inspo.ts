@@ -50,7 +50,8 @@ export function searchInspo(
   query: string,
 ): InspoItem[] {
   const terms = words(query).slice(0, 20);
-  if (!terms.length) return [...items];
+  // Only punctuation: nothing to match.
+  if (!terms.length) return query.trim() ? [] : [...items];
 
   return items
     .map((item) => {
