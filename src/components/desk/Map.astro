@@ -1,4 +1,8 @@
 ---
+import { getImage } from "astro:assets";
+import lake from "../../assets/photos/bengaluru-lake.webp";
+import temple from "../../assets/photos/bengaluru-temple.webp";
+import pandal from "../../assets/photos/kolkata-pandal.webp";
 import TravelKeepsakes from "./TravelKeepsakes.astro";
 import IndiaAtlas from "./IndiaAtlas.astro";
 import Pinboard from "./Pinboard.astro";
@@ -21,6 +25,13 @@ const mapRays = deskRays(1000);
 const mapRayOpacity = rayOpacity(mapRays.length);
 const restingHeight = 8;
 const foldPositions = [33.3, 66.7] as const;
+
+// Resized here, at build time: the keepsakes are rendered per visit.
+const stripPhotos = await Promise.all(
+  [lake, temple, pandal].map(
+    async (src) => (await getImage({ src, width: 240, format: "webp" })).src,
+  ),
+);
 ---
 
 <div class="relative w-full">
@@ -122,7 +133,7 @@ const foldPositions = [33.3, 66.7] as const;
             ))
           }
           <!-- Rendered per visit, so the boarding pass carries today's date -->
-          <TravelKeepsakes server:defer />
+          <TravelKeepsakes photos={stripPhotos} server:defer />
         </div>
         <MetalClip
           color="red"

@@ -1,7 +1,12 @@
 ---
 import bwipjs from "bwip-js/node";
 
-const photos = ["bengaluru-lake", "bengaluru-temple", "kolkata-pandal"];
+interface Props {
+  /** URLs of the contact strip's photos. */
+  photos: string[];
+}
+
+const { photos } = Astro.props;
 const tornEdge = "l5 4 5 -4".repeat(19);
 const tape = "M0 0H112l-3 5 3 4-4 5 4 6-3 4 3 5H0l3-5-3-6 4-4-4-5 3-5Z";
 
@@ -112,7 +117,7 @@ const pdf417 = Array.from(pixs, (dark, i) =>
     <rect width="152" height="443" fill="#fff7e4" />
     {photos.map((photo, i) => (
       <image
-        data-href={`/photos/${photo}.webp`}
+        data-href={photo}
         x="9"
         y={9 + i * 134}
         width="134"

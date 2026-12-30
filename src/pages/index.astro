@@ -18,6 +18,9 @@ import DeskCanvas from "../components/desk/DeskCanvas.astro";
 import MobileStack from "../components/desk/MobileStack.astro";
 import Movable from "../components/desk/Movable.astro";
 import { yearsSince } from "../lib/currentDates";
+import lake from "../assets/photos/bengaluru-lake.webp";
+import temple from "../assets/photos/bengaluru-temple.webp";
+import pandal from "../assets/photos/kolkata-pandal.webp";
 
 const email = "hi@pybash.xyz";
 const birthday = "2008-03-25";
@@ -28,7 +31,7 @@ const folder = {
   referenceNo: "AM/008–026",
   startDate: "25/03/2008",
   photo: {
-    src: "/photos/bengaluru-lake.webp",
+    src: lake,
     alt: "A lakeside at dusk, lights coming on along the far shore",
     caption: "15 / 03 / 2025",
   },
@@ -206,7 +209,9 @@ const person = {
       class="absolute left-[12%] top-190 z-10 w-[27%] rotate-6"
     >
       <Photo
-        src="/photos/kolkata-pandal.webp"
+        src={pandal}
+        sizes="calc(27vw - 24px)"
+        seed="/photos/kolkata-pandal.webp"
         alt="A Durga Puja pandal at night: giant carved serpents lit red, the goddess below"
         date="Kolkata, October 2026"
         blue
@@ -233,7 +238,9 @@ const person = {
       class="absolute left-[67%] top-110 z-20 w-[16%] -rotate-6"
     >
       <Photo
-        src="/photos/bengaluru-temple.webp"
+        src={temple}
+        sizes="calc(16vw - 24px)"
+        seed="/photos/bengaluru-temple.webp"
         alt="A white temple tower rising over a grey stone wall and a trimmed hedge, under a clear blue sky"
         date="Bengaluru, March 2025"
       />

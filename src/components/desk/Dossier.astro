@@ -1,4 +1,6 @@
 ---
+import { Picture } from "astro:assets";
+import portrait from "../../assets/photos/dossier-portrait.webp";
 import PaperSurface from "./PaperSurface.astro";
 import MetalClip from "./MetalClip.astro";
 import { yearsSince } from "../../lib/currentDates";
@@ -44,11 +46,14 @@ const {
         {title}
       </h2>
       <div class="flow-root border-y border-current/70 py-3">
-        <img
-          src="/photos/dossier-portrait.webp"
+        <Picture
+          src={portrait}
           alt="Ink portrait of Ananjan Mitra"
-          width="420"
-          height="525"
+          formats={["avif"]}
+          fallbackFormat="webp"
+          widths={[84, 168, 252, 420]}
+          sizes="84px"
+          loading="eager"
           class="relative -top-1.5 float-left mr-3 mb-2 h-25 w-20 scale-105 object-contain"
         />
         <p class="font-print text-[17px] lg:text-[15px] font-bold leading-snug">{role}</p>
