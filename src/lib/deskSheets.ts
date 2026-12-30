@@ -350,8 +350,9 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
 /** Papers lying in the folder's right leaf (`data-folder-sheet`), out only
  * while the folder is open and still. A sheet is carried in a transparent
  * frame the size of the leaf (so its type, sized to the leaf, stays as it
- * was), turned about the sheet's own centre. A hidden twin keeps the sheet's
- * place in the leaf. */
+ * was), turned about the sheet's own centre. `data-out-scale` makes a sheet
+ * larger on the desk than the leaf has room for. A hidden twin keeps the
+ * sheet's place in the leaf. */
 export function initializeFolderSheets(canvas: HTMLElement) {
   const sheets = [
     ...canvas.querySelectorAll<HTMLElement>("[data-folder-sheet]"),
@@ -377,16 +378,17 @@ export function initializeFolderSheets(canvas: HTMLElement) {
     const frame = document.createElement("div");
     frame.dataset.sheetFrame = "";
     const c = centre(sheet);
+    const scale = Number(sheet.dataset.outScale ?? 1);
 
     Object.assign(frame.style, {
       position: "absolute",
-      width: `${leaf.offsetWidth}px`,
-      height: `${leaf.offsetHeight}px`,
+      width: `${leaf.offsetWidth * scale}px`,
+      height: `${leaf.offsetHeight * scale}px`,
       pointerEvents: "none",
       containerType: "inline-size",
       // Ink colour is inherited from the folder; carry it out with the sheet.
       color: getComputedStyle(sheet).color,
-      transformOrigin: `${c.x}px ${c.y}px`,
+      transformOrigin: `${c.x * scale}px ${c.y * scale}px`,
     });
 
     // Its place in the leaf, empty, so the sheet knows where home is.
