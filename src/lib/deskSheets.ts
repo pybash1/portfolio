@@ -1,4 +1,18 @@
-import { announceOn, deskStore } from "./deskUnits";
+import {
+  announceOn,
+  deskStore,
+  liftShadows,
+  pullSwing,
+  raiseShadows,
+  releaseSwing,
+  startSwing,
+  still,
+  tipUp,
+  turned,
+  type LiftShadow,
+  type Swing,
+  type Vec,
+} from "./deskUnits";
 import { aimRayShadowsWithin } from "./rayShadow";
 
 const NEAR = 70;
@@ -45,8 +59,11 @@ const measureSheet = (element: HTMLElement) => {
   };
 };
 
+/** A sheet in the hand: how it swings, and how far it is lifted (0 → 1). */
+type Held = Swing & { lift: number; lifted: number; shadows: LiftShadow[] };
+
 // Sheets kept in a home, taken out onto the desk
-/** Sheets with a home in the folder (its right leaf, or the field-notes
+/** Sheets with a home in the folder (its right leaf, or the evidence
  * pocket): each can be pulled out and laid anywhere on the desk, and goes back
  * in, in front of the others, when put down near home. Taken out, a sheet
  * keeps its place and angle on screen and gets its own desk layer, so it can
@@ -94,6 +111,8 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
   const order = deskStore<string[]>(canvas, `${home.name}-order`);
 
   const announce = (text: string) => announceOn(canvas, text);
+  /** Sheets still sliding after being let go, and how to stop each. */
+  const glides = new Map<HTMLElement, () => void>();
   const isOut = (sheet: HTMLElement) => sheet.dataset.out !== undefined;
 
   const sheetAt = (target: EventTarget | null) =>
@@ -132,6 +151,7 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
 
   const putBack = (sheet: HTMLElement) => {
     if (!isOut(sheet)) return;
+    glides.get(sheet)?.();
     delete carrier(sheet).dataset.deskLayer;
     carrier(sheet).style.removeProperty("z-index");
     home.release(sheet);
@@ -189,13 +209,103 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
   let drag: {
     sheet: HTMLElement;
     id: number;
-    dx: number;
-    dy: number;
+    /** The sheet's middle, from the point it is held by. */
+    centre: Vec;
     startX: number;
     startY: number;
     started: boolean;
     turn: number;
+    held?: Held;
   } | null = null;
+
+  /** Lifts the sheet off the desk, tipped up toward `hand` (from its middle),
+   * or sets it down again at 0. */
+  const liftTo = (
+    sheet: HTMLElement,
+    held: Held,
+    lift: number,
+    hand: Vec = { x: 0, y: 0 },
+    turn = 0,
+  ) => {
+    const step = Math.round(lift * 4) / 4;
+    if (step !== Math.round(held.lift * 4) / 4)
+      raiseShadows(held.shadows, step);
+    held.lift = lift;
+
+    if (lift <= 0) carrier(sheet).style.removeProperty("transform");
+    else {
+      const tip = tipUp(hand, turn, lift);
+      if (tip) carrier(sheet).style.transform = tip;
+    }
+  };
+
+  /** Held (or sliding) with its grab point at `grab`, swung round it. */
+  const swingTo = (
+    sheet: HTMLElement,
+    held: Held,
+    grab: Vec,
+    centre: Vec,
+    turn: number,
+    lift: number,
+  ) => {
+    const c = turned(centre, held.turn);
+    moveTo(sheet, grab.x + c.x, grab.y + c.y);
+    carrier(sheet).style.rotate = `${turn + held.turn}rad`;
+    liftTo(sheet, held, lift, { x: -c.x, y: -c.y }, turn + held.turn);
+    aimRayShadowsWithin(carrier(sheet), true);
+  };
+
+  /** Let go on the desk: a short slide, still turning, as other sheets do. */
+  const glide = (
+    sheet: HTMLElement,
+    held: Held,
+    centre: Vec,
+    turn: number,
+  ) => {
+    let { velocity, spin } = releaseSwing(held, 700);
+    let grab = held.pointer,
+      time = performance.now(),
+      frame = 0;
+
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      glides.delete(sheet);
+      liftTo(sheet, held, 0);
+      aimRayShadowsWithin(carrier(sheet));
+      canvas.dispatchEvent(new CustomEvent("desk:layout-changed"));
+      save();
+    };
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, now - time) / 1000),
+        friction = Math.exp(-dt * 13);
+
+      time = now;
+      spin *= friction;
+      held.turn += spin * dt;
+      grab = { x: grab.x + velocity.x * dt, y: grab.y + velocity.y * dt };
+      velocity = { x: velocity.x * friction, y: velocity.y * friction };
+      swingTo(
+        sheet,
+        held,
+        grab,
+        centre,
+        turn,
+        Math.max(0, held.lift - dt / 0.12),
+      );
+
+      if (
+        Math.hypot(velocity.x, velocity.y) > 6 ||
+        Math.abs(spin) > 0.02 ||
+        held.lift > 0
+      )
+        frame = requestAnimationFrame(step);
+      else stop();
+    };
+
+    glides.set(sheet, stop);
+    frame = requestAnimationFrame(step);
+  };
 
   let swallowClick = 0;
 
@@ -209,14 +319,14 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
 
       // The folder (or desk) must not pick itself up instead.
       event.stopPropagation();
+      glides.get(sheet)?.();
 
       const at = measureSheet(sheet);
 
       drag = {
         sheet,
         id: event.pointerId,
-        dx: event.clientX - at.x,
-        dy: event.clientY - at.y,
+        centre: { x: at.x - event.clientX, y: at.y - event.clientY },
         startX: event.clientX,
         startY: event.clientY,
         started: false,
@@ -229,7 +339,7 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
   window.addEventListener("pointermove", (event) => {
     if (!drag || event.pointerId !== drag.id) return;
     const { sheet } = drag;
-    const p = canvasPoint(event.clientX - drag.dx, event.clientY - drag.dy);
+    const grab = canvasPoint(event.clientX, event.clientY);
 
     if (!drag.started) {
       if (
@@ -239,14 +349,49 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
 
       // Lifted onto the desk, above everything.
       drag.started = true;
-      layOnDesk(sheet, { ...p, turn: drag.turn });
+
+      // One that grows on the way out stays held by the same spot.
+      const grow = isOut(sheet) ? 1 : Number(sheet.dataset.outScale ?? 1);
+      drag.centre = { x: drag.centre.x * grow, y: drag.centre.y * grow };
+
+      layOnDesk(sheet, {
+        x: grab.x + drag.centre.x,
+        y: grab.y + drag.centre.y,
+        turn: drag.turn,
+      });
+      drag.held = {
+        ...startSwing(
+          grab,
+          Math.sqrt(sheet.offsetWidth * sheet.offsetHeight),
+        ),
+        lift: 0,
+        lifted: performance.now(),
+        // Its own shadow: its backing's, or the sheet's where it has none.
+        shadows: liftShadows(canvas, [
+          ...(sheet.matches("[data-ray-caster]") ? [sheet] : []),
+          ...sheet.querySelectorAll<HTMLElement>(
+            "[data-paper-backing][data-ray-caster]",
+          ),
+        ]),
+      };
       carrier(sheet).style.zIndex = "1000003";
       sheet.dataset.dragging = "true";
       document.documentElement.style.cursor = "grabbing";
     }
 
     event.preventDefault();
-    moveTo(sheet, p.x, p.y);
+    const held = drag.held!;
+    const t = Math.min(1, (performance.now() - held.lifted) / 140);
+    pullSwing(held, grab, drag.centre);
+
+    swingTo(
+      sheet,
+      held,
+      grab,
+      drag.centre,
+      drag.turn,
+      still() ? 0 : 1 - (1 - t) * (1 - t),
+    );
 
     sheet.toggleAttribute(
       "data-near-home",
@@ -256,7 +401,7 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
 
   const drop = (event: PointerEvent) => {
     if (!drag || event.pointerId !== drag.id) return;
-    const { sheet, started } = drag;
+    const { sheet, started, held, centre, turn } = drag;
     drag = null;
     if (!started) return;
 
@@ -265,11 +410,14 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
     delete sheet.dataset.dragging;
     sheet.removeAttribute("data-near-home");
 
-    if (nearHome(sheet, event.clientX, event.clientY)) returnHome(sheet);
-    else {
+    if (nearHome(sheet, event.clientX, event.clientY)) {
+      if (held) liftTo(sheet, held, 0);
+      returnHome(sheet);
+    } else {
       carrier(sheet).style.removeProperty("z-index");
       putDown(sheet);
-      aimRayShadowsWithin(carrier(sheet));
+      if (held && !still()) glide(sheet, held, centre, turn);
+      else aimRayShadowsWithin(carrier(sheet));
     }
 
     save();
@@ -426,9 +574,14 @@ export function initializeFolderSheets(canvas: HTMLElement) {
         .querySelector("[data-folder-stage]")!
         .getBoundingClientRect();
 
+      const at = measureSheet(sheet);
+      const scale = Number(sheet.dataset.outScale ?? 1);
+
       return {
-        ...measureSheet(sheet),
+        ...at,
         x: Math.min(innerWidth - 40, stage.right + sheet.offsetWidth * 0.55),
+        // No higher than the folder, even if it stands out of the top.
+        y: Math.max(at.y, stage.top + (sheet.offsetHeight * scale) / 2),
       };
     },
     carrier: (sheet) => frameFor(sheet).frame,
@@ -454,7 +607,7 @@ export function initializeFolderSheets(canvas: HTMLElement) {
 }
 
 // Journal pocket sheets
-/** Journal log sheets in the folder's field-notes pocket
+/** Journal log sheets in the folder's evidence pocket
  * (JournalPocket.astro). In the pocket a sheet folds and moves with the
  * folder; taken out, it moves to the desk itself. The sheets in the pocket
  * fan out again in their new order whenever one leaves or comes back. */
@@ -473,22 +626,18 @@ export function initializeJournalPocket(canvas: HTMLElement) {
     ...pocket.querySelectorAll<HTMLElement>(":scope > [data-pocket-sheet]"),
   ];
 
-  /** Fans the sheets in the pocket out in their order (as JournalPocket.astro
-   * first lays them), each one a step lower and in front of the last. */
+  /** Stacks the sheets in the pocket in their order (as JournalPocket.astro
+   * first lays them), each one a step lower and in front of the last. Each
+   * keeps its own lean. */
   const arrange = () =>
     stacked().forEach((sheet, i) => {
-      sheet.style.setProperty(
-        "--slot-x",
-        `${(i - (sheets.length - 1) / 2) * 1.6}cqw`,
-      );
       sheet.style.setProperty("--slot-y", `${i * 5.2}cqw`);
-      sheet.style.setProperty("--slot-turn", `${((i % 3) - 1) * 1.2}deg`);
       sheet.style.zIndex = String(i + 1);
     });
 
   initializeSheets(canvas, {
     name: "journal",
-    title: "field notes pocket",
+    title: "evidence pocket",
     sheets,
     idOf: (sheet) => sheet.dataset.slot!,
     nameOf: (sheet) =>

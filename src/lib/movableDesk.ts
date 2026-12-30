@@ -1,5 +1,21 @@
-import { announceOn, clippedUnit, deskStore } from "./deskUnits";
-import { aimRayShadowsWithin, setRayShadowHeight } from "./rayShadow";
+import {
+  announceOn,
+  clippedUnit,
+  deskStore,
+  liftHeight,
+  liftShadows,
+  pullSwing,
+  raiseShadows,
+  releaseSwing,
+  startSwing,
+  still,
+  tipUp,
+  turned,
+  type LiftShadow,
+  type Swing,
+  type Vec,
+} from "./deskUnits";
+import { aimRayShadowsWithin } from "./rayShadow";
 
 // `r`: degrees the item has been turned on the desk by handling, on top of
 // its authored tilt.
@@ -19,34 +35,21 @@ type Drag = {
   lastY: number;
   // Everything clipped to the item, carried with it.
   group: { item: HTMLElement; original: Position }[];
-  // The sheet as a body dragged by one point (see `step`).
+  // The sheet as a body dragged by one point (see `pullSwing`).
   body?: Body;
 };
 
-type Vec = { x: number; y: number };
-
-type Body = {
-  // Where it was grabbed (page px), each member's centre from there at the
-  // start, and the turn so far (radians).
+type Body = Swing & {
+  // Where it was grabbed (page px), and each member's centre from there at the
+  // start.
   grab: Vec;
   members: { item: HTMLElement; original: Position; centre: Vec }[];
-  turn: number;
-  spin: number;
-  velocity: Vec;
-  pointer: Vec;
-  time: number;
-  size: number;
-  heft: number;
   // Lifted off the desk (0 → 1) when picked up, set down again when let go.
   lift: number;
   lifted: number;
-  shadows: { filter: SVGFilterElement; height: number; caster: Element }[];
+  shadows: LiftShadow[];
   transforms: Map<HTMLElement, string>;
 };
-
-// How far a picked-up sheet rises (px) and how far it tips up toward the hand.
-const liftHeight = 18,
-  liftTilt = 4;
 
 // Below 1024px the portfolio's desk is hidden and measures zero: kept apart, so
 // a window made narrow never overwrites the desktop arrangement.
@@ -316,13 +319,6 @@ export function initializeDesk(canvas: HTMLElement) {
     if (!drag && !glides.size) restore();
   });
 
-  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const turned = (v: Vec, angle: number) => ({
-    x: v.x * Math.cos(angle) - v.y * Math.sin(angle),
-    y: v.x * Math.sin(angle) + v.y * Math.cos(angle),
-  });
-
   /** Picked up at the press point: everything it carries, rigid with it. */
   function pickUp(current: Drag) {
     const grab = { x: current.startX, y: current.startY + current.scrollY };
@@ -346,38 +342,26 @@ export function initializeDesk(canvas: HTMLElement) {
     const r = current.item.getBoundingClientRect();
 
     current.body = {
+      ...startSwing(
+        grab,
+        Math.sqrt(r.width * r.height),
+        // A card folder drags round more stiffly than a loose sheet or a pen.
+        current.item.querySelector("[data-work-folder]") ? 0.55 : 1,
+      ),
       grab,
       members,
-      turn: 0,
-      spin: 0,
-      velocity: { x: 0, y: 0 },
-      pointer: grab,
-      time: performance.now(),
-      size: Math.sqrt(r.width * r.height),
-      // A card folder drags round more stiffly than a loose sheet or a pen.
-      heft: current.item.querySelector("[data-work-folder]") ? 0.55 : 1,
       lift: 0,
       lifted: performance.now(),
       // Each sheet's own cast shadow (its backing), raised as it lifts.
-      shadows: members.flatMap(({ item }) =>
-        [
-          ...item.querySelectorAll<HTMLElement>(
-            "[data-paper-backing][data-ray-caster]",
-          ),
-        ]
-          .filter((backing) => backing.closest("[data-movable-item]") === item)
-          .map((backing) => ({
-            filter: canvas.querySelector<SVGFilterElement>(
-              `filter[id="${backing.dataset.rayCaster}"]`,
-            )!,
-            height: Number(
-              canvas.querySelector<SVGFilterElement>(
-                `filter[id="${backing.dataset.rayCaster}"]`,
-              )?.dataset.height ?? 8,
+      shadows: liftShadows(
+        canvas,
+        members.flatMap(({ item }) =>
+          [
+            ...item.querySelectorAll<HTMLElement>(
+              "[data-paper-backing][data-ray-caster]",
             ),
-            caster: backing,
-          }))
-          .filter((shadow) => shadow.filter),
+          ].filter((backing) => backing.closest("[data-movable-item]") === item),
+        ),
       ),
       transforms: new Map(
         members.map(({ item }) => [item, item.style.transform]),
@@ -414,12 +398,7 @@ export function initializeDesk(canvas: HTMLElement) {
     const step = Math.round(lift * 4) / 4;
 
     if (step !== Math.round(body.lift * 4) / 4) {
-      for (const shadow of body.shadows)
-        setRayShadowHeight(
-          shadow.filter,
-          shadow.height + liftHeight * step,
-          shadow.caster,
-        );
+      raiseShadows(body.shadows, step);
 
       for (const { item } of body.members)
         item.querySelectorAll<SVGSVGElement>("svg[data-pen]").forEach((pen) => {
@@ -440,27 +419,21 @@ export function initializeDesk(canvas: HTMLElement) {
         continue;
       }
 
-      // Tip up about the line through the middle square to the hand, in the
-      // sheet's own (turned) frame. A folder is stiffer card: it tips less.
       const r = item.getBoundingClientRect(),
         turn = ((tiltOf(item) + (positions.get(item)!.r ?? 0)) * Math.PI) / 180;
 
-      const g = turned(
+      const tip = tipUp(
         {
           x: grab.x - (r.x + r.width / 2),
           y: grab.y - window.scrollY - (r.y + r.height / 2),
         },
-        -turn,
+        turn,
+        lift,
+        // A folder is stiffer card: it tips less.
+        item.querySelector("[data-work-folder]") ? 0.35 : 1,
       );
 
-      const length = Math.hypot(g.x, g.y);
-      if (length < 1) continue;
-
-      const tilt =
-        (item.querySelector("[data-work-folder]") ? 0.35 : 1) * liftTilt * lift;
-
-      item.style.transform =
-        `perspective(1600px) rotate3d(${(g.y / length).toFixed(4)}, ${(-g.x / length).toFixed(4)}, 0, ${tilt.toFixed(3)}deg) ${original}`.trim();
+      if (tip) item.style.transform = `${tip} ${original}`.trim();
     }
   }
 
@@ -471,11 +444,6 @@ export function initializeDesk(canvas: HTMLElement) {
     if (settled) canvas.dispatchEvent(new CustomEvent("desk:light-refresh"));
   };
 
-  /** Dragged by one point against the desk's friction, a sheet swings round
-   * that point until its middle trails behind the motion: it turns at a rate
-   * set by how far off-centre it is held and how fast it is pulled
-   * (ω ∝ d × −v / (|d|² + L²), d from the grab point to the middle). Held at
-   * its middle it just slides. */
   function updateDrag() {
     if (!drag?.started) return;
     const scrollDelta = window.scrollY - drag.scrollY;
@@ -492,46 +460,11 @@ export function initializeDesk(canvas: HTMLElement) {
     const body = drag.body!;
     const grab = { x: body.grab.x + dx, y: body.grab.y + dy };
 
-    const now = performance.now(),
-      dt = Math.min(0.05, (now - body.time) / 1000);
-
-    if (dt > 0) {
-      body.time = now;
-      const blend = 1 - Math.exp(-dt * 25);
-
-      body.velocity = {
-        x:
-          body.velocity.x +
-          ((grab.x - body.pointer.x) / dt - body.velocity.x) * blend,
-        y:
-          body.velocity.y +
-          ((grab.y - body.pointer.y) / dt - body.velocity.y) * blend,
-      };
-
-      body.pointer = grab;
-
-      if (!still()) {
-        const d = turned(body.members[0]!.centre, body.turn),
-          v = body.velocity,
-          reach = body.size * 0.45;
-
-        body.spin = Math.max(
-          -5,
-          Math.min(
-            5,
-            (body.heft * (d.x * -v.y - d.y * -v.x)) /
-              (d.x * d.x + d.y * d.y + reach * reach),
-          ),
-        );
-
-        body.turn += body.spin * dt;
-      }
-    }
-
+    pullSwing(body, grab, body.members[0]!.centre);
     place(body, grab);
 
     if (!still()) {
-      const t = Math.min(1, (now - body.lifted) / 140);
+      const t = Math.min(1, (performance.now() - body.lifted) / 140);
       liftTo(body, 1 - (1 - t) * (1 - t), grab);
     }
 
@@ -630,17 +563,9 @@ export function initializeDesk(canvas: HTMLElement) {
 
     // A thrown pen carries its momentum across the desk; paper and heavier
     // objects still settle after a short slide.
-    const idle = Math.max(0, performance.now() - body.time);
-    const release = Math.exp(-Math.max(0, idle - 40) / 35);
-    const speed = Math.hypot(body.velocity.x, body.velocity.y) * release;
-    const cap = Math.min(1, (pen ? 2400 : 700) / (speed || 1));
+    let { velocity, spin } = releaseSwing(body, pen ? 2400 : 700);
 
-    let velocity = {
-        x: body.velocity.x * release * cap,
-        y: body.velocity.y * release * cap,
-      },
-      spin = body.spin * 0.6,
-      grab = body.pointer,
+    let grab = body.pointer,
       time = performance.now();
 
     const glide = (now: number) => {
