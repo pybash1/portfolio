@@ -5,22 +5,32 @@ import { componentId } from "../../lib/deskGraphics";
  * itself to its text; position and size it with `class` (e.g. `absolute
  * bottom-24 left-6`). The ink is uneven like a real stamp: speckled where the
  * rubber didn't take it, a little ragged at the edges, and multiplied into
- * the paper beneath. */
+ * the paper beneath. With a `rim` it is a round seal, as wide as `class`
+ * makes it. */
 interface Props {
   text: string;
+  /** Around a round stamp: the words over the top and under the bottom. */
+  rim?: { top: string; bottom: string };
   color?: string;
   /** Degrees, clockwise. */
   angle: number;
   class?: string;
 }
 
-const { text, color = "#c0272d", angle, class: className } = Astro.props;
+const {
+  text,
+  rim,
+  color = "#c0272d",
+  angle,
+  class: className,
+} = Astro.props;
 
 const id = componentId("stamp");
+const label = rim ? `${text}, ${rim.top}, ${rim.bottom}` : text;
 ---
 
 <span
-  aria-label={`Stamped: ${text}`}
+  aria-label={`Stamped: ${label}`}
   role="img"
   class:list={[
     "pointer-events-none inline-block mix-blend-multiply",
@@ -77,13 +87,64 @@ const id = componentId("stamp");
       <feComposite in="rough" in2="wear" operator="in"></feComposite>
     </filter>
   </svg>
-  <span
-    class="block border-[2.5px] border-current p-[2px] font-typewriter leading-none"
-  >
-    <span
-      class="block border border-current px-2.5 pb-[4px] pt-[5px] text-[10.5px] font-bold uppercase tracking-[0.12em] [-webkit-text-stroke:0.45px_currentColor]"
-    >
-      {text}
-    </span>
-  </span>
+  {
+    rim ? (
+      <svg
+        viewBox="0 0 200 200"
+        fill="none"
+        stroke="currentColor"
+        class="block w-full overflow-visible font-print font-bold uppercase"
+      >
+        <circle cx="100" cy="100" r="96" stroke-width="5" />
+        <circle cx="100" cy="100" r="89" stroke-width="1.6" />
+        <circle cx="100" cy="100" r="60" stroke-width="2.4" />
+        <path id={`${id}-top`} d="M32 100a68 68 0 0 1 136 0" stroke="none" />
+        <path id={`${id}-bottom`} d="M19 100a81 81 0 0 0 162 0" stroke="none" />
+        <g
+          fill="currentColor"
+          stroke="none"
+          text-anchor="middle"
+          font-size="18"
+          letter-spacing="1.6"
+        >
+          <text>
+            <textPath href={`#${id}-top`} startOffset="50%">{rim.top}</textPath>
+          </text>
+          <text>
+            <textPath href={`#${id}-bottom`} startOffset="50%">
+              {rim.bottom}
+            </textPath>
+          </text>
+          {/* A star either side, between the two. */}
+          {[25.5, 174.5].map((x) => (
+            <path
+              transform={`translate(${x} 104)`}
+              d="M0-8 2-2.6 7.6-2.5 3.1 1 4.7 6.5 0 3.2-4.7 6.5-3.1 1-7.6-2.5-2-2.6Z"
+            />
+          ))}
+          {text.split(" ").map((word, i, words) => (
+            <text
+              x="100"
+              y={105 + (i - (words.length - 1) / 2) * 17}
+              font-size="13"
+              letter-spacing="0"
+            >
+              {word}
+            </text>
+          ))}
+        </g>
+        <path d="M68 79h64M68 121h64" stroke-width="1.8" />
+      </svg>
+    ) : (
+      <span
+        class="block border-[2.5px] border-current p-[2px] font-typewriter leading-none"
+      >
+        <span
+          class="block border border-current px-2.5 pb-[4px] pt-[5px] text-[10.5px] font-bold uppercase tracking-[0.12em] [-webkit-text-stroke:0.45px_currentColor]"
+        >
+          {text}
+        </span>
+      </span>
+    )
+  }
 </span>
