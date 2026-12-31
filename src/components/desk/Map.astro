@@ -1,8 +1,8 @@
 ---
 import { getImage } from "astro:assets";
-import lake from "../../assets/photos/bengaluru-lake.webp";
-import temple from "../../assets/photos/bengaluru-temple.webp";
-import pandal from "../../assets/photos/kolkata-pandal.webp";
+import airport from "../../assets/photos/kangra-airport.webp";
+import deer from "../../assets/photos/andaman-deer.webp";
+import coast from "../../assets/photos/andaman-coast.webp";
 import TravelKeepsakes from "./TravelKeepsakes.astro";
 import IndiaAtlas from "./IndiaAtlas.astro";
 import Pinboard from "./Pinboard.astro";
@@ -28,7 +28,7 @@ const foldPositions = [33.3, 66.7] as const;
 
 // Resized here, at build time: the keepsakes are rendered per visit.
 const stripPhotos = await Promise.all(
-  [lake, temple, pandal].map(
+  [airport, deer, coast].map(
     async (src) => (await getImage({ src, width: 240, format: "webp" })).src,
   ),
 );
@@ -117,7 +117,7 @@ const stripPhotos = await Promise.all(
         >
           <img
             data-src="/maps/atlas-paper-back.webp"
-            alt="Travel keepsakes including a railway ticket, photo strip, café bill, Kolkata Metro token, postage stamp and boarding pass"
+            alt="Travel keepsakes including a railway ticket, a photo strip (Kangra airport, a spotted deer and the Andaman coast), café bill, Kolkata Metro token, postage stamp and boarding pass"
             width="1000"
             height="1000"
             class="absolute inset-0 h-full w-full object-fill [clip-path:polygon(0_0.5%,14%_0,31%_0.4%,52%_0,76%_0.3%,100%_0,99.7%_20%,100%_42%,99.6%_69%,100%_99.5%,73%_100%,52%_99.7%,24%_100%,0.3%_99.5%,0_75%,0.3%_44%)]"

@@ -1,6 +1,6 @@
 ---
 import { Picture } from "astro:assets";
-import headshot from "../../assets/photos/headshot-mini.webp";
+import portrait from "../../assets/photos/rooftop-portrait.webp";
 import Grain from "./Grain.astro";
 import PaperCrease from "./PaperCrease.astro";
 import RayShadow from "./RayShadow.astro";
@@ -113,14 +113,14 @@ const mask = (image: string) => ({
       >
         <div class="relative aspect-5/4 overflow-hidden bg-[#c9bb92]">
           <Picture
-            src={headshot}
-            alt="Ananjan sitting in front of library shelves, arms crossed"
+            src={portrait}
+            alt="Ananjan in sunglasses and a varsity jacket, leaning back on a rooftop wall and looking to the side"
             formats={["avif"]}
             fallbackFormat="webp"
             widths={[120, 180, 240, 360, 440, 540]}
             sizes="(min-width: 1024px) 7.6vw, (min-width: 480px) 175px, calc(40vw - 16px)"
             draggable="false"
-            class="absolute inset-0 size-full object-cover object-[50%_30%] [filter:grayscale(1)_sepia(0.7)_contrast(1.25)_brightness(0.9)_blur(0.3px)]"
+            class="absolute inset-0 size-full object-cover [filter:grayscale(1)_sepia(0.7)_contrast(1.25)_brightness(0.9)_blur(0.3px)]"
           />
           <span
             aria-hidden="true"
