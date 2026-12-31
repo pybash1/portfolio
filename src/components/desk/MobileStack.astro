@@ -1,7 +1,6 @@
 ---
 import type { ComponentProps } from "astro/types";
 import BusinessCard from "./BusinessCard.astro";
-import Document from "./Document.astro";
 import Dossier from "./Dossier.astro";
 import Folder from "./Folder.astro";
 import FridgeMagnet from "./FridgeMagnet.astro";
@@ -9,7 +8,7 @@ import Grain from "./Grain.astro";
 import MetalClip from "./MetalClip.astro";
 import NewsClipping from "./NewsClipping.astro";
 import PaperSurface from "./PaperSurface.astro";
-import Stamp from "./Stamp.astro";
+import ReleaseLabel from "./ReleaseLabel.astro";
 import Ticket from "./Ticket.astro";
 import { getArticles } from "../../lib/journal";
 
@@ -21,11 +20,11 @@ interface Props {
   dossier: ComponentProps<typeof Dossier>;
   clipping: ComponentProps<typeof NewsClipping>;
   ticket: ComponentProps<typeof Ticket>;
-  letter: ComponentProps<typeof Document>;
-  stamp: ComponentProps<typeof Stamp>;
+  label: ComponentProps<typeof ReleaseLabel>;
+  resumeHref: string;
 }
 
-const { card, folder, dossier, clipping, ticket, letter, stamp } = Astro.props;
+const { card, folder, dossier, clipping, ticket, label, resumeHref } = Astro.props;
 const articles = (await getArticles()).slice(0, 3);
 ---
 
@@ -134,12 +133,16 @@ const articles = (await getArticles()).slice(0, 3);
   </div>
 
   <div class="relative rotate-[.8deg]">
-    <Document {...letter} />
-    <Stamp
-      {...stamp}
-      class="absolute bottom-5 right-5 z-30 whitespace-nowrap"
-    />
+    <ReleaseLabel {...label} />
   </div>
+  <a
+    href={resumeHref}
+    target="_blank"
+    rel="noreferrer"
+    class="-mt-6 block py-3 text-center font-mono text-[14px] font-bold text-inspo-ink underline underline-offset-3"
+  >
+    Resume (PDF) ↗
+  </a>
 
   <p class="text-center font-mono text-[11px] text-inspo-faint">
     Best viewed on a Desktop

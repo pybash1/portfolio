@@ -2,7 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import Folder from "../components/desk/Folder.astro";
 import Dossier from "../components/desk/Dossier.astro";
-import Document from "../components/desk/Document.astro";
+import EvidenceBag from "../components/desk/EvidenceBag.astro";
 import Photo from "../components/desk/Photo.astro";
 import Map from "../components/desk/Map.astro";
 import BusinessCard from "../components/desk/BusinessCard.astro";
@@ -12,7 +12,6 @@ import MetalClip from "../components/desk/MetalClip.astro";
 import FridgeMagnet from "../components/desk/FridgeMagnet.astro";
 import Pen from "../components/desk/Pen.astro";
 import Breadboard from "../components/desk/Breadboard.astro";
-import Stamp from "../components/desk/Stamp.astro";
 import StickyNote from "../components/desk/StickyNote.astro";
 import DeskCanvas from "../components/desk/DeskCanvas.astro";
 import MobileStack from "../components/desk/MobileStack.astro";
@@ -72,16 +71,27 @@ const card = {
   links: "pybash.xyz · github.com/pybash1",
   email,
 };
-const letter = {
-  title: "A note to whoever finds this",
-  signature: "Ananjan",
-  email,
-  postscript: "P.S. There's always something else in the works.",
-  paragraphs: [
-    "I've never been very good at fitting everything into a neat little introduction.",
-    "So here's a collection instead. Things I've built, places I've wandered, and ideas that haven't quite left me alone.",
-    "Have a look around. If something catches your eye, I'd love to hear from you.",
+const resume = {
+  href: "/resume.pdf",
+  name: "Ananjan Mitra",
+  intro: "I build software and hardware. pybash.xyz",
+  projects: folder.projects,
+};
+const label = {
+  item: "07",
+  title: "Open to work",
+  referenceNo: folder.referenceNo,
+  recipient: "Whoever finds this",
+  subject: "A. Mitra, alias pybash",
+  contents: [
+    "1 x resume, enclosed",
+    "1 x software and hardware builder",
+    "1 x home server, 99.8% uptime",
+    "1 x coffee stain, his",
+    "0 x pens, please return",
   ],
+  email,
+  note: "No job? Write anyway. Send a book, a film, or what's on your server.",
 };
 const ticket = {
   title: "The other room",
@@ -95,11 +105,6 @@ const clipping = {
   byline: "A special correspondent",
   text: "Read.cv put Today on its homepage as a feature. It was my first attempt at a self hostable app and also something I really needed at the time - a todo app which forgets everything tomorrow. Read.cv has since shut down and I don't use Today anymore either - agents keep track of my tasks now. The project however did teach me about hosting, what works, what doesn't, so I'm really grateful for the project.",
   caption: "Local Developer",
-};
-const stamp = {
-  text: "Open to work",
-  color: "#2f7a3a",
-  angle: -4,
 };
 const person = {
   "@context": "https://schema.org",
@@ -149,13 +154,13 @@ const person = {
     {dossier}
     {clipping}
     {ticket}
-    {letter}
-    {stamp}
+    {label}
+    resumeHref={resume.href}
   />
   <DeskCanvas
     storageKey="portfolio"
     label="Portfolio collection"
-    class="hidden h-370 w-full lg:block"
+    class="hidden h-[calc(1230px+24.7vw)] w-full lg:block"
   >
     <Movable
       id="work-folder"
@@ -219,17 +224,14 @@ const person = {
       />
     </Movable>
 
+    {/* The cutting above gets longer as it widens; this keeps the seal just
+       below it. The bag lies on top, so the resume slides out over it. */}
     <Movable
-      id="letter"
-      label="Personal correspondence"
-      class="absolute left-[66%] top-236.25 z-10 w-[26%] max-w-87.5 rotate-3"
+      id="evidence-bag"
+      label="An evidence bag with a resume inside"
+      class="absolute left-[67%] top-[calc(655px+24.7vw)] z-21 w-[23.5%] max-w-74 rotate-3"
     >
-      <Document {...letter} />
-      <Stamp
-        {...stamp}
-        class="absolute bottom-[2.5%] right-[4%] z-30 whitespace-nowrap"
-      />
-      <FridgeMagnet class="absolute -bottom-3 left-[9%] z-40 w-11 -rotate-24" />
+      <EvidenceBag {resume} {label} />
     </Movable>
 
     <Movable
@@ -266,7 +268,7 @@ const person = {
     <Movable
       id="letter-note"
       label="A sticky note"
-      class="absolute left-[79%] top-247 z-30 w-30 -rotate-3"
+      class="absolute left-[calc(67%-95px)] top-[calc(655px+24.7vw+min(375px,29.8vw))] z-30 w-30 -rotate-3"
     >
       <StickyNote text={"this site has cheat codes! type 'reset'"} color="#f7a9c4" />
     </Movable>

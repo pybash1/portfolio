@@ -1,0 +1,151 @@
+---
+import bwipjs from "bwip-js/node";
+import Grain from "./Grain.astro";
+import RayShadow from "./RayShadow.astro";
+import Stamp from "./Stamp.astro";
+import { componentId, matrixPath } from "../../lib/deskGraphics";
+
+/** The bureau's release label for an item of evidence, filled in for whoever
+ * wants to hire him. It is as wide as `class` makes it, and everything on it
+ * scales with that width. */
+interface Props {
+  item: string;
+  title: string;
+  referenceNo: string;
+  recipient: string;
+  subject: string;
+  contents: string[];
+  email: string;
+  note: string;
+  class?: string;
+}
+
+const {
+  item,
+  title,
+  referenceNo,
+  recipient,
+  subject,
+  contents,
+  email,
+  note,
+  class: className,
+} = Astro.props;
+
+const shadow = componentId("label-shadow");
+const mailto = `mailto:${email}`;
+
+const [qr] = bwipjs.raw({ bcid: "qrcode", text: mailto });
+if (!qr || !("pixs" in qr)) throw new Error("No QR code generated");
+
+const itemNo = `${referenceNo.replace(/[^A-Z0-9]/gi, " ")} ${item}`;
+const [barcode] = bwipjs.raw({ bcid: "code128", text: itemNo });
+if (!barcode || !("sbs" in barcode)) throw new Error("No barcode generated");
+// Widths of bar, space, bar, space…
+let barcodeWidth = 0;
+const bars = Array.from(barcode.sbs, (width, i) => {
+  const bar = i % 2 ? "" : `M${barcodeWidth} 0h${width}v1h-${width}Z`;
+  barcodeWidth += width;
+  return bar;
+}).join("");
+---
+
+<div
+  class:list={[
+    "relative isolate aspect-[1000/1520] rounded-[2.2cqw] font-print text-[#1c1b18] [container-type:inline-size]",
+    className,
+  ]}
+>
+  <span
+    data-ray-caster={shadow}
+    aria-hidden="true"
+    style={`filter:url(#${shadow})`}
+    class="pointer-events-none absolute inset-0 -z-10"
+  >
+    <span class="absolute inset-0 rounded-[2.2cqw] bg-[#efebdd]">
+      <Grain material="laid" />
+    </span>
+  </span>
+  <RayShadow id={shadow} height={4} />
+
+  <div class="absolute inset-[2.8cqw] flex flex-col border-[.6cqw] border-current text-[3.4cqw] leading-[1.35]">
+    <div class="flex border-b-[.6cqw] border-[#1c1b18]">
+      <p class="flex w-[23cqw] shrink-0 flex-col items-center justify-center bg-[#1c1b18] font-bold leading-none text-[#efebdd]">
+        <span class="text-[3cqw] uppercase">Item</span>
+        <span class="text-[15cqw] tracking-[-.05em]">{item}</span>
+      </p>
+      <h2 class="w-min min-w-[38cqw] px-[3.2cqw] py-[3.6cqw] text-[9.8cqw] font-bold leading-[.95] tracking-[-.04em]">
+        {title}
+      </h2>
+    </div>
+    <p class="flex justify-between border-b-[.3cqw] border-[#1c1b18] px-[3.2cqw] py-[2.2cqw]">
+      <span><strong>From:</strong> Detective Bureau</span>
+      <span>{referenceNo}</span>
+    </p>
+    <p class="border-b-[.6cqw] border-[#1c1b18] px-[3.2cqw] pb-[2.6cqw] pt-[2.2cqw]">
+      <strong>Release to:</strong>
+      <span class="block text-[7.2cqw] font-bold leading-[1.1] tracking-[-.03em]">
+        {recipient}
+      </span>
+    </p>
+    <div class="border-b-[.6cqw] border-[#1c1b18] px-[3.2cqw] py-[2.6cqw] font-typewriter text-[3.3cqw] leading-[1.4]">
+      <p class="font-bold">{subject}</p>
+      <ul>
+        {contents.map((entry) => <li>{entry}</li>)}
+      </ul>
+    </div>
+    <div class="flex items-center gap-[3.6cqw] border-b-[.6cqw] border-[#1c1b18] p-[3.2cqw]">
+      <!-- The same link as the address beside it, so skipped by the keyboard. -->
+      <a
+        href={mailto}
+        tabindex="-1"
+        aria-hidden="true"
+        class="pointer-events-auto w-[25cqw] shrink-0"
+      >
+        <svg viewBox={`0 0 ${qr.pixx} ${qr.pixy}`} shape-rendering="crispEdges" class="block w-full">
+          <path d={matrixPath(qr.pixs, qr.pixx)} fill="#17181a"></path>
+        </svg>
+      </a>
+      <div class="space-y-[1.2cqw]">
+        <p class="text-[5.2cqw] font-bold leading-[1.05] tracking-[-.02em]">
+          Claim this item
+        </p>
+        <p class="text-[4.4cqw] leading-[1.1]">
+          <a
+            href={mailto}
+            class="pointer-events-auto underline underline-offset-2 hover:text-[#a11f24] focus-visible:text-[#a11f24] max-lg:-my-3 max-lg:inline-block max-lg:py-3"
+          >{email}</a>
+        </p>
+        <p>{note}</p>
+      </div>
+    </div>
+    <div
+      aria-hidden="true"
+      class="flex flex-1 flex-col items-center justify-center gap-[1.2cqw]"
+    >
+      <svg
+        viewBox={`0 0 ${barcodeWidth} 1`}
+        preserveAspectRatio="none"
+        class="h-[9.6cqw] w-[80cqw]"
+      >
+        <path d={bars} fill="#17181a"></path>
+      </svg>
+      <span class="font-typewriter text-[3cqw] font-bold leading-none tracking-[.12em]">
+        {itemNo}
+      </span>
+    </div>
+  </div>
+
+  <Stamp
+    text="Released"
+    rim={{ top: "Detective Bureau", bottom: referenceNo }}
+    square
+    angle={-9}
+    class="absolute right-[6.5%] top-[2.6%] w-[24%] opacity-80"
+  />
+  <!-- One corner creased, catching the light. -->
+  <span
+    aria-hidden="true"
+    class="pointer-events-none absolute bottom-0 right-0 size-[15cqw] rounded-br-[2.2cqw] bg-[linear-gradient(135deg,#0000_46%,#5b533a55_49%,#fff9_52%,#d9d3bd66_60%,#d9d3bd22)]"
+  ></span>
+</div>

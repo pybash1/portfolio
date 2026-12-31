@@ -5,12 +5,13 @@ import { componentId } from "../../lib/deskGraphics";
  * itself to its text; position and size it with `class` (e.g. `absolute
  * bottom-24 left-6`). The ink is uneven like a real stamp: speckled where the
  * rubber didn't take it, a little ragged at the edges, and multiplied into
- * the paper beneath. With a `rim` it is a round seal, as wide as `class`
- * makes it. */
+ * the paper beneath. With a `rim` it is a round seal, or a `square` one, as
+ * wide as `class` makes it. */
 interface Props {
   text: string;
-  /** Around a round stamp: the words over the top and under the bottom. */
+  /** On a seal: the words over the top and under the bottom. */
   rim?: { top: string; bottom: string };
+  square?: boolean;
   color?: string;
   /** Degrees, clockwise. */
   angle: number;
@@ -20,6 +21,7 @@ interface Props {
 const {
   text,
   rim,
+  square = false,
   color = "#c0272d",
   angle,
   class: className,
@@ -88,7 +90,29 @@ const label = rim ? `${text}, ${rim.top}, ${rim.bottom}` : text;
     </filter>
   </svg>
   {
-    rim ? (
+    rim && square ? (
+      <svg
+        viewBox="0 0 200 200"
+        fill="none"
+        stroke="currentColor"
+        class="block w-full overflow-visible font-print font-bold uppercase"
+      >
+        <path d="M4 4h192v192H4Z" stroke-width="5" />
+        <path d="M12 12h176v176H12Z" stroke-width="1.6" />
+        <path d="M12 79h176M12 137h176" stroke-width="2.4" />
+        <g fill="currentColor" stroke="none" text-anchor="middle">
+          {rim.top.split(" ").map((word, i) => (
+            <text x="100" y={41 + i * 25} font-size="25">
+              {word}
+            </text>
+          ))}
+          <text x="100" y="119" font-size="32">{text}</text>
+          <text x="100" y="171" font-size="25">
+            {rim.bottom}
+          </text>
+        </g>
+      </svg>
+    ) : rim ? (
       <svg
         viewBox="0 0 200 200"
         fill="none"

@@ -1,5 +1,6 @@
 ---
 import bwipjs from "bwip-js/node";
+import { matrixPath } from "../../lib/deskGraphics";
 
 interface Props {
   /** URLs of the contact strip's photos. */
@@ -84,9 +85,7 @@ const [barcode] = bwipjs.raw(barcodeOptions);
 if (!barcode || !("pixs" in barcode)) throw new Error("No barcode generated");
 const { pixs, pixx } = barcode;
 const barcodeRows = pixs.length / pixx;
-const pdf417 = Array.from(pixs, (dark, i) =>
-  dark ? `M${i % pixx} ${Math.floor(i / pixx)}h1v1h-1Z` : "",
-).join("");
+const pdf417 = matrixPath(pixs, pixx);
 ---
 
 <svg

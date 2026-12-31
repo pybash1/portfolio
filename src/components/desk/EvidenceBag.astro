@@ -1,0 +1,128 @@
+---
+import type { ComponentProps } from "astro/types";
+import Grain from "./Grain.astro";
+import PaperCrease from "./PaperCrease.astro";
+import RayShadow from "./RayShadow.astro";
+import ReleaseLabel from "./ReleaseLabel.astro";
+import { componentId } from "../../lib/deskGraphics";
+
+/** A clear evidence bag with the resume sealed inside and its release label
+ * stuck over the corner. The whole bag opens the resume, which slides up out
+ * of it when pointed at. */
+interface Props {
+  resume: {
+    href: string;
+    name: string;
+    intro: string;
+    projects: { name: string; category: string; year: string }[];
+  };
+  label: ComponentProps<typeof ReleaseLabel>;
+}
+
+const { resume, label } = Astro.props;
+
+const shadow = componentId("bag-shadow");
+// Too small to read in the bag, so only lines of grey: percent widths.
+const sections = [
+  { title: "Experience", lines: [92, 84, 60] },
+  { title: "Education", lines: [88, 72] },
+  { lines: [90, 78, 85, 50] },
+];
+---
+
+<article
+  data-clip-surface
+  aria-label="Evidence bag with a resume inside"
+  class="group/bag relative isolate aspect-[100/173] font-print [container-type:inline-size]"
+>
+  <span
+    data-paper-backing
+    data-ray-caster={shadow}
+    aria-hidden="true"
+    style={`filter:url(#${shadow})`}
+    class="pointer-events-none absolute inset-0 -z-10"
+  >
+    <span class="absolute inset-0 rounded-[2.1cqw] border border-[#c9d6dd40] bg-[#8fa3ad26]"></span>
+  </span>
+  <RayShadow id={shadow} height={6} />
+
+  <!-- The label's face lets clicks through to this link, so the link's own
+     area reaches under the part of it that hangs off the bag. -->
+  <a
+    href={resume.href}
+    target="_blank"
+    rel="noreferrer"
+    aria-label="Open resume (PDF)"
+    class:list={[
+      "absolute inset-0 rounded-[2.1cqw] outline-offset-4 focus-visible:outline-2! focus-visible:outline-paper!",
+      "after:absolute after:left-[11%] after:top-[40cqw] after:aspect-[1000/1520] after:w-[90%] after:origin-top-left after:rotate-[-1.5deg]",
+    ]}
+  >
+    <span
+      class="absolute isolate left-[5%] top-[19cqw] flex h-[150cqw] w-[90%] rotate-[-.8deg] flex-col gap-[2.1cqw] px-[5.65cqw] py-[4.35cqw] text-[2.9cqw] leading-[1.35] text-[#1c1b18] transition-[translate] duration-250 ease-out motion-safe:group-hover/bag:-translate-y-[35.5cqw] motion-safe:group-has-focus-visible/bag:-translate-y-[35.5cqw]"
+    >
+      <!-- Folded in three to post, then opened out: each panel catches the
+           light a little differently. -->
+      <span class="absolute inset-0 -z-10 bg-[#f6f2e6] bg-[linear-gradient(#fff9,#fff0_20%,#5b533a1f_33%,#fff9_33.6%,#fff0_50%,#5b533a24_66%,#fff8_66.6%,#fff0_82%,#5b533a14)] shadow-[0_2px_5px_#0007]">
+        <Grain material="laid" />
+      </span>
+      <PaperCrease seed={resume.name} position={33.3} />
+      <PaperCrease seed={resume.name} position={66.6} />
+      <span class="border-b-[.4cqw] border-current pb-[1.8cqw]">
+        <span class="block text-[8.4cqw] font-bold leading-none tracking-[-.04em]">
+          {resume.name}
+        </span>
+        <span class="mt-[1.1cqw] block">{resume.intro}</span>
+      </span>
+      <span class="flex flex-col gap-[.65cqw]">
+        <strong class="text-[3.55cqw] leading-[1.2]">Projects</strong>
+        {resume.projects.map((project) => (
+          <span class="flex justify-between">
+            <span>
+              <strong>{project.name}</strong>, {project.category.toLowerCase()}
+            </span>
+            <span>{project.year}</span>
+          </span>
+        ))}
+      </span>
+      {sections.map(({ title, lines }) => (
+        <span class="flex flex-col gap-[1.3cqw]">
+          {title && <strong class="text-[3.55cqw] leading-[1.2]">{title}</strong>}
+          {lines.map((width) => (
+            <span class="h-[1.3cqw] bg-[#d6d3c8]" style={`width:${width}%`} />
+          ))}
+        </span>
+      ))}
+    </span>
+
+    <!-- The plastic: a faint tint, two slanting highlights and a light edge. -->
+    <span
+      class="absolute inset-0 rounded-[2.1cqw] border border-[#c9d6dd80] bg-[#bfd3dd24] bg-[linear-gradient(112deg,#fff0_8%,#ffffff3d_15%,#ffffff12_21%,#fff0_27%,#fff0_66%,#ffffff30_74%,#ffffff0a_80%,#fff0_88%)] shadow-[inset_0_0_0_1.3cqw_#dce8ee14,inset_0_0_4.8cqw_#ffffff2e]"
+    ></span>
+    <svg
+      viewBox="0 0 1000 1640"
+      preserveAspectRatio="none"
+      fill="none"
+      stroke="#fff"
+      stroke-linecap="round"
+      class="absolute inset-0 size-full"
+    >
+      <path d="M30 1180c30 90 14 200 60 330" stroke-width="7" opacity=".35"></path>
+      <path d="M968 330c-34 120-6 230-30 390" stroke-width="6" opacity=".4"></path>
+      <path d="M180 1612c190-30 330 8 560-16" stroke-width="6" opacity=".32"></path>
+      <path d="M70 262c60 26 90 70 104 150" stroke-width="4" opacity=".4"></path>
+    </svg>
+
+    <!-- The header, with its hanging slot, and the seal under it. -->
+    <span class="absolute inset-x-0 top-0 h-[6.8cqw] rounded-t-[2.1cqw] border-b border-dashed border-white/50 bg-[#cfdce333]"></span>
+    <span class="absolute left-[42%] top-[2.1cqw] h-[2.6cqw] w-[16%] rounded-full border border-white/40 bg-black/20 shadow-[inset_0_1px_2px_#0008]"></span>
+    <span class="absolute inset-x-0 top-[6.8cqw] flex h-[9.5cqw] items-center bg-[#a11f24] px-[3.55cqw] text-[5cqw] font-bold uppercase leading-none tracking-[-.02em] text-white transition-colors duration-250 group-hover/bag:bg-[#b8262b] group-has-focus-visible/bag:bg-[#b8262b]">
+      Evidence
+    </span>
+  </a>
+
+  <ReleaseLabel
+    {...label}
+    class="pointer-events-none absolute! left-[11%] top-[40cqw] w-[90%] origin-top-left rotate-[-1.5deg]"
+  />
+</article>

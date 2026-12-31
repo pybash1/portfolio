@@ -2,6 +2,12 @@
 export const componentId = (prefix: string) =>
   `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
 
+/** The dark squares of a 2D barcode, `width` to a row, as one path. */
+export const matrixPath = (pixs: ArrayLike<number>, width: number) =>
+  Array.from(pixs, (dark, i) =>
+    dark ? `M${i % width} ${Math.floor(i / width)}h1v1h-1Z` : "",
+  ).join("");
+
 // Handwritten marker paths
 // Single-line felt-tip strokes, in a 12 × 20 unit writing cell (baseline
 // at 20; lowercase descenders reach 25).
