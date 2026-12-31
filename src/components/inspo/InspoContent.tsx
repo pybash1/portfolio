@@ -277,7 +277,13 @@ function InspoContent({
             srcSet={srcSet}
             sizes={srcSet && `${item.position.width}px`}
             src={image.src}
-            alt={image.alt}
+            alt={
+              item.kind === "website"
+                ? `Landing page of ${item.title}`
+                : item.kind === "youtube"
+                  ? `Preview of the video ${item.title}`
+                  : image.alt
+            }
             loading="lazy"
             decoding="async"
             draggable={false}
