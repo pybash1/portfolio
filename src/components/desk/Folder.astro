@@ -54,6 +54,76 @@ const logFields = [
   { name: "Observer" },
 ];
 
+// The witness statements: every screenshot in assets/statements, by file name,
+// which is also its description. Each takes the next place in turn: how wide
+// it is and how far along (parts of its column), and its tilt in degrees.
+const statementPlaces = [
+  { width: 0.88, along: 0, tilt: -0.8 },
+  { width: 0.83, along: 1, tilt: 0.7 },
+  { width: 0.62, along: 0.06, tilt: -0.5 },
+  { width: 0.89, along: 1, tilt: 0.9 },
+  { width: 0.8, along: 0, tilt: -0.7 },
+];
+const statements = Object.entries(
+  import.meta.glob<{ default: ImageMetadata }>(
+    "../../assets/statements/*.{png,jpg,jpeg,webp,avif}",
+    { eager: true },
+  ),
+).map(([path, { default: src }], i) => ({
+  src,
+  alt: path.split("/").at(-1)!.replace(/\.\w+$/, "").replace(/[-_]+/g, " "),
+  ...statementPlaces[i % statementPlaces.length]!,
+}));
+/** The room for them on the sheet, and the least space between them, in cqw. */
+const statementRoom = { width: 68.6, height: 79, gap: 2.4 };
+
+/** Dealt into `count` columns, each to the shortest so far, then shrunk
+ * together until the tallest column fits. */
+const statementColumns = (count: number) => {
+  const { width, height, gap } = statementRoom;
+  const columnWidth = (width - gap * (count - 1)) / count;
+  const columns = Array.from({ length: count }, () => ({
+    items: [] as typeof statements,
+    height: 0,
+  }));
+
+  for (const statement of statements) {
+    const column = columns.reduce((a, b) => (b.height < a.height ? b : a));
+    column.items.push(statement);
+    column.height +=
+      (columnWidth * statement.width * statement.src.height) /
+      statement.src.width;
+  }
+
+  const scale = Math.min(
+    1,
+    ...columns.map(
+      ({ items, height: tall }) =>
+        (height - gap * (items.length - 1)) / (tall || 1),
+    ),
+  );
+  return { columns, columnWidth, scale, size: columnWidth * scale };
+};
+// However many columns show them largest.
+const statementLayout = [1, 2, 3, 4]
+  .map(statementColumns)
+  .reduce((a, b) => (b.size > a.size ? b : a));
+// The form they are stuck to: printed names, typed answers, and names struck
+// out in marker (widths in cqw).
+const witnessForm: { name: string; value?: string; hidden?: number[] }[][] = [
+  [{ name: "Name", value: "A. Mitra" }],
+  [
+    { name: "Alias", value: "pybash" },
+    { name: "Witnesses", value: String(statements.length) },
+  ],
+  [{ name: "Names of witnesses", hidden: [13, 8, 15] }],
+  [{ name: "Sworn", value: "True to the best of their belief" }],
+];
+const formLabel =
+  "shrink-0 font-mono text-[2.3cqw] font-bold leading-none tracking-tight";
+const formEntry =
+  "ml-[.6cqw] flex-1 border-b border-current pb-[.35cqw] pl-[2cqw] font-typewriter text-[2.7cqw] font-bold uppercase leading-none [-webkit-text-stroke:0.3px_currentColor]";
+
 // The prior offences came off a printer: fan-fold paper, its feed holes punched
 // down either side, half of them in each layer of the mask.
 const feedHoles = {
@@ -223,81 +293,137 @@ const nominal = (folderHeight * 2000) / 700;
             data-folder-sheet="backing"
             role="button"
             tabindex="0"
-            aria-label="Thought map sheet. Drag it out of the folder to read; Enter to take it out or put it back."
+            aria-label="Witness Statements sheet. Drag it out of the folder to read; Enter to take it out or put it back."
             class="data-near-home:opacity-85 pointer-events-auto absolute isolate left-[6%] top-[4%] h-[90%] w-[78%] cursor-grab touch-none select-none rotate-[.4deg]"
           >
             <PaperSurface
               seed={`${referenceNo}:back-sheet`}
               material="card"
-              color="#8fbbc4"
+              wear="sharp"
+              color="#e4e8ee"
               height={4}
             />
-            <div class="absolute inset-[7%] flex flex-col text-[#24434c]">
-              <div class="flex items-start justify-between border-b border-[#315b64]/50 pb-[4%]">
-                <div>
-                  <p class="font-typewriter text-[1.7cqw]">
-                    Pocket sketch / working copy
-                  </p>
-                  <h2 class="mt-[2%] font-hand text-[8cqw] leading-none">
-                    A thought map
-                  </h2>
-                </div>
-                <span
-                  aria-hidden="true"
-                  class="font-hand text-[9cqw] leading-none"
-                >
-                  ?
-                </span>
-              </div>
-              <div class="relative mt-[5%] h-[46%]">
-                <svg
-                  viewBox="0 0 240 150"
-                  aria-hidden="true"
-                  class="absolute inset-0 h-full w-full overflow-visible"
-                >
-                  <g
-                    fill="none"
-                    stroke="#31515a"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    opacity=".72"
-                  >
-                    <path
-                      d="M21 60c-6 13-5 29 7 37 13 9 35 6 44-7 9-13 4-32-10-39-14-7-33-2-41 9m-2 5c-4 21 9 37 28 39"
-                      stroke-width="1.25"
-                    />
-                    <path
-                      d="M98 60c-9 15-7 34 9 42 17 8 39 0 45-16 6-18-3-36-21-40-14-4-27 2-33 14m8-10c12-9 30-8 39 1"
-                      stroke-width="1.35"
-                    />
-                    <path
-                      d="M180 40c-10 11-10 28 2 36 12 9 30 6 39-5 9-11 6-27-6-34-11-7-28-5-35 3"
-                      stroke-width="1.2"
-                    />
-                    <path
-                      d="M164 109c-7 13-3 28 10 34 13 6 29 2 36-9 7-12 3-26-9-32-13-6-30-2-37 7m5 31c13 8 31 5 40-5"
-                      stroke-width="1.3"
-                    />
-                    <path
-                      d="M74 63c8-7 13-10 21-9m-6-4 6 4-5 5M153 56c8-8 13-11 23-11m-7-3 7 3-5 5M204 79c5 6 6 12 4 21m4-7-4 7-4-6"
-                      stroke-width="1.05"
-                    />
-                  </g>
-                  <g class="font-hand" fill="#24434c" font-size="16">
-                    <text x="45" y="80" text-anchor="middle" transform="rotate(-4 45 80)">notice</text>
-                    <text x="125" y="80" text-anchor="middle" transform="rotate(3 125 80)">draw</text>
-                    <text x="200" y="61" text-anchor="middle" transform="rotate(-3 200 61)">test</text>
-                    <text x="187" y="126" text-anchor="middle" transform="rotate(4 187 126)">keep?</text>
-                  </g>
-                </svg>
-              </div>
-              <p class="text-[3.3cqw] leading-snug">
-                Start with a stray thought. Give it a shape before deciding
-                whether it needs a screen.
+            <!-- Crumpled, smoothed out again and stained. -->
+            <span
+              aria-hidden="true"
+              class="absolute inset-0 bg-[url('/textures/crumpled-form.webp')] bg-size-[100%_100%]"
+            ></span>
+            <!-- Typed: solid ink, its edges a little ragged from the ribbon. -->
+            <svg aria-hidden="true" class="absolute size-0">
+              <filter id={`${id}-typed`} x="-2%" y="-2%" width="104%" height="104%">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency=".7"
+                  numOctaves="2"
+                  seed="4"
+                  result="ribbon"></feTurbulence>
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="ribbon"
+                  scale=".5"
+                  xChannelSelector="R"
+                  yChannelSelector="G"></feDisplacementMap>
+              </filter>
+            </svg>
+            <div
+              style={`filter:url(#${id}-typed)`}
+              class="absolute inset-x-[6%] bottom-[2.6%] top-[3.4%] flex flex-col text-[#15171b]"
+            >
+              <h2 class="sr-only">Witness statements</h2>
+              <dl class="space-y-[1.5cqw]">
+                {
+                  witnessForm.map((row) => (
+                    <div class="flex gap-[2.4cqw] first:pr-[34cqw]">
+                      {row.map(({ name, value, hidden }) => (
+                        <div class="flex flex-1 items-end">
+                          <dt class={formLabel}>{name}:</dt>
+                          <dd class={formEntry}>
+                            {value}
+                            {hidden?.map((width) => (
+                              <svg
+                                role="img"
+                                aria-label="Redacted"
+                                viewBox="0 0 100 20"
+                                preserveAspectRatio="none"
+                                style={`width:${width}cqw`}
+                                class="mr-[1.2cqw] inline-block h-[2.7cqw] overflow-visible align-[-.5cqw]"
+                              >
+                                <path
+                                  d="M2 5 30 3 62 4 97 2 99 8 95 10 100 15 70 17 38 16 6 19 1 14 4 11 0 8Z"
+                                  fill="#08090b"></path>
+                              </svg>
+                            ))}
+                          </dd>
+                        </div>
+                      ))}
+                    </div>
+                  ))
+                }
+              </dl>
+              <p class:list={[formLabel, "mt-[2cqw]"]}>Witness statements:</p>
+              <!-- The form's lines, which nobody wrote on. -->
+              <span
+                aria-hidden="true"
+                class="mt-[.6cqw] flex-1 bg-[repeating-linear-gradient(#0000_0_calc(4.4cqw-1px),#15171bcc_calc(4.4cqw-1px)_4.4cqw)]"
+              ></span>
+              <p class="mt-[1.6cqw] flex items-end">
+                <span class={formLabel}>Remarks:</span>
+                <span class={formEntry}>Names withheld to protect them</span>
               </p>
-              <p class="mt-auto border-t border-[#315b64]/50 pt-[4%] font-typewriter text-[2.3cqw] leading-snug">
-                Next test: a tiny notebook for ideas that keep returning.
-              </p>
+            </div>
+            <!-- The form had no room for the case number: someone ruled a line
+             in ballpoint and wrote it in. -->
+            <p class="absolute right-[5.5%] top-[2.6%] w-[31cqw] -rotate-2 whitespace-nowrap font-hand leading-none text-[#1f2f96]">
+              <span class="text-[2.8cqw]">Case no.</span>
+              <span class="ml-[.6cqw] text-[3.5cqw]">{referenceNo}</span>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 6"
+                preserveAspectRatio="none"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                class="mt-[.2cqw] block h-[.9cqw] w-full overflow-visible"
+              >
+                <path
+                  d="M0 3.4C18 1 33 4.6 52 2.8S84 1 100 3.6"
+                  stroke-width="1.1"
+                  vector-effect="non-scaling-stroke"></path>
+              </svg>
+            </p>
+            <div
+              style={`gap:${statementRoom.gap}cqw`}
+              class="absolute inset-x-[6%] bottom-[8%] top-[26.5%] flex"
+            >
+              {
+                statementLayout.columns.map(({ items }) => (
+                  <ul class="flex flex-1 flex-col justify-around">
+                    {items.map(({ src, alt, width, along, tilt }) => {
+                      const size = width * statementLayout.scale;
+                      return (
+                        <li
+                          style={{
+                            width: `${size * 100}%`,
+                            marginLeft: `${(1 - size) * along * 100}%`,
+                            rotate: `${tilt}deg`,
+                          }}
+                        >
+                          <Picture
+                            {src}
+                            {alt}
+                            formats={["avif"]}
+                            fallbackFormat="webp"
+                            widths={[220, 440, 660, 880]}
+                            sizes="220px"
+                            draggable="false"
+                            class="h-auto w-full shadow-[1px_2px_3px_#0006]"
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ))
+              }
             </div>
           </div>
           <!-- Its head stands out of the folder, open or shut. -->
