@@ -3,15 +3,12 @@ import { Picture } from "astro:assets";
 import portrait from "../../assets/photos/dossier-portrait.webp";
 import PaperSurface from "./PaperSurface.astro";
 import MetalClip from "./MetalClip.astro";
-import { yearsSince } from "../../lib/currentDates";
 
 interface Props {
   title: string;
   reference: string;
   role: string;
   annotation: string;
-  birthday: string;
-  firstBuilt: string;
 }
 
 const {
@@ -19,8 +16,6 @@ const {
   reference,
   role,
   annotation,
-  birthday,
-  firstBuilt,
 } = Astro.props;
 ---
 
@@ -58,13 +53,10 @@ const {
         />
         <p class="font-print text-[17px] lg:text-[15px] font-bold leading-snug">{role}</p>
         <p class="mt-3 font-mono text-[14px] font-medium leading-normal lg:text-[10px] lg:leading-[1.35]">
-          I'm <span data-years-since={birthday}>{yearsSince(birthday)}</span>. I've been
-          building with LEGO since I was 6, and moved to the internet in 2020 - that's{" "}
-          <span data-years-since={firstBuilt}>{yearsSince(firstBuilt)}</span> years of
-          building side projects, products - some dead, some in production, and lately
-          some devops and hardware too. Also, I like taking things apart, and usually put
-          them back together to understand them. I think that's enough to figure out who
-          you'll be working with.
+          I'm Ananjan and I build software and hardware. I have been coding since I was
+          12. The internet helped me find like-minded people in online programming
+          communities and so I've worked at 2 startups, won hackathons, built projects
+          with several talented friends, and also launched some products.
         </p>
       </div>
       <p class="mt-3 -rotate-3 text-right font-hand text-[21px]">

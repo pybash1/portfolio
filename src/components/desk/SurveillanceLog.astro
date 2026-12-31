@@ -22,6 +22,10 @@ const logFields = [
   { name: "Case no.", value: referenceNo },
   { name: "Observer" },
 ];
+
+/** Blacked-out words, readable while pointed at, and always on a phone. */
+const redacted =
+  "bg-[#1b1812] box-decoration-clone text-transparent transition-colors max-lg:text-white [&:hover]:text-white focus-visible:text-white";
 ---
 
 <div
@@ -91,14 +95,22 @@ const logFields = [
       <li class="grid grid-cols-[13%_1fr] border-b border-current/35">
         <span class="border-r border-current/60 py-[25%] pl-[12%]">01</span>
         <p class="px-[4%] py-[3.5%]">
-          Builder, engineer, curious person. I like making things,
-          taking them apart, and finding what could be better.
+          About 3 years ago, a friend introduced me to homelabbing and
+          since then I've run my very own home server (<span
+            class={redacted}>currently with a 99.8% uptime</span>) and
+          also hardware projects including a plug and play CCTV I'm
+          pretty proud of and some smaller fun projects.
         </p>
       </li>
       <li class="grid grid-cols-[13%_1fr]">
         <span class="border-r border-current/60 py-[25%] pl-[12%]">02</span>
         <p class="px-[4%] py-[3.5%]">
-          Drawn to useful tools, small details, unexpected detours.
+          Apart from this, I enjoy photography and reading (<a
+            href="https://oku.club/pybash"
+            target="_blank"
+            rel="noreferrer"
+            class={redacted}>oku.club/pybash</a>)
+          and would love to get into filmmaking.
         </p>
       </li>
     </ol>

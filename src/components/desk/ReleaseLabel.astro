@@ -72,14 +72,14 @@ const bars = Array.from(barcode.sbs, (width, i) => {
     <div class="flex border-b-[.6cqw] border-[#1c1b18]">
       <p class="flex w-[23cqw] shrink-0 flex-col items-center justify-center bg-[#1c1b18] font-bold leading-none text-[#efebdd]">
         <span class="text-[3cqw] uppercase">Item</span>
-        <span class="text-[15cqw] tracking-[-.05em]">{item}</span>
+        <span class="text-[15cqw] tracking-tighter">{item}</span>
       </p>
       <h2 class="w-min min-w-[38cqw] px-[3.2cqw] py-[3.6cqw] text-[9.8cqw] font-bold leading-[.95] tracking-[-.04em]">
         {title}
       </h2>
     </div>
-    <p class="flex justify-between border-b-[.3cqw] border-[#1c1b18] px-[3.2cqw] py-[2.2cqw]">
-      <span><strong>From:</strong> Detective Bureau</span>
+    <p class="flex justify-between border-b-[.3cqw] border-[#1c1b18] px-[3.2cqw] py-[2.2cqw] font-mono">
+      <span><strong class="font-print">From:</strong> Mr. Hercule Poirot</span>
       <span>{referenceNo}</span>
     </p>
     <p class="border-b-[.6cqw] border-[#1c1b18] px-[3.2cqw] pb-[2.6cqw] pt-[2.2cqw]">

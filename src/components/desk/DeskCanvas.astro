@@ -125,10 +125,7 @@ const { storageKey, label, class: className } = Astro.props;
   } from "../../lib/deskSheets";
   import { initializeBumps } from "../../lib/deskBumps";
   import { initializeLazyImages } from "../../lib/lazyImages";
-  import { updateDates } from "../../lib/currentDates";
   import { aimRayShadowsWithin, refreshRayShadows } from "../../lib/rayShadow";
-
-  updateDates();
 
   const start = (canvas: HTMLElement) => {
     initializePaperClips(canvas);

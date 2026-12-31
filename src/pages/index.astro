@@ -38,22 +38,29 @@ const folder = {
   pocketLabel: "Evidence",
   projects: [
     {
-      name: "Curius",
-      category: "A place for curious minds",
+      name: "Kora",
+      category: "A better and improved take on curius.app with social bookmarking, RSS, digests, and more.",
       year: "2026",
-      href: "https://github.com/pybash1",
+      href: "https://kora.sh",
     },
     {
       name: "Provoke",
-      category: "Following the good rabbit holes",
+      category:
+        "A web crawler, indexer, and search engine aiming exclusively for the highest quality writing on the internet via a custom classifier.",
       year: "2026",
       href: "https://github.com/pybash1/provoke",
     },
     {
       name: "Harvence",
-      category: "A little more intentional living",
+      category: "My first android app to track food items by simple barcode scans.",
       year: "2024",
       href: "https://harvence.pybash.xyz",
+    },
+    {
+      name: "winnf",
+      category: "nerdfetch but for Windows only. Because back then I didn't have a Mac. Written in Rust.",
+      year: "2024",
+      href: "https://github.com/pybash1/winnf",
     },
   ],
 };
@@ -62,13 +69,11 @@ const dossier = {
   reference: "BOLO / AM–001",
   role: "I'm a freshman in university who likes to build things",
   annotation: "ongoing investigation",
-  birthday,
-  firstBuilt: "2020-01-01",
 };
 const card = {
   house: "pybash",
   name: "Ananjan Mitra",
-  role: "Interdisciplinary Engineer",
+  role: "Multidisciplinary Engineer",
   links: "pybash.xyz · github.com/pybash1",
   email,
 };
@@ -79,17 +84,18 @@ const resume = {
   projects: folder.projects,
 };
 const label = {
-  item: "07",
-  title: "Open to work",
+  item: "12",
+  title: "Resume",
   referenceNo: folder.referenceNo,
   recipient: "Whoever finds this",
   subject: "A. Mitra, alias pybash",
   contents: [
-    "1 x resume, enclosed",
-    "1 x software and hardware builder",
-    "1 x home server, 99.8% uptime",
-    "1 x coffee stain, his",
-    "0 x pens, please return",
+    "1 x resume",
+    "2 x work experience",
+    "1 x homelab",
+    "1 x degree (in progress)",
+    "n x projects",
+    "1 x passion",
   ],
   email,
   note: "No job? Write anyway. Send a book, a film, or what's on your server.",
@@ -104,7 +110,7 @@ const ticket = {
 const clipping = {
   headline: ["Read.cv features", "Local dev"],
   byline: "A special correspondent",
-  text: "Read.cv put Today on its homepage as a feature. It was my first attempt at a self hostable app and also something I really needed at the time - a todo app which forgets everything tomorrow. Read.cv has since shut down and I don't use Today anymore either - agents keep track of my tasks now. The project however did teach me about hosting, what works, what doesn't, so I'm really grateful for the project.",
+  text: "Read.cv put Today on its homepage as a feature. It was my first attempt at a self-hostable app and also something I really needed at the time - a todo app that forgets everything tomorrow. Read.cv has since shut down and I don't use Today anymore either - agents keep track of my tasks now. The project however did teach me about hosting, what works, what doesn't, so I'm really grateful for the project.",
   caption: "Local Developer",
 };
 const person = {
@@ -149,15 +155,7 @@ const person = {
     media="(min-width: 1024px)"
   />
   <h1 class="sr-only">Ananjan Mitra’s portfolio</h1>
-  <MobileStack
-    {card}
-    {folder}
-    {dossier}
-    {clipping}
-    {ticket}
-    {resume}
-    {label}
-  />
+  <MobileStack {card} {folder} {dossier} {clipping} {ticket} {resume} {label} />
   <DeskCanvas
     storageKey="portfolio"
     label="Portfolio collection"
@@ -271,7 +269,10 @@ const person = {
       label="A sticky note"
       class="absolute left-[calc(67%-95px)] top-[calc(655px+24.7vw+min(375px,29.8vw))] z-30 w-30 -rotate-3"
     >
-      <StickyNote text={"this site has cheat codes! type 'reset'"} color="#f7a9c4" />
+      <StickyNote
+        text={"this site has cheat codes! type 'reset'"}
+        color="#f7a9c4"
+      />
     </Movable>
 
     <Movable
