@@ -2,16 +2,18 @@
 import type { ImageMetadata } from "astro";
 import { Picture } from "astro:assets";
 import headshot from "../../assets/photos/headshot-mini.webp";
-import DotMatrix from "./DotMatrix.astro";
 import Grain from "./Grain.astro";
 import MetalClip from "./MetalClip.astro";
 import JournalPocket from "./JournalPocket.astro";
 import MarkerText from "./MarkerText.astro";
+import Motive from "./Motive.astro";
 import PaperSurface from "./PaperSurface.astro";
+import PriorOffences from "./PriorOffences.astro";
 import FolderStock from "./FolderStock.astro";
 import FolderShadow from "./FolderShadow.astro";
 import RayShadow from "./RayShadow.astro";
-import Stamp from "./Stamp.astro";
+import SurveillanceLog from "./SurveillanceLog.astro";
+import WitnessStatements from "./WitnessStatements.astro";
 import {
   folderOutlines,
   deskRays,
@@ -45,97 +47,6 @@ const {
 } = Astro.props;
 
 const id = componentId("folder");
-
-// The surveillance log. A field with no value is blacked out.
-const logFields = [
-  { name: "Subject", value: "A. Mitra" },
-  { name: "Alias", value: "pybash" },
-  { name: "Case no.", value: referenceNo },
-  { name: "Observer" },
-];
-
-// The witness statements: every screenshot in assets/statements, by file name,
-// which is also its description. Each takes the next place in turn: how wide
-// it is and how far along (parts of its column), and its tilt in degrees.
-const statementPlaces = [
-  { width: 0.88, along: 0, tilt: -0.8 },
-  { width: 0.83, along: 1, tilt: 0.7 },
-  { width: 0.62, along: 0.06, tilt: -0.5 },
-  { width: 0.89, along: 1, tilt: 0.9 },
-  { width: 0.8, along: 0, tilt: -0.7 },
-];
-const statements = Object.entries(
-  import.meta.glob<{ default: ImageMetadata }>(
-    "../../assets/statements/*.{png,jpg,jpeg,webp,avif}",
-    { eager: true },
-  ),
-).map(([path, { default: src }], i) => ({
-  src,
-  alt: path.split("/").at(-1)!.replace(/\.\w+$/, "").replace(/[-_]+/g, " "),
-  ...statementPlaces[i % statementPlaces.length]!,
-}));
-/** The room for them on the sheet, and the least space between them, in cqw. */
-const statementRoom = { width: 68.6, height: 79, gap: 2.4 };
-
-/** Dealt into `count` columns, each to the shortest so far, then shrunk
- * together until the tallest column fits. */
-const statementColumns = (count: number) => {
-  const { width, height, gap } = statementRoom;
-  const columnWidth = (width - gap * (count - 1)) / count;
-  const columns = Array.from({ length: count }, () => ({
-    items: [] as typeof statements,
-    height: 0,
-  }));
-
-  for (const statement of statements) {
-    const column = columns.reduce((a, b) => (b.height < a.height ? b : a));
-    column.items.push(statement);
-    column.height +=
-      (columnWidth * statement.width * statement.src.height) /
-      statement.src.width;
-  }
-
-  const scale = Math.min(
-    1,
-    ...columns.map(
-      ({ items, height: tall }) =>
-        (height - gap * (items.length - 1)) / (tall || 1),
-    ),
-  );
-  return { columns, columnWidth, scale, size: columnWidth * scale };
-};
-// However many columns show them largest.
-const statementLayout = [1, 2, 3, 4]
-  .map(statementColumns)
-  .reduce((a, b) => (b.size > a.size ? b : a));
-// The form they are stuck to: printed names, typed answers, and names struck
-// out in marker (widths in cqw).
-const witnessForm: { name: string; value?: string; hidden?: number[] }[][] = [
-  [{ name: "Name", value: "A. Mitra" }],
-  [
-    { name: "Alias", value: "pybash" },
-    { name: "Witnesses", value: String(statements.length) },
-  ],
-  [{ name: "Names of witnesses", hidden: [13, 8, 15] }],
-  [{ name: "Sworn", value: "True to the best of their belief" }],
-];
-const formLabel =
-  "shrink-0 font-mono text-[2.3cqw] font-bold leading-none tracking-tight";
-const formEntry =
-  "ml-[.6cqw] flex-1 border-b border-current pb-[.35cqw] pl-[2cqw] font-typewriter text-[2.7cqw] font-bold uppercase leading-none [-webkit-text-stroke:0.3px_currentColor]";
-
-// The prior offences came off a printer: fan-fold paper, its feed holes punched
-// down either side, half of them in each layer of the mask.
-const feedHoles = {
-  maskImage: ["2.04cqw", "calc(100% - 2.04cqw)"]
-    .map((x) => `radial-gradient(circle at ${x} 50%,#0000 .78cqw,#000 .84cqw)`)
-    .join(),
-  maskPosition: "left top,right top",
-  maskSize: "51% 4.68cqw",
-  maskRepeat: "repeat-y",
-};
-/** Ruled off with a line of one character, as wide as the print. */
-const ruledOff = (character: string) => character.repeat(53);
 
 // The whole folder's shadow on the desk and anything under it. A folding
 // cover needs the widest penumbra, so the sample count is fixed at its max.
@@ -289,461 +200,42 @@ const nominal = (folderHeight * 2000) / 700;
         <div
           class="absolute inset-0 group-data-[fold-rest=closed]/folder:invisible"
         >
-          <div
+          <WitnessStatements
             data-folder-sheet="backing"
             role="button"
             tabindex="0"
             aria-label="Witness Statements sheet. Drag it out of the folder to read; Enter to take it out or put it back."
-            class="data-near-home:opacity-85 pointer-events-auto absolute isolate left-[6%] top-[4%] h-[90%] w-[78%] cursor-grab touch-none select-none rotate-[.4deg]"
-          >
-            <PaperSurface
-              seed={`${referenceNo}:back-sheet`}
-              material="card"
-              wear="sharp"
-              color="#e4e8ee"
-              height={4}
-            />
-            <!-- Crumpled, smoothed out again and stained. -->
-            <span
-              aria-hidden="true"
-              class="absolute inset-0 bg-[url('/textures/crumpled-form.webp')] bg-size-[100%_100%]"
-            ></span>
-            <!-- Typed: solid ink, its edges a little ragged from the ribbon. -->
-            <svg aria-hidden="true" class="absolute size-0">
-              <filter id={`${id}-typed`} x="-2%" y="-2%" width="104%" height="104%">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency=".7"
-                  numOctaves="2"
-                  seed="4"
-                  result="ribbon"></feTurbulence>
-                <feDisplacementMap
-                  in="SourceGraphic"
-                  in2="ribbon"
-                  scale=".5"
-                  xChannelSelector="R"
-                  yChannelSelector="G"></feDisplacementMap>
-              </filter>
-            </svg>
-            <div
-              style={`filter:url(#${id}-typed)`}
-              class="absolute inset-x-[6%] bottom-[2.6%] top-[3.4%] flex flex-col text-[#15171b]"
-            >
-              <h2 class="sr-only">Witness statements</h2>
-              <dl class="space-y-[1.5cqw]">
-                {
-                  witnessForm.map((row) => (
-                    <div class="flex gap-[2.4cqw] first:pr-[34cqw]">
-                      {row.map(({ name, value, hidden }) => (
-                        <div class="flex flex-1 items-end">
-                          <dt class={formLabel}>{name}:</dt>
-                          <dd class={formEntry}>
-                            {value}
-                            {hidden?.map((width) => (
-                              <svg
-                                role="img"
-                                aria-label="Redacted"
-                                viewBox="0 0 100 20"
-                                preserveAspectRatio="none"
-                                style={`width:${width}cqw`}
-                                class="mr-[1.2cqw] inline-block h-[2.7cqw] overflow-visible align-[-.5cqw]"
-                              >
-                                <path
-                                  d="M2 5 30 3 62 4 97 2 99 8 95 10 100 15 70 17 38 16 6 19 1 14 4 11 0 8Z"
-                                  fill="#08090b"></path>
-                              </svg>
-                            ))}
-                          </dd>
-                        </div>
-                      ))}
-                    </div>
-                  ))
-                }
-              </dl>
-              <p class:list={[formLabel, "mt-[2cqw]"]}>Witness statements:</p>
-              <!-- The form's lines, which nobody wrote on. -->
-              <span
-                aria-hidden="true"
-                class="mt-[.6cqw] flex-1 bg-[repeating-linear-gradient(#0000_0_calc(4.4cqw-1px),#15171bcc_calc(4.4cqw-1px)_4.4cqw)]"
-              ></span>
-              <p class="mt-[1.6cqw] flex items-end">
-                <span class={formLabel}>Remarks:</span>
-                <span class={formEntry}>Names withheld to protect them</span>
-              </p>
-            </div>
-            <!-- The form had no room for the case number: someone ruled a line
-             in ballpoint and wrote it in. -->
-            <p class="absolute right-[5.5%] top-[2.6%] w-[31cqw] -rotate-2 whitespace-nowrap font-hand leading-none text-[#1f2f96]">
-              <span class="text-[2.8cqw]">Case no.</span>
-              <span class="ml-[.6cqw] text-[3.5cqw]">{referenceNo}</span>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 100 6"
-                preserveAspectRatio="none"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                class="mt-[.2cqw] block h-[.9cqw] w-full overflow-visible"
-              >
-                <path
-                  d="M0 3.4C18 1 33 4.6 52 2.8S84 1 100 3.6"
-                  stroke-width="1.1"
-                  vector-effect="non-scaling-stroke"></path>
-              </svg>
-            </p>
-            <div
-              style={`gap:${statementRoom.gap}cqw`}
-              class="absolute inset-x-[6%] bottom-[8%] top-[26.5%] flex"
-            >
-              {
-                statementLayout.columns.map(({ items }) => (
-                  <ul class="flex flex-1 flex-col justify-around">
-                    {items.map(({ src, alt, width, along, tilt }) => {
-                      const size = width * statementLayout.scale;
-                      return (
-                        <li
-                          style={{
-                            width: `${size * 100}%`,
-                            marginLeft: `${(1 - size) * along * 100}%`,
-                            rotate: `${tilt}deg`,
-                          }}
-                        >
-                          <Picture
-                            {src}
-                            {alt}
-                            formats={["avif"]}
-                            fallbackFormat="webp"
-                            widths={[220, 440, 660, 880]}
-                            sizes="220px"
-                            draggable="false"
-                            class="h-auto w-full shadow-[1px_2px_3px_#0006]"
-                          />
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ))
-              }
-            </div>
-          </div>
+            {referenceNo}
+            class="data-near-home:opacity-85 pointer-events-auto absolute left-[6%] top-[4%] h-[90%] w-[78%] cursor-grab touch-none select-none rotate-[.4deg]"
+          />
           <!-- Its head stands out of the folder, open or shut. -->
-          <div
+          <SurveillanceLog
             data-folder-sheet="dossier"
             data-out-scale="1.2"
             role="button"
             tabindex="0"
             aria-label="Surveillance log sheet. Drag it out of the folder to read; Enter to take it out or put it back."
-            class="data-near-home:opacity-85 pointer-events-auto absolute isolate left-[7%] top-[-12%] h-[88%] w-[77%] cursor-grab touch-none select-none rotate-[-.5deg] group-data-[fold-rest=closed]/folder:visible"
-          >
-            <PaperSurface
-              seed={`${referenceNo}:dossier`}
-              material="card"
-              color="#cbb48c"
-              height={4}
-            />
-            <!-- A form printed to the paper's edges, filled in on a typewriter. -->
-            <div
-              style={{
-                filter: `url(#${id}-print)`,
-                maskImage: paperEdgeMask(`${referenceNo}:dossier`),
-                maskSize: "100% 100%",
-                maskRepeat: "no-repeat",
-              }}
-              class="absolute inset-0 flex flex-col pb-[6%] pt-[4%] text-[#2a261b]"
-            >
-              <!-- The watermark, corner to corner beneath the form. -->
-              <span
-                aria-hidden="true"
-                class="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 -rotate-[57deg] whitespace-nowrap font-print text-[15.5cqw] font-bold uppercase leading-none opacity-[.13]"
-                >Confidential</span
-              >
-              <div class="flex justify-between px-[4%] font-print text-[1.9cqw]">
-                <span>Form S-12</span><span>Sheet 1 of 1</span>
-              </div>
-              <h2 class="mt-[2%] border-y-2 border-current py-[2%] text-center font-print text-[5.2cqw] font-bold uppercase leading-none">
-                Surveillance log
-              </h2>
-              <dl class="grid grid-cols-2 border-b border-current">
-                {
-                  logFields.map(({ name, value }, i) => (
-                    <div
-                      class:list={[
-                        "px-[4%] py-[3%]",
-                        i % 2 === 0 && "border-r border-current/60",
-                        i > 1 && "border-t border-current/60",
-                      ]}
-                    >
-                      <dt class="font-print text-[1.8cqw] font-bold uppercase leading-none">
-                        {name}
-                      </dt>
-                      <dd class="mt-[3%] font-typewriter text-[2.9cqw] leading-tight [-webkit-text-stroke:0.35px_currentColor]">
-                        {value ?? (
-                          <span
-                            role="img"
-                            aria-label="Redacted"
-                            class="inline-block h-[2.6cqw] w-[17cqw] bg-current align-middle"
-                          />
-                        )}
-                      </dd>
-                    </div>
-                  ))
-                }
-              </dl>
-              <div class="mt-[3%] grid grid-cols-[13%_1fr] border-y border-current bg-current/10 font-print text-[1.8cqw] font-bold uppercase leading-none">
-                <span class="border-r border-current/60 py-[14%] pl-[12%]">No.</span>
-                <span class="px-[4%] py-[2.2%]">Observations</span>
-              </div>
-              <ol class="border-b border-current font-typewriter text-[3.4cqw] leading-[1.35] [-webkit-text-stroke:0.35px_currentColor]">
-                <li class="grid grid-cols-[13%_1fr] border-b border-current/35">
-                  <span class="border-r border-current/60 py-[25%] pl-[12%]">01</span>
-                  <p class="px-[4%] py-[3.5%]">
-                    Builder, engineer, curious person. I like making things,
-                    taking them apart, and finding what could be better.
-                  </p>
-                </li>
-                <li class="grid grid-cols-[13%_1fr]">
-                  <span class="border-r border-current/60 py-[25%] pl-[12%]">02</span>
-                  <p class="px-[4%] py-[3.5%]">
-                    Drawn to useful tools, small details, unexpected detours.
-                  </p>
-                </li>
-              </ol>
-            </div>
-          </div>
-          <article
+            {referenceNo}
+            class="data-near-home:opacity-85 pointer-events-auto absolute left-[7%] top-[-12%] h-[88%] w-[77%] cursor-grab touch-none select-none rotate-[-.5deg] group-data-[fold-rest=closed]/folder:visible"
+          />
+          <Motive
             data-folder-sheet="record"
             data-out-scale="1.12"
             tabindex="0"
             aria-label="The Motive sheet. Drag it out of the folder to read; Enter to take it out or put it back."
             data-clip-surface
             data-clip-surface-key="2"
-            class="data-near-home:opacity-85 pointer-events-auto absolute isolate left-[6.5%] top-[8%] h-[88%] w-[88%] cursor-grab touch-none select-none py-[3%] pl-[9%] pr-[3%]"
-          >
-            <PaperSurface
-              seed={`${referenceNo}:right`}
-              material="laid"
-              color="#eee8ce"
-              height={4}
-            />
-            <!-- Printed: the ink bleeds a little into the paper, sits unevenly
-             on its fibres and takes on its colour. -->
-            <svg aria-hidden="true" class="absolute size-0">
-              <filter id={`${id}-print`} x="-2%" y="-2%" width="104%" height="104%">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency=".55"
-                  numOctaves="2"
-                  seed="7"
-                  result="fibre"></feTurbulence>
-                <feDisplacementMap
-                  in="SourceGraphic"
-                  in2="fibre"
-                  scale="1.1"
-                  xChannelSelector="R"
-                  yChannelSelector="G"
-                  result="rough"></feDisplacementMap>
-                <feGaussianBlur in="rough" stdDeviation=".22" result="bleed"></feGaussianBlur>
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency=".16"
-                  numOctaves="3"
-                  seed="21"></feTurbulence>
-                <feColorMatrix
-                  values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 0 0 0 .02"
-                  result="inking"></feColorMatrix>
-                <feComposite in="bleed" in2="inking" operator="in"></feComposite>
-              </filter>
-            </svg>
-            <div
-              style={`filter:url(#${id}-print)`}
-              class="flex h-full flex-col text-[#25241d] mix-blend-multiply"
-            >
-              <div class="flex items-start justify-between">
-                <h2 class="text-[6.4cqw] font-bold leading-none">
-                  The Motive
-                </h2>
-                <span class="font-typewriter text-[2.2cqw]">{referenceNo}</span>
-              </div>
-              <p class="mt-[4%] font-typewriter text-[2.7cqw] italic">
-                A page for the question behind the work.
-              </p>
-              <div class="mt-[8%] space-y-[5%] font-typewriter text-[3.4cqw] leading-snug [-webkit-text-stroke:0.25px_currentColor]">
-                <p>What makes an idea worth building?</p>
-                <p>
-                  If it keeps returning, draw it, build the smallest version, and
-                  see if it helps.
-                </p>
-                <p>
-                  Collect one clear example before polishing the edges.
-                </p>
-              </div>
-            </div>
-            <!-- Coffee: a mug's ring running off the side, and what it spilled.
-             Dried darkest at the edges, and cut off where the paper ends. -->
-            <span
-              aria-hidden="true"
-              class="pointer-events-none absolute inset-0 mix-blend-multiply"
-              style={{
-                maskImage: paperEdgeMask(`${referenceNo}:right`),
-                maskSize: "100% 100%",
-                maskRepeat: "no-repeat",
-              }}
-            >
-              <svg viewBox="0 0 300 405" class="size-full">
-                <filter id={`${id}-coffee`} x="-20%" y="-20%" width="140%" height="140%">
-                  <feTurbulence
-                    type="fractalNoise"
-                    baseFrequency=".045"
-                    numOctaves="3"
-                    seed="12"
-                    result="wander"></feTurbulence>
-                  <feDisplacementMap
-                    in="SourceGraphic"
-                    in2="wander"
-                    scale="7"
-                    xChannelSelector="R"
-                    yChannelSelector="G"
-                    result="pool"></feDisplacementMap>
-                  <feGaussianBlur in="pool" stdDeviation="2.2" result="middle"></feGaussianBlur>
-                  <feComposite
-                    in="pool"
-                    in2="middle"
-                    operator="arithmetic"
-                    k2="1"
-                    k3="-.68"
-                    result="dried"></feComposite>
-                  <feTurbulence
-                    type="fractalNoise"
-                    baseFrequency=".03"
-                    numOctaves="3"
-                    seed="5"></feTurbulence>
-                  <feColorMatrix
-                    values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -.45"
-                    result="strength"></feColorMatrix>
-                  <feComposite in="dried" in2="strength" operator="in"></feComposite>
-                  <feGaussianBlur stdDeviation=".25"></feGaussianBlur>
-                </filter>
-                <g
-                  filter={`url(#${id}-coffee)`}
-                  fill="#7a4a1c"
-                  transform="translate(-4 -14)"
-                >
-                  <circle
-                    cx="44"
-                    cy="378"
-                    r="47"
-                    fill="none"
-                    stroke="#7a4a1c"
-                    stroke-width="5"></circle>
-                  <path
-                    d="M88 352c7-7 20-9 28-3 7 5 5 13 11 18 5 5 3 12-5 13-9 1-13-4-21-3-9 1-17-3-19-10-2-6 2-11 6-15Z"
-                  ></path>
-                  <circle cx="140" cy="355" r="3.4"></circle>
-                  <circle cx="149" cy="368" r="1.9"></circle>
-                  <circle cx="133" cy="341" r="1.6"></circle>
-                  <circle cx="136" cy="384" r="2.4"></circle>
-                </g>
-              </svg>
-            </span>
-            <Stamp
-              text="Investigating Officer"
-              rim={{ top: "Detective Bureau", bottom: referenceNo }}
-              color="#35408f"
-              angle={-14}
-              class="absolute bottom-[3%] right-[5%] w-[27%]"
-            />
-          </article>
-          <div
+            {referenceNo}
+            class="data-near-home:opacity-85 pointer-events-auto absolute left-[6.5%] top-[8%] h-[88%] w-[88%] cursor-grab touch-none select-none"
+          />
+          <PriorOffences
             data-folder-sheet="list"
             role="button"
             tabindex="0"
             aria-label="Prior Offences sheet. Drag it out of the folder to read; Enter to take it out or put it back."
-            data-ray-caster={`${id}-list-shadow`}
-            style={`filter:url(#${id}-list-shadow)`}
-            class="data-near-home:opacity-85 pointer-events-auto absolute isolate left-[7.2%] top-[31.2%] aspect-[1200/936] w-[72%] cursor-grab touch-none select-none"
-          >
-            <RayShadow id={`${id}-list-shadow`} height={3} />
-            <span
-              aria-hidden="true"
-              style={feedHoles}
-              class="pointer-events-none absolute inset-0 bg-[#d9a595] bg-[repeating-linear-gradient(#0000_0_4.68cqw,#b9705f26_4.68cqw_9.36cqw)]"
-            >
-              <Grain material="card" strength="light" />
-            </span>
-            <!-- Printed between the perforations the feed strips tear off at. -->
-            <div class="absolute inset-x-[4.08cqw] inset-y-0 flex flex-col border-x border-dashed border-[#7d4a3e]/50 text-[#2b1d1a] [&>*]:px-[2.16cqw]">
-              <div class="flex h-[4.3cqw] items-center justify-between">
-                <DotMatrix text="Record P-03" class="h-[1.4cqw]" />
-                <DotMatrix text="Sheet 1/1" class="h-[1.4cqw]" />
-              </div>
-              <h2 class="flex h-[5cqw] items-center justify-center">
-                <DotMatrix text="Prior Offences" wide class="h-[2.4cqw]" />
-              </h2>
-              <div aria-hidden="true">
-                <DotMatrix text={ruledOff("=")} class="h-[1.3cqw]" />
-              </div>
-              <div class="grid h-[3cqw] grid-cols-[5.28cqw_1fr_auto] items-center">
-                <DotMatrix text="No." class="h-[1.4cqw]" />
-                <DotMatrix text="Offence" class="h-[1.4cqw]" />
-                <DotMatrix text="Year" class="h-[1.4cqw]" />
-              </div>
-              {
-                projects.map((project, i) => (
-                  <>
-                    <a
-                      href={project.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      class="grid h-[11.1cqw] grid-cols-[5.28cqw_1fr_auto] content-center items-center gap-y-[1.3cqw] outline-none hover:bg-[#a5282a24] focus-visible:bg-[#a5282a24]"
-                    >
-                      <DotMatrix
-                        text={String(i + 1).padStart(2, "0")}
-                        class="h-[2cqw]"
-                      />
-                      <h3>
-                        <DotMatrix text={project.name} wide class="h-[2.4cqw]" />
-                      </h3>
-                      <DotMatrix text={project.year} class="h-[2cqw]" />
-                      <p class="col-span-2 col-start-2">
-                        <DotMatrix text={project.category} class="h-[1.96cqw]" />
-                      </p>
-                    </a>
-                    <div aria-hidden="true">
-                      <DotMatrix text={ruledOff("-")} class="h-[1.3cqw]" />
-                    </div>
-                  </>
-                ))
-              }
-              <p class="flex flex-1 items-center">
-                <span class="relative">
-                  <DotMatrix
-                    text="Likely to reoffend: [  ] yes [  ] no"
-                    class="h-[1.6cqw]"
-                  />
-                  <!-- Ticked in ballpoint, in a hurry: it hooks in, turns loosely
-                   at the bottom where the ink pools, and thins as it flicks off. -->
-                  <svg
-                    role="img"
-                    aria-label="Yes is ticked"
-                    viewBox="0 0 48 40"
-                    fill="none"
-                    stroke="#1f2f96"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    style={`filter:url(#${id}-print)`}
-                    class="absolute bottom-[-.9cqw] left-[56.6%] w-[6.6cqw] overflow-visible mix-blend-multiply"
-                  >
-                    <path
-                      d="M8.3 20.2c-.5 1.5.7 1.4 1.7 2.9 1.9 2.9 2.7 6.5 4.3 10.3.7 1.7 2.1 1.9 2.8.2 2.3-5.7 5.5-11 9.8-16"
-                      stroke-width="2.7"></path>
-                    <path d="M26.3 18.3c2.9-3.5 5.8-6.4 9.3-9.1" stroke-width="2"></path>
-                    <path d="M35 9.7c3.2-2.6 6.3-4.7 10.4-6.3" stroke-width="1.2"></path>
-                    <path d="M15.5 34.2l.5.3" stroke-width="3.8"></path>
-                  </svg>
-                </span>
-              </p>
-            </div>
-          </div>
+            {projects}
+            class="data-near-home:opacity-85 pointer-events-auto absolute left-[7.2%] top-[31.2%] w-[72%] cursor-grab touch-none select-none"
+          />
           <!-- The fastener holds the papers to the folder, and stays when they leave. -->
           <MetalClip
             kind="fastener"
@@ -924,7 +416,7 @@ const nominal = (folderHeight * 2000) / 700;
             <RayShadow id={`${id}-portrait-shadow`} height={4} />
             <Picture
               src={headshot}
-              alt="Ananjan sitting in front of library shelves, arms crossed"
+              alt="Ananjan sitting with arms crossed in front of library shelves, a red bar covering the eyes"
               formats={["avif"]}
               fallbackFormat="webp"
               widths={[120, 180, 240, 360, 440, 540]}

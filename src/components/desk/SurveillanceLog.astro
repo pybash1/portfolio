@@ -1,0 +1,106 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import PaperSurface from "./PaperSurface.astro";
+import PrintFilter from "./PrintFilter.astro";
+import { componentId } from "../../lib/deskGraphics";
+import { paperEdgeMask } from "../../lib/paperWear";
+
+/** What he gets up to, on a form filled in at a typewriter. Its type is sized in
+ * cqw of whatever container it lies in. */
+interface Props extends HTMLAttributes<"div"> {
+  referenceNo: string;
+}
+
+const { referenceNo, class: className, ...attrs } = Astro.props;
+
+const print = componentId("log-print");
+
+// The surveillance log. A field with no value is blacked out.
+const logFields = [
+  { name: "Subject", value: "A. Mitra" },
+  { name: "Alias", value: "pybash" },
+  { name: "Case no.", value: referenceNo },
+  { name: "Observer" },
+];
+---
+
+<div
+  {...attrs}
+  class:list={["isolate", className]}
+>
+  <PrintFilter id={print} />
+  <PaperSurface
+    seed={`${referenceNo}:dossier`}
+    material="card"
+    color="#cbb48c"
+    height={4}
+  />
+  <!-- A form printed to the paper's edges, filled in on a typewriter. -->
+  <div
+    style={{
+      filter: `url(#${print})`,
+      maskImage: paperEdgeMask(`${referenceNo}:dossier`),
+      maskSize: "100% 100%",
+      maskRepeat: "no-repeat",
+    }}
+    class="relative flex h-full flex-col pb-[6%] pt-[4%] text-[#2a261b]"
+  >
+    <!-- The watermark, corner to corner beneath the form. -->
+    <span
+      aria-hidden="true"
+      class="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 -rotate-[57deg] whitespace-nowrap font-print text-[15.5cqw] font-bold uppercase leading-none opacity-[.13]"
+      >Confidential</span
+    >
+    <div class="flex justify-between px-[4%] font-print text-[1.9cqw] max-lg:text-[2.3cqw]">
+      <span>Form S-12</span><span>Sheet 1 of 1</span>
+    </div>
+    <h2 class="mt-[2%] border-y-2 border-current py-[2%] text-center font-print text-[5.2cqw] font-bold uppercase leading-none">
+      Surveillance log
+    </h2>
+    <dl class="grid grid-cols-2 border-b border-current">
+      {
+        logFields.map(({ name, value }, i) => (
+          <div
+            class:list={[
+              "px-[4%] py-[3%]",
+              i % 2 === 0 && "border-r border-current/60",
+              i > 1 && "border-t border-current/60",
+            ]}
+          >
+            <dt class="font-print text-[1.8cqw] max-lg:text-[2.3cqw] font-bold uppercase leading-none">
+              {name}
+            </dt>
+            <dd class="mt-[3%] font-typewriter text-[2.9cqw] leading-tight [-webkit-text-stroke:0.35px_currentColor]">
+              {value ?? (
+                <span
+                  role="img"
+                  aria-label="Redacted"
+                  class="inline-block h-[2.6cqw] w-[17cqw] bg-current align-middle"
+                />
+              )}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <div class="mt-[3%] grid grid-cols-[13%_1fr] border-y border-current bg-current/10 font-print text-[1.8cqw] max-lg:text-[2.3cqw] font-bold uppercase leading-none">
+      <span class="border-r border-current/60 py-[14%] pl-[12%]">No.</span>
+      <span class="px-[4%] py-[2.2%]">Observations</span>
+    </div>
+    <ol class="border-b border-current font-typewriter text-[3.4cqw] leading-[1.35] [-webkit-text-stroke:0.35px_currentColor]">
+      <li class="grid grid-cols-[13%_1fr] border-b border-current/35">
+        <span class="border-r border-current/60 py-[25%] pl-[12%]">01</span>
+        <p class="px-[4%] py-[3.5%]">
+          Builder, engineer, curious person. I like making things,
+          taking them apart, and finding what could be better.
+        </p>
+      </li>
+      <li class="grid grid-cols-[13%_1fr]">
+        <span class="border-r border-current/60 py-[25%] pl-[12%]">02</span>
+        <p class="px-[4%] py-[3.5%]">
+          Drawn to useful tools, small details, unexpected detours.
+        </p>
+      </li>
+    </ol>
+  </div>
+</div>

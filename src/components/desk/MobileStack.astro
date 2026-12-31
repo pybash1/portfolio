@@ -2,14 +2,17 @@
 import type { ComponentProps } from "astro/types";
 import BusinessCard from "./BusinessCard.astro";
 import Dossier from "./Dossier.astro";
+import EvidenceBag from "./EvidenceBag.astro";
 import Folder from "./Folder.astro";
 import FridgeMagnet from "./FridgeMagnet.astro";
-import Grain from "./Grain.astro";
 import MetalClip from "./MetalClip.astro";
+import Motive from "./Motive.astro";
 import NewsClipping from "./NewsClipping.astro";
 import PaperSurface from "./PaperSurface.astro";
-import ReleaseLabel from "./ReleaseLabel.astro";
+import PriorOffences from "./PriorOffences.astro";
+import SurveillanceLog from "./SurveillanceLog.astro";
 import Ticket from "./Ticket.astro";
+import WitnessStatements from "./WitnessStatements.astro";
 import { getArticles } from "../../lib/journal";
 
 /** The desk below 1024px: the same papers in one fixed column, read by
@@ -20,18 +23,18 @@ interface Props {
   dossier: ComponentProps<typeof Dossier>;
   clipping: ComponentProps<typeof NewsClipping>;
   ticket: ComponentProps<typeof Ticket>;
-  label: ComponentProps<typeof ReleaseLabel>;
-  resumeHref: string;
+  resume: ComponentProps<typeof EvidenceBag>["resume"];
+  label: ComponentProps<typeof EvidenceBag>["label"];
 }
 
-const { card, folder, dossier, clipping, ticket, label, resumeHref } = Astro.props;
+const { card, folder, dossier, clipping, ticket, resume, label } = Astro.props;
 const articles = (await getArticles()).slice(0, 3);
 ---
 
 <main
   data-mobile-stack
   aria-label="Portfolio"
-  class="mx-auto flex w-full max-w-120 flex-col gap-12 overflow-x-clip px-5 pb-16 pt-10 lg:hidden [&_[data-hardware]]:pointer-events-none"
+  class="mx-auto flex w-full max-w-120 flex-col gap-12 overflow-x-clip px-5 pb-8 pt-10 lg:hidden [&_[data-hardware]]:pointer-events-none"
 >
   <!-- The card is printed sideways on an upright card: laid on its side here. -->
   <div class="relative aspect-[3.5/2] -rotate-1">
@@ -40,37 +43,31 @@ const articles = (await getArticles()).slice(0, 3);
     </div>
   </div>
 
-  <!-- The folder's papers, each on its own. -->
-  <section class="relative isolate rotate-[.8deg] border border-[#762e2b]/60 bg-[#bc3436] p-2 shadow-[2px_4px_6px_#0007]">
-    <div class="relative z-10 border border-[#462d27]/60 px-4 text-[#f8ecd2]">
-      <h2 class="border-b border-[#462d27]/60 py-4 text-center text-[30px] leading-none">
-        {folder.title}
-      </h2>
-      <ul class="divide-y divide-[#462d27]/40">
-        {folder.projects.map((project) => (
-          <li>
-            <a
-              href={project.href}
-              target="_blank"
-              rel="noreferrer"
-              class="block py-4 text-[#f8ecd2] active:text-white"
-            >
-              <div class="flex items-baseline justify-between gap-4">
-                <h3 class="text-[25px] leading-none">{project.name}</h3>
-                <span class="font-typewriter text-[12px]">
-                  {project.year} ↗
-                </span>
-              </div>
-              <p class="mt-1.5 font-print text-[14px] leading-tight">
-                {project.category}
-              </p>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-    <Grain material="card" strength="light" />
-  </section>
+  <div class="relative rotate-[1.2deg]">
+    <Dossier {...dossier} />
+  </div>
+
+  <!-- The folder's papers, each on its own. Their type is sized by the
+       container they lie in, which is as much wider than them as the folder. -->
+  <div class="w-[138.9%] -rotate-[.8deg] [container-type:inline-size]">
+    <PriorOffences projects={folder.projects} class="relative w-[72%]" />
+  </div>
+
+  <div class="w-[129.9%] rotate-[.6deg] [container-type:inline-size]">
+    <Motive referenceNo={folder.referenceNo} class="relative w-[77%]" />
+  </div>
+
+  <div class="w-[128.2%] -rotate-[.5deg] [container-type:inline-size]">
+    <WitnessStatements
+      long
+      referenceNo={folder.referenceNo}
+      class="relative w-[78%]"
+    />
+  </div>
+
+  <div class="w-[129.9%] rotate-[.6deg] [container-type:inline-size]">
+    <SurveillanceLog referenceNo={folder.referenceNo} class="relative w-[77%]" />
+  </div>
 
   <section class="relative isolate -rotate-[.8deg] px-5 pb-5 pt-7 text-ink">
     <PaperSurface
@@ -119,10 +116,6 @@ const articles = (await getArticles()).slice(0, 3);
     </a>
   </section>
 
-  <div class="relative -rotate-[1.2deg]">
-    <Dossier {...dossier} />
-  </div>
-
   <div class="relative rotate-1">
     <NewsClipping {...clipping} />
   </div>
@@ -132,22 +125,19 @@ const articles = (await getArticles()).slice(0, 3);
     <FridgeMagnet class="absolute -top-4 left-[12%] z-40" />
   </div>
 
-  <div class="relative rotate-[.8deg]">
-    <ReleaseLabel {...label} />
+  <div class="rotate-[.8deg]">
+    <EvidenceBag {resume} {label} />
   </div>
-  <a
-    href={resumeHref}
-    target="_blank"
-    rel="noreferrer"
-    class="-mt-6 block py-3 text-center font-mono text-[14px] font-bold text-inspo-ink underline underline-offset-3"
-  >
-    Resume (PDF) ↗
-  </a>
-
-  <p class="text-center font-mono text-[11px] text-inspo-faint">
-    Best viewed on a Desktop
-  </p>
 </main>
+
+<!-- Crime scene tape across the whole screen, its print running off both ends. -->
+<footer class="overflow-x-clip pb-12 pt-4 lg:hidden">
+  <p class="-mx-3 flex -rotate-2 justify-center gap-[1.4em] whitespace-nowrap border-y-[3px] border-[#f5c518] bg-[#f5c518] bg-[linear-gradient(#fff5,#fff0_22%,#fff0_70%,#7a56003d)] py-2.5 font-print text-[clamp(15px,4.7vw,22px)] font-bold uppercase leading-none tracking-tight text-[#15130c] shadow-[inset_0_2px_#15130c,inset_0_-2px_#15130c,0_4px_7px_#000a]">
+    {[-2, -1, 0, 1, 2].map((copy) => (
+      <span aria-hidden={copy !== 0}>Full crime scene on the desktop</span>
+    ))}
+  </p>
+</footer>
 <script>
   import { aimRayShadowsWithin } from "../../lib/rayShadow";
 

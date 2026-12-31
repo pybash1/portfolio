@@ -1,0 +1,242 @@
+---
+import type { ImageMetadata } from "astro";
+import type { HTMLAttributes } from "astro/types";
+import { Picture } from "astro:assets";
+import PaperSurface from "./PaperSurface.astro";
+import { componentId } from "../../lib/deskGraphics";
+
+/** What others say about him, stuck to a form. Its type is sized in cqw: it is
+ * laid out to be 78cqw wide. */
+interface Props extends HTMLAttributes<"div"> {
+  referenceNo: string;
+  /** One column, as long as it needs to be, to scroll down. */
+  long?: boolean;
+}
+
+const { referenceNo, long = false, class: className, ...attrs } = Astro.props;
+
+const typed = componentId("witness-typed");
+const ink = `filter:url(#${typed})`;
+
+// What each screenshot in assets/statements says, by the number its name starts
+// with. One not listed here is described by the rest of its name.
+const statementAlts: Record<string, string> = {
+  "01": "Chat message: “smart guy with cool ideas”",
+  "02": "Chat messages: “hey you are putting in great work”, “really admire it”, “would like to get on a call with u sometime”, “[name redacted] said you are only 15?”, “dude thats insane lol, i was dumb when i was 15”",
+  "03": "Chat message, its sender redacted: “gud pre llm era prodigy engineer”",
+};
+// The witness statements: every screenshot in assets/statements, by file name.
+// Each takes the next place in turn: how wide it is and how far along (parts of
+// its column), and its tilt in degrees.
+const statementPlaces = [
+  { width: 0.88, along: 0, tilt: -0.8 },
+  { width: 0.83, along: 1, tilt: 0.7 },
+  { width: 0.62, along: 0.06, tilt: -0.5 },
+  { width: 0.89, along: 1, tilt: 0.9 },
+  { width: 0.8, along: 0, tilt: -0.7 },
+];
+const statements = Object.entries(
+  import.meta.glob<{ default: ImageMetadata }>(
+    "../../assets/statements/*.{png,jpg,jpeg,webp,avif}",
+    { eager: true },
+  ),
+).map(([path, { default: src }], i) => {
+  const [number = "", ...words] = path
+    .split("/")
+    .at(-1)!
+    .replace(/\.\w+$/, "")
+    .split("-");
+  return {
+    src,
+    alt: statementAlts[number] ?? `Message: “${words.join(" ")}”`,
+    ...statementPlaces[i % statementPlaces.length]!,
+    ...(long && { width: 0.94 }),
+  };
+});
+/** The room for them on the sheet, and the least space between them, in cqw. */
+const statementRoom = { width: 68.6, height: 79, gap: 2.4 };
+
+/** Dealt into `count` columns, each to the shortest so far, then shrunk
+ * together until the tallest column fits. */
+const statementColumns = (count: number) => {
+  const { width, height, gap } = statementRoom;
+  const columnWidth = (width - gap * (count - 1)) / count;
+  const columns = Array.from({ length: count }, () => ({
+    items: [] as typeof statements,
+    height: 0,
+  }));
+
+  for (const statement of statements) {
+    const column = columns.reduce((a, b) => (b.height < a.height ? b : a));
+    column.items.push(statement);
+    column.height +=
+      (columnWidth * statement.width * statement.src.height) /
+      statement.src.width;
+  }
+
+  const scale = Math.min(
+    1,
+    ...columns.map(
+      ({ items, height: tall }) =>
+        (height - gap * (items.length - 1)) / (tall || 1),
+    ),
+  );
+  return { columns, columnWidth, scale, size: columnWidth * scale };
+};
+// However many columns show them largest.
+const statementLayout = long
+  ? { columns: [{ items: statements }], scale: 1 }
+  : [1, 2, 3, 4]
+      .map(statementColumns)
+      .reduce((a, b) => (b.size > a.size ? b : a));
+// The form they are stuck to: printed names, typed answers, and names struck
+// out in marker (widths in cqw).
+const witnessForm: { name: string; value?: string; hidden?: number[] }[][] = [
+  [{ name: "Name", value: "A. Mitra" }],
+  [
+    { name: "Alias", value: "pybash" },
+    { name: "Witnesses", value: String(statements.length) },
+  ],
+  [{ name: "Names of witnesses", hidden: [13, 8, 15] }],
+  [{ name: "Sworn", value: "True to the best of their belief" }],
+];
+const formLabel =
+  "shrink-0 font-mono text-[2.3cqw] font-bold leading-none tracking-tight";
+const formEntry =
+  "ml-[.6cqw] flex-1 border-b border-current pb-[.35cqw] pl-[2cqw] font-typewriter text-[2.7cqw] font-bold uppercase leading-none [-webkit-text-stroke:0.3px_currentColor]";
+---
+
+<div
+  {...attrs}
+  class:list={["isolate", className]}
+>
+  <PaperSurface
+    seed={`${referenceNo}:back-sheet`}
+    material="card"
+    wear="sharp"
+    color="#e4e8ee"
+    height={4}
+  />
+  <!-- Crumpled, smoothed out again and stained. -->
+  <span
+    aria-hidden="true"
+    class="absolute inset-0 bg-[url('/textures/crumpled-form.webp')] bg-size-[100%_100%]"
+  ></span>
+  <!-- Typed: solid ink, its edges a little ragged from the ribbon. -->
+  <svg aria-hidden="true" class="absolute size-0">
+    <filter id={typed} x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency=".7"
+        numOctaves="2"
+        seed="4"
+        result="ribbon"></feTurbulence>
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="ribbon"
+        scale=".5"
+        xChannelSelector="R"
+        yChannelSelector="G"></feDisplacementMap>
+    </filter>
+  </svg>
+  <div class="flex h-full flex-col px-[6%] pb-[3.2cqw] pt-[4.1cqw] text-[#15171b]">
+    <h2 class="sr-only">Witness statements</h2>
+    <dl style={ink} class="space-y-[1.5cqw]">
+      {
+        witnessForm.map((row) => (
+          <div class="flex gap-[2.4cqw] first:pr-[34cqw]">
+            {row.map(({ name, value, hidden }) => (
+              <div class="flex flex-1 items-end">
+                <dt class={formLabel}>{name}:</dt>
+                <dd class={formEntry}>
+                  {value}
+                  {hidden?.map((width) => (
+                    <svg
+                      role="img"
+                      aria-label="Redacted"
+                      viewBox="0 0 100 20"
+                      preserveAspectRatio="none"
+                      style={`width:${width}cqw`}
+                      class="mr-[1.2cqw] inline-block h-[2.7cqw] overflow-visible align-[-.5cqw]"
+                    >
+                      <path
+                        d="M2 5 30 3 62 4 97 2 99 8 95 10 100 15 70 17 38 16 6 19 1 14 4 11 0 8Z"
+                        fill="#08090b"></path>
+                    </svg>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </div>
+        ))
+      }
+    </dl>
+    <p style={ink} class:list={[formLabel, "mt-[2cqw]"]}>Witness statements:</p>
+    <!-- The form's lines, which nobody wrote on, and what is stuck over them. -->
+    <div class="relative mt-[.6cqw] min-h-0 flex-1 pb-[.8cqw] pt-[5.2cqw]">
+      <span
+        aria-hidden="true"
+        style={ink}
+        class="absolute inset-0 bg-[repeating-linear-gradient(#0000_0_calc(4.4cqw-1px),#15171bcc_calc(4.4cqw-1px)_4.4cqw)]"
+      ></span>
+      <div style={`gap:${statementRoom.gap}cqw`} class="relative flex h-full">
+        {
+          statementLayout.columns.map(({ items }) => (
+            <ul
+              style={`gap:${statementRoom.gap}cqw`}
+              class="flex flex-1 flex-col justify-around"
+            >
+              {items.map(({ src, alt, width, along, tilt }) => {
+                const size = width * statementLayout.scale;
+                return (
+                  <li
+                    style={{
+                      width: `${size * 100}%`,
+                      marginLeft: `${(1 - size) * along * 100}%`,
+                      rotate: `${tilt}deg`,
+                    }}
+                  >
+                    <Picture
+                      {src}
+                      {alt}
+                      formats={["avif"]}
+                      fallbackFormat="webp"
+                      widths={[220, 440, 660, 880]}
+                      sizes={long ? "(min-width: 480px) 380px, 75vw" : "220px"}
+                      draggable="false"
+                      class="h-auto w-full shadow-[1px_2px_3px_#0006]"
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          ))
+        }
+      </div>
+    </div>
+    <p style={ink} class="mt-[1.6cqw] flex items-end">
+      <span class={formLabel}>Remarks:</span>
+      <span class={formEntry}>Names withheld to protect them</span>
+    </p>
+  </div>
+  <!-- The form had no room for the case number: someone ruled a line
+   in ballpoint and wrote it in. -->
+  <p class="absolute right-[5.5%] top-[2.6%] w-[31cqw] -rotate-2 whitespace-nowrap font-hand leading-none text-[#1f2f96]">
+    <span class="text-[2.8cqw]">Case no.</span>
+    <span class="ml-[.6cqw] text-[3.5cqw]">{referenceNo}</span>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 6"
+      preserveAspectRatio="none"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="round"
+      class="mt-[.2cqw] block h-[.9cqw] w-full overflow-visible"
+    >
+      <path
+        d="M0 3.4C18 1 33 4.6 52 2.8S84 1 100 3.6"
+        stroke-width="1.1"
+        vector-effect="non-scaling-stroke"></path>
+    </svg>
+  </p>
+</div>
