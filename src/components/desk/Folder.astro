@@ -1,6 +1,6 @@
 ---
-import type { ImageMetadata } from "astro";
 import { Picture } from "astro:assets";
+import lake from "../../assets/photos/bengaluru-lake.webp";
 import headshot from "../../assets/photos/headshot-mini.webp";
 import Grain from "./Grain.astro";
 import MetalClip from "./MetalClip.astro";
@@ -22,29 +22,7 @@ import {
 } from "../../lib/rayShadow";
 import { componentId } from "../../lib/deskGraphics";
 import { paperEdgeMask } from "../../lib/paperWear";
-
-interface Props {
-  title: string;
-  subtitle: string;
-  label: string;
-  referenceNo: string;
-  startDate: string;
-  projects: { name: string; category: string; year: string; href: string }[];
-  /** On the pocket of journal articles. */
-  pocketLabel: string;
-  photo: { src: ImageMetadata; alt: string; caption: string };
-}
-
-const {
-  title,
-  subtitle,
-  label,
-  referenceNo,
-  startDate,
-  projects,
-  pocketLabel,
-  photo,
-} = Astro.props;
+import { referenceNo } from "../../lib/profile";
 
 const id = componentId("folder");
 
@@ -63,12 +41,15 @@ const nominal = (folderHeight * 2000) / 700;
   data-folder-facing="open"
   data-fold-rest="open"
   style="--folder-hinge-left:6px;--folder-hinge-right:6px"
-  role="button"
-  tabindex="0"
-  aria-expanded="true"
-  aria-label={`Open or close ${title}`}
   class="group/folder pointer-events-none relative w-full perspective:-[1800px]"
 >
+  <!-- For the keyboard; the pointer clicks the leaves themselves. -->
+  <button
+    type="button"
+    data-folder-toggle
+    aria-expanded="true"
+    aria-label="Open or close Selected work"
+    class="pointer-events-none absolute inset-0"></button>
   <!-- Ray-traced desk shadow: the stationary leaf lies 8px up; the cover is
      projected about the hinge as it turns, resting on the papers when shut. -->
   <svg
@@ -87,7 +68,13 @@ const nominal = (folderHeight * 2000) / 700;
         width="130%"
         height="130%"
         ><feGaussianBlur stdDeviation="1.2"></feGaussianBlur></filter
-      ></defs
+      ><path
+        id={`${id}-desk-stationary`}
+        data-desk-outline="stationary"
+        d={folderOutlines.back}></path><path
+        id={`${id}-desk-cover`}
+        data-desk-outline="cover"
+        d={folderOutlines.front}></path></defs
     >
     <g fill={shadowInk} filter={`url(#${id}-desk-edge)`}>
       {
@@ -98,14 +85,14 @@ const nominal = (folderHeight * 2000) / 700;
             data-ray-y={ray.y}
             opacity={deskShadowOpacity.toFixed(5)}
           >
-            <path
+            <use
               data-desk-stationary
-              d={folderOutlines.back}
+              href={`#${id}-desk-stationary`}
               transform={`translate(${1000 + ray.x * nominal} ${ray.y * nominal})`}
             />
-            <path
+            <use
               data-desk-cover
-              d={folderOutlines.front}
+              href={`#${id}-desk-cover`}
               transform={`translate(${ray.x * nominal} ${ray.y * nominal})`}
             />
           </g>
@@ -202,38 +189,35 @@ const nominal = (folderHeight * 2000) / 700;
         >
           <WitnessStatements
             data-folder-sheet="backing"
-            role="button"
-            tabindex="0"
-            aria-label="Witness Statements sheet. Drag it out of the folder to read; Enter to take it out or put it back."
-            {referenceNo}
+            role="group"
+            tabindex="-1"
+            aria-label="Witness Statements sheet"
             class="data-near-home:opacity-85 pointer-events-auto absolute left-[6%] top-[4%] h-[90%] w-[78%] cursor-grab touch-none select-none rotate-[.4deg]"
           />
           <!-- Its head stands out of the folder, open or shut. -->
           <SurveillanceLog
             data-folder-sheet="dossier"
             data-out-scale="1.2"
-            role="button"
-            tabindex="0"
-            aria-label="Surveillance log sheet. Drag it out of the folder to read; Enter to take it out or put it back."
-            {referenceNo}
+            role="group"
+            tabindex="-1"
+            aria-label="Surveillance log sheet"
             class="data-near-home:opacity-85 pointer-events-auto absolute left-[7%] top-[-12%] h-[88%] w-[77%] cursor-grab touch-none select-none rotate-[-.5deg] group-data-[fold-rest=closed]/folder:visible"
           />
           <Motive
             data-folder-sheet="record"
             data-out-scale="1.12"
-            tabindex="0"
-            aria-label="The Motive sheet. Drag it out of the folder to read; Enter to take it out or put it back."
+            role="group"
+            tabindex="-1"
+            aria-label="The Motive sheet"
             data-clip-surface
             data-clip-surface-key="2"
-            {referenceNo}
             class="data-near-home:opacity-85 pointer-events-auto absolute left-[6.5%] top-[8%] h-[88%] w-[88%] cursor-grab touch-none select-none"
           />
           <PriorOffences
             data-folder-sheet="list"
-            role="button"
-            tabindex="0"
-            aria-label="Prior Offences sheet. Drag it out of the folder to read; Enter to take it out or put it back."
-            {projects}
+            role="group"
+            tabindex="-1"
+            aria-label="Prior Offences sheet"
             class="data-near-home:opacity-85 pointer-events-auto absolute left-[7.2%] top-[31.2%] w-[72%] cursor-grab touch-none select-none"
           />
           <!-- The fastener holds the papers to the folder, and stays when they leave. -->
@@ -254,7 +238,7 @@ const nominal = (folderHeight * 2000) / 700;
         >
           <span
             class="relative z-40 font-typewriter text-[2.4cqw] leading-none text-[#484639] [writing-mode:vertical-rl]"
-            >{label}</span
+            >Personal archive</span
           >
           <span
             class="relative z-40 font-typewriter text-[1.7cqw] leading-none text-[#54503e] [writing-mode:vertical-rl]"
@@ -291,7 +275,7 @@ const nominal = (folderHeight * 2000) / 700;
             class="flex items-center justify-center gap-[5%] pb-[5%] text-[3cqw] font-bold uppercase leading-none"
           >
             <span aria-hidden="true" class="text-[5cqw]">✣</span><p>
-              {label}
+              Personal archive
             </p><span aria-hidden="true" class="text-[5cqw]">✣</span>
           </div>
           <div
@@ -300,12 +284,12 @@ const nominal = (folderHeight * 2000) / 700;
             <p
               class="line-clamp-2 border-b border-[#575746]/60 px-[3%] py-[3%] text-[2.3cqw] italic leading-tight text-[#9b4840]"
             >
-              {subtitle}
+              Public Works Department
             </p>
             <h2
               class="px-[2%] py-[4%] font-serif text-[5.9cqw] font-bold uppercase leading-[.92]"
             >
-              {title}
+              Selected work
             </h2>
             <p
               class="border-t border-[#575746]/60 py-[3%] font-typewriter text-[2cqw] tracking-tight"
@@ -316,7 +300,7 @@ const nominal = (folderHeight * 2000) / 700;
                 >{referenceNo}</span
               >
               <span class="font-sans uppercase font-bold">Start Date</span>
-              <span class="tracking-[-0.15em] text-marker">{startDate}</span>
+              <span class="tracking-[-0.15em] text-marker">25/03/2008</span>
             </p>
           </div>
           <Grain material="cotton" strength="light" />
@@ -388,8 +372,8 @@ const nominal = (folderHeight * 2000) / 700;
           >
             <RayShadow id={`${id}-photo-shadow`} height={4} />
             <Picture
-              src={photo.src}
-              alt={photo.alt}
+              src={lake}
+              alt="A lake in Bengaluru at dusk, with lit buildings along the far shore"
               formats={["avif"]}
               fallbackFormat="webp"
               widths={[168, 336, 504]}
@@ -398,7 +382,7 @@ const nominal = (folderHeight * 2000) / 700;
               draggable="false"
             />
             <div class="absolute bottom-[3%] left-[5%] right-[3%]">
-              <MarkerText text={photo.caption} width={160} size={11} />
+              <MarkerText text="15 / 03 / 2025" width={160} size={11} />
             </div>
           </div>
           <div
@@ -406,7 +390,7 @@ const nominal = (folderHeight * 2000) / 700;
             data-clip-surface-key="1"
             class="absolute isolate left-[19%] top-[36%] h-[57%] w-[39%] -rotate-[.7deg]"
           >
-            <JournalPocket label={pocketLabel} />
+            <JournalPocket />
           </div>
           <figure
             data-ray-caster={`${id}-portrait-shadow`}
@@ -452,6 +436,8 @@ const nominal = (folderHeight * 2000) / 700;
         ...folder.querySelectorAll<HTMLElement>("[data-folder-leaf]"),
       ];
 
+      const button = folder.querySelector<HTMLElement>("[data-folder-toggle]")!;
+
       // Left is the default closing side.
       let cover = leaves.find((leaf) => leaf.dataset.folderLeaf === "left")!;
       const contents = folder.querySelector<HTMLElement>("[data-folder-open]");
@@ -472,8 +458,12 @@ const nominal = (folderHeight * 2000) / 700;
         "[data-shadow-caster]",
       )!;
 
+      const shadowOutline = shadow.querySelector<SVGPathElement>(
+        "[data-shadow-outline]",
+      )!;
+
       const shadowRays = [
-        ...shadow.querySelectorAll<SVGPathElement>("[data-shadow-ray]"),
+        ...shadow.querySelectorAll<SVGUseElement>("[data-shadow-ray]"),
       ].map((path) => ({
         path,
         ray: { x: Number(path.dataset.rayX), y: Number(path.dataset.rayY) },
@@ -487,11 +477,18 @@ const nominal = (folderHeight * 2000) / 700;
         ...desk.querySelectorAll<SVGGElement>("[data-desk-ray]"),
       ].map((group) => ({
         ray: { x: Number(group.dataset.rayX), y: Number(group.dataset.rayY) },
-        stationary: group.querySelector<SVGPathElement>(
+        stationary: group.querySelector<SVGUseElement>(
           "[data-desk-stationary]",
         )!,
-        cover: group.querySelector<SVGPathElement>("[data-desk-cover]")!,
+        cover: group.querySelector<SVGUseElement>("[data-desk-cover]")!,
       }));
+
+      const deskOutline = (part: string) =>
+        desk.querySelector<SVGPathElement>(`[data-desk-outline="${part}"]`)!;
+      const outlines = {
+        stationary: deskOutline("stationary"),
+        cover: deskOutline("cover"),
+      };
 
       // Same geometry as the fold shadow, cast down to the desk: one leaf flat,
       // the cover turning about the spine (x=1000) and settling on the papers.
@@ -507,22 +504,22 @@ const nominal = (folderHeight * 2000) / 700;
 
         const lift = height + (14 * pxPerUnit * (1 + cos)) / 2;
 
+        outlines.stationary.setAttribute(
+          "d",
+          side === "left" ? folderOutlines.back : folderOutlines.front,
+        );
+
+        outlines.cover.setAttribute(
+          "d",
+          side === "left" ? folderOutlines.front : folderOutlines.back,
+        );
+
         for (const { ray, stationary, cover } of deskRays) {
           const r = toLocal(ray);
 
           stationary.setAttribute(
-            "d",
-            side === "left" ? folderOutlines.back : folderOutlines.front,
-          );
-
-          stationary.setAttribute(
             "transform",
             `translate(${(side === "left" ? 1000 : 0) + r.x * height} ${r.y * height})`,
-          );
-
-          cover.setAttribute(
-            "d",
-            side === "left" ? folderOutlines.front : folderOutlines.back,
           );
 
           const m =
@@ -582,12 +579,12 @@ const nominal = (folderHeight * 2000) / 700;
         // The front cover's hinge is x=1000, the back's x=0 (its tab extends past 1000).
         caster.setAttribute("x", side === "left" ? "-100" : "0");
 
-        for (const { path, ray } of shadowRays) {
-          path.setAttribute(
-            "d",
-            side === "left" ? folderOutlines.front : folderOutlines.back,
-          );
+        shadowOutline.setAttribute(
+          "d",
+          side === "left" ? folderOutlines.front : folderOutlines.back,
+        );
 
+        for (const { path, ray } of shadowRays) {
           const projection = projectFolderShadow(side, cosine, aspect, ray);
           if (side === "right") projection[4]! += 1000;
           path.setAttribute("transform", `matrix(${projection.join(" ")})`);
@@ -679,7 +676,7 @@ const nominal = (folderHeight * 2000) / 700;
         cover.style.zIndex = "40";
         for (const leaf of leaves) if (leaf !== cover) leaf.style.zIndex = "0";
 
-        // What lies inside is shut in (or let out) with the cover: see folderClose.ts.
+        // What lies inside is shut in (or let out) with the cover: see initializeFolderClose in deskSheets.ts.
         // Closed as it was saved, it already has its layer.
         if (animate)
           folder.dispatchEvent(
@@ -700,7 +697,7 @@ const nominal = (folderHeight * 2000) / 700;
 
         if (!animate) cover.style.transition = "none";
         cover.style.transform = `rotateY(${open ? (folder.dataset.foldSide === "right" ? 180 : -180) : 0}deg)`;
-        folder.setAttribute("aria-expanded", String(open));
+        button.setAttribute("aria-expanded", String(open));
 
         if (!animate) {
           void cover.offsetWidth;
@@ -742,13 +739,7 @@ const nominal = (folderHeight * 2000) / 700;
         );
       });
 
-      folder.addEventListener("keydown", (event) => {
-        if (event.target !== folder || !["Enter", " "].includes(event.key))
-          return;
-
-        event.preventDefault();
-        toggle();
-      });
+      button.addEventListener("click", () => toggle());
 
       new ResizeObserver(() =>
         projectShadow(new DOMMatrix(getComputedStyle(cover).transform).m11),

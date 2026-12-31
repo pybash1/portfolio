@@ -11,22 +11,9 @@ import { tornSheet } from "../../lib/paperWear";
  * columns and a halftone picture, torn from the page by hand on
  * three sides (a pale fibrous rim where the print peeled away) and cut
  * straight with scissors on the fourth. A fold runs across it. */
-interface Props {
-  /** One entry per line: each line is set to the full column width. */
-  headline: string[];
-  byline: string;
-  /** Column text, flowing across two columns. */
-  text: string;
-  /** Under the halftone picture. */
-  caption: string;
-}
 
-const {
-  headline: lines,
-  byline,
-  text,
-  caption,
-} = Astro.props;
+/** One entry per line: each line is set to the full column width. */
+const lines = ["Read.cv features", "Local dev"];
 
 const headline = lines.join(" ");
 const shadow = componentId("clipping-shadow");
@@ -94,7 +81,7 @@ const mask = (image: string) => ({
       }
     </h2>
     <p class="mt-[1.6cqw] font-print text-[3.2cqw] uppercase tracking-widest">
-      {byline}
+      A special correspondent
     </p>
 
     <div
@@ -104,12 +91,12 @@ const mask = (image: string) => ({
     >
       <p
         class="indent-[2.6cqw] first-letter:float-left first-letter:mr-[0.6cqw] first-letter:font-sans first-letter:text-[11cqw] first-letter:font-bold first-letter:leading-[0.8] first-letter:indent-0"
-      >{text}</p>
+      >Read.cv put Today on its homepage as a feature. It was my first attempt at a self-hostable app and also something I really needed at the time - a todo app that forgets everything tomorrow. Read.cv has since shut down and I don't use Today anymore either - agents keep track of my tasks now. The project however did teach me about hosting, what works, what doesn't, so I'm really grateful for the project.</p>
       <!-- Pinned over the top of the last column; the script below pushes
-           that column's text down beneath it. -->
+           that column's text down beneath it. Without scripts, it follows the text. -->
       <figure
         data-column-photo
-        class="absolute right-0 top-0 w-[calc((100%-3cqw)/2)]"
+        class="absolute right-0 top-0 w-[calc((100%-3cqw)/2)] noscript:static noscript:mt-[2.5cqw] noscript:w-auto noscript:break-inside-avoid"
       >
         <div class="relative aspect-5/4 overflow-hidden bg-[#c9bb92]">
           <Picture
@@ -130,7 +117,7 @@ const mask = (image: string) => ({
         <figcaption
           class="mt-[1cqw] font-print text-[3.2cqw] italic leading-tight"
         >
-          {caption}
+          Local Developer
         </figcaption>
       </figure>
     </div>

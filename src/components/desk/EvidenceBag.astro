@@ -1,25 +1,14 @@
 ---
-import type { ComponentProps } from "astro/types";
 import Grain from "./Grain.astro";
 import PaperCrease from "./PaperCrease.astro";
 import RayShadow from "./RayShadow.astro";
 import ReleaseLabel from "./ReleaseLabel.astro";
 import { componentId } from "../../lib/deskGraphics";
+import { name, projects } from "../../lib/profile";
 
 /** A clear evidence bag with the resume sealed inside and its release label
  * stuck over the corner. The whole bag opens the resume, which slides up out
  * of it when pointed at. */
-interface Props {
-  resume: {
-    href: string;
-    name: string;
-    intro: string;
-    projects: { name: string; category: string; year: string }[];
-  };
-  label: ComponentProps<typeof ReleaseLabel>;
-}
-
-const { resume, label } = Astro.props;
 
 const shadow = componentId("bag-shadow");
 // Too small to read in the bag, so only lines of grey: percent widths.
@@ -49,7 +38,7 @@ const sections = [
   <!-- The label's face lets clicks through to this link, so the link's own
      area reaches under the part of it that hangs off the bag. -->
   <a
-    href={resume.href}
+    href="/resume.pdf"
     target="_blank"
     rel="noreferrer"
     aria-label="Open resume (PDF)"
@@ -66,17 +55,17 @@ const sections = [
       <span class="absolute inset-0 -z-10 bg-[#f6f2e6] bg-[linear-gradient(#fff9,#fff0_20%,#5b533a1f_33%,#fff9_33.6%,#fff0_50%,#5b533a24_66%,#fff8_66.6%,#fff0_82%,#5b533a14)] shadow-[0_2px_5px_#0007]">
         <Grain material="laid" />
       </span>
-      <PaperCrease seed={resume.name} position={33.3} />
-      <PaperCrease seed={resume.name} position={66.6} />
+      <PaperCrease seed={name} position={33.3} />
+      <PaperCrease seed={name} position={66.6} />
       <span class="border-b-[.4cqw] border-current pb-[1.8cqw]">
         <span class="block text-[8.4cqw] font-bold leading-none tracking-[-.04em]">
-          {resume.name}
+          {name}
         </span>
-        <span class="mt-[1.1cqw] block">{resume.intro}</span>
+        <span class="mt-[1.1cqw] block">I build software and hardware. pybash.xyz</span>
       </span>
       <span class="flex flex-col gap-[.65cqw]">
         <strong class="text-[3.55cqw] leading-[1.2]">Projects</strong>
-        {resume.projects.map((project) => (
+        {projects.map((project) => (
           <span class="flex justify-between gap-[3cqw]">
             <span>
               <strong>{project.name}</strong>, {project.category.toLowerCase()}
@@ -122,7 +111,6 @@ const sections = [
   </a>
 
   <ReleaseLabel
-    {...label}
     class="pointer-events-none absolute! left-[11%] top-[40cqw] w-[90%] origin-top-left rotate-[-1.5deg]"
   />
 </article>

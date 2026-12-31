@@ -4,33 +4,16 @@ import Grain from "./Grain.astro";
 import RayShadow from "./RayShadow.astro";
 import Stamp from "./Stamp.astro";
 import { componentId, matrixPath } from "../../lib/deskGraphics";
+import { email, referenceNo } from "../../lib/profile";
 
 /** The bureau's release label for an item of evidence, filled in for whoever
  * wants to hire him. It is as wide as `class` makes it, and everything on it
  * scales with that width. */
 interface Props {
-  item: string;
-  title: string;
-  referenceNo: string;
-  recipient: string;
-  subject: string;
-  contents: string[];
-  email: string;
-  note: string;
   class?: string;
 }
 
-const {
-  item,
-  title,
-  referenceNo,
-  recipient,
-  subject,
-  contents,
-  email,
-  note,
-  class: className,
-} = Astro.props;
+const { class: className } = Astro.props;
 
 const shadow = componentId("label-shadow");
 const mailto = `mailto:${email}`;
@@ -38,7 +21,7 @@ const mailto = `mailto:${email}`;
 const [qr] = bwipjs.raw({ bcid: "qrcode", text: mailto });
 if (!qr || !("pixs" in qr)) throw new Error("No QR code generated");
 
-const itemNo = `${referenceNo.replace(/[^A-Z0-9]/gi, " ")} ${item}`;
+const itemNo = `${referenceNo.replace(/[^A-Z0-9]/gi, " ")} 12`;
 const [barcode] = bwipjs.raw({ bcid: "code128", text: itemNo });
 if (!barcode || !("sbs" in barcode)) throw new Error("No barcode generated");
 // Widths of bar, space, bar, space…
@@ -72,10 +55,10 @@ const bars = Array.from(barcode.sbs, (width, i) => {
     <div class="flex border-b-[.6cqw] border-[#1c1b18]">
       <p class="flex w-[23cqw] shrink-0 flex-col items-center justify-center bg-[#1c1b18] font-bold leading-none text-[#efebdd]">
         <span class="text-[3cqw] uppercase">Item</span>
-        <span class="text-[15cqw] tracking-tighter">{item}</span>
+        <span class="text-[15cqw] tracking-tighter">12</span>
       </p>
       <h2 class="w-min min-w-[38cqw] px-[3.2cqw] py-[3.6cqw] text-[9.8cqw] font-bold leading-[.95] tracking-[-.04em]">
-        {title}
+        Resume
       </h2>
     </div>
     <p class="flex justify-between border-b-[.3cqw] border-[#1c1b18] px-[3.2cqw] py-[2.2cqw] font-mono">
@@ -85,13 +68,18 @@ const bars = Array.from(barcode.sbs, (width, i) => {
     <p class="border-b-[.6cqw] border-[#1c1b18] px-[3.2cqw] pb-[2.6cqw] pt-[2.2cqw]">
       <strong>Release to:</strong>
       <span class="block text-[7.2cqw] font-bold leading-[1.1] tracking-[-.03em]">
-        {recipient}
+        Whoever finds this
       </span>
     </p>
     <div class="border-b-[.6cqw] border-[#1c1b18] px-[3.2cqw] py-[2.6cqw] font-typewriter text-[3.3cqw] leading-[1.4]">
-      <p class="font-bold">{subject}</p>
+      <p class="font-bold">A. Mitra, alias pybash</p>
       <ul>
-        {contents.map((entry) => <li>{entry}</li>)}
+        <li>1 x resume</li>
+        <li>2 x work experience</li>
+        <li>1 x homelab</li>
+        <li>1 x degree (in progress)</li>
+        <li>n x projects</li>
+        <li>1 x passion</li>
       </ul>
     </div>
     <div class="flex items-center gap-[3.6cqw] border-b-[.6cqw] border-[#1c1b18] p-[3.2cqw]">
@@ -116,7 +104,9 @@ const bars = Array.from(barcode.sbs, (width, i) => {
             class="pointer-events-auto underline underline-offset-2 hover:text-[#a11f24] max-lg:-my-3 max-lg:inline-block max-lg:py-3"
           >{email}</a>
         </p>
-        <p>{note}</p>
+        <p>
+          No job? Write anyway. Send a book, a film, or what's on your server.
+        </p>
       </div>
     </div>
     <div

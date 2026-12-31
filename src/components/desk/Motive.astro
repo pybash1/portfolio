@@ -5,14 +5,13 @@ import PrintFilter from "./PrintFilter.astro";
 import Stamp from "./Stamp.astro";
 import { componentId } from "../../lib/deskGraphics";
 import { paperEdgeMask } from "../../lib/paperWear";
+import { referenceNo } from "../../lib/profile";
 
 /** Why he builds things. Its type is sized in cqw of whatever container it
  * lies in. */
-interface Props extends HTMLAttributes<"article"> {
-  referenceNo: string;
-}
+type Props = HTMLAttributes<"article">;
 
-const { referenceNo, class: className, ...attrs } = Astro.props;
+const { class: className, ...attrs } = Astro.props;
 
 const print = componentId("motive-print");
 const coffee = componentId("motive-coffee");

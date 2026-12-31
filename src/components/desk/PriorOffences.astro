@@ -5,14 +5,13 @@ import Grain from "./Grain.astro";
 import PrintFilter from "./PrintFilter.astro";
 import RayShadow from "./RayShadow.astro";
 import { componentId } from "../../lib/deskGraphics";
+import { projects } from "../../lib/profile";
 
 /** His projects, as a computer printout. Sized in cqw: it is laid out to be
  * 72cqw wide. */
-interface Props extends HTMLAttributes<"div"> {
-  projects: { name: string; category: string; year: string; href: string }[];
-}
+type Props = HTMLAttributes<"div">;
 
-const { projects, class: className, ...attrs } = Astro.props;
+const { class: className, ...attrs } = Astro.props;
 
 const print = componentId("offences-print");
 const shadow = componentId("offences-shadow");

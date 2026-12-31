@@ -4,16 +4,16 @@ import type { HTMLAttributes } from "astro/types";
 import { Picture } from "astro:assets";
 import PaperSurface from "./PaperSurface.astro";
 import { componentId } from "../../lib/deskGraphics";
+import { referenceNo } from "../../lib/profile";
 
 /** What others say about him, stuck to a form. Its type is sized in cqw: it is
  * laid out to be 78cqw wide. */
 interface Props extends HTMLAttributes<"div"> {
-  referenceNo: string;
   /** One column, as long as it needs to be, to scroll down. */
   long?: boolean;
 }
 
-const { referenceNo, long = false, class: className, ...attrs } = Astro.props;
+const { long = false, class: className, ...attrs } = Astro.props;
 
 const typed = componentId("witness-typed");
 const ink = `filter:url(#${typed})`;

@@ -1,20 +1,11 @@
 ---
 import PaperSurface from "./PaperSurface.astro";
+import { email, name, role } from "../../lib/profile";
 
 /** A plain printed business card on coloured card stock, held upright so
  * its print runs sideways: the house name between two daggers, the name and
  * role in the middle, the details along the bottom edge. A real card is
  * 89 × 51 mm: about 107 px wide on the desk (the pens' and board's scale). */
-interface Props {
-  house: string;
-  name: string;
-  role: string;
-  /** Printed bottom left; the email goes bottom right. */
-  links: string;
-  email: string;
-}
-
-const { house, name, role, links, email } = Astro.props;
 
 // A dagger with a short rule, as the card's ornament.
 const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
@@ -23,7 +14,7 @@ const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
 <article
   data-clip-surface
   data-focus-turn="-90"
-  aria-label={`Business card: ${name}, ${role}. ${links}, ${email}.`}
+  aria-label={`Business card: ${name}, ${role}. pybash.xyz · github.com/pybash1, ${email}.`}
   class="relative isolate aspect-[2/3.5] [container-type:inline-size]"
 >
   <PaperSurface
@@ -44,7 +35,7 @@ const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
       <svg viewBox="0 0 12 23" class="h-[9cqw] w-auto -rotate-90" fill="none">
         <path d={dagger} stroke="currentColor" stroke-width="1.6"></path>
       </svg>
-      {house}
+      pybash
       <svg viewBox="0 0 12 23" class="h-[9cqw] w-auto rotate-90" fill="none">
         <path d={dagger} stroke="currentColor" stroke-width="1.6"></path>
       </svg>
@@ -62,7 +53,7 @@ const dagger = "M6 1v18M2 6h8M6 19l-1.2 3h2.4z";
     <div
       class="mt-auto flex w-full justify-between font-mono text-[5.2cqw] leading-none"
     >
-      <span>{links}</span>
+      <span>pybash.xyz · github.com/pybash1</span>
       <a href={`mailto:${email}`} class="max-lg:-m-4 max-lg:p-4">{email}</a>
     </div>
   </div>

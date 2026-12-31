@@ -18,109 +18,19 @@ import DeskCanvas from "../components/desk/DeskCanvas.astro";
 import MobileStack from "../components/desk/MobileStack.astro";
 import Movable from "../components/desk/Movable.astro";
 import { yearsSince } from "../lib/currentDates";
-import lake from "../assets/photos/bengaluru-lake.webp";
+import { email, name, role } from "../lib/profile";
 import temple from "../assets/photos/bengaluru-temple.webp";
 import pandal from "../assets/photos/kolkata-pandal.webp";
 
-const email = "hi@pybash.xyz";
 const birthday = "2008-03-25";
-const folder = {
-  title: "Selected work",
-  subtitle: "Public Works Department",
-  label: "Personal archive",
-  referenceNo: "AM/008–026",
-  startDate: "25/03/2008",
-  photo: {
-    src: lake,
-    alt: "A lake in Bengaluru at dusk, with lit buildings along the far shore",
-    caption: "15 / 03 / 2025",
-  },
-  pocketLabel: "Evidence",
-  projects: [
-    {
-      name: "Kora",
-      category: "A better and improved take on curius.app with social bookmarking, RSS, digests, and more.",
-      year: "2026",
-      href: "https://kora.sh",
-    },
-    {
-      name: "Provoke",
-      category:
-        "A web crawler, indexer, and search engine aiming exclusively for the highest quality writing on the internet via a custom classifier.",
-      year: "2026",
-      href: "https://github.com/pybash1/provoke",
-    },
-    {
-      name: "Harvence",
-      category: "My first android app to track food items by simple barcode scans.",
-      year: "2024",
-      href: "https://harvence.pybash.xyz",
-    },
-    {
-      name: "winnf",
-      category: "nerdfetch but for Windows only. Because back then I didn't have a Mac. Written in Rust.",
-      year: "2024",
-      href: "https://github.com/pybash1/winnf",
-    },
-  ],
-};
-const dossier = {
-  title: "The Suspect.",
-  reference: "BOLO / AM–001",
-  role: "I'm a freshman in university who likes to build things",
-  annotation: "ongoing investigation",
-};
-const card = {
-  house: "pybash",
-  name: "Ananjan Mitra",
-  role: "Multidisciplinary Engineer",
-  links: "pybash.xyz · github.com/pybash1",
-  email,
-};
-const resume = {
-  href: "/resume.pdf",
-  name: "Ananjan Mitra",
-  intro: "I build software and hardware. pybash.xyz",
-  projects: folder.projects,
-};
-const label = {
-  item: "12",
-  title: "Resume",
-  referenceNo: folder.referenceNo,
-  recipient: "Whoever finds this",
-  subject: "A. Mitra, alias pybash",
-  contents: [
-    "1 x resume",
-    "2 x work experience",
-    "1 x homelab",
-    "1 x degree (in progress)",
-    "n x projects",
-    "1 x passion",
-  ],
-  email,
-  note: "No job? Write anyway. Send a book, a film, or what's on your server.",
-};
-const ticket = {
-  title: "The other room",
-  subtitle: "Admit one · back room",
-  serial: "NO. 000018",
-  footer: "Images, sounds, words worth keeping.",
-  href: "/inspo",
-};
-const clipping = {
-  headline: ["Read.cv features", "Local dev"],
-  byline: "A special correspondent",
-  text: "Read.cv put Today on its homepage as a feature. It was my first attempt at a self-hostable app and also something I really needed at the time - a todo app that forgets everything tomorrow. Read.cv has since shut down and I don't use Today anymore either - agents keep track of my tasks now. The project however did teach me about hosting, what works, what doesn't, so I'm really grateful for the project.",
-  caption: "Local Developer",
-};
 const person = {
   "@context": "https://schema.org",
   "@type": "Person",
-  name: "Ananjan Mitra",
+  name,
   alternateName: "pybash",
   url: "https://pybash.xyz",
   email: `mailto:${email}`,
-  jobTitle: card.role,
+  jobTitle: role,
   image: "https://pybash.xyz/photos/headshot-mini.webp",
   sameAs: [
     "https://github.com/pybash1",
@@ -141,32 +51,32 @@ const person = {
     is:inline
     set:html={JSON.stringify(person)}
   />
-  {/* In the body, so they aren't fetched without JavaScript (see Layout). */}
+  {/* For the desk, which needs JavaScript: without it, every screen gets the stack. */}
   <link
     rel="preload"
     as="image"
     href="/maps/atlas-paper-front.webp"
-    media="(min-width: 1024px)"
+    media="(min-width: 1024px) and (scripting: enabled)"
   />
   <link
     rel="preload"
     as="image"
     href="/maps/india-geography.svg"
-    media="(min-width: 1024px)"
+    media="(min-width: 1024px) and (scripting: enabled)"
   />
   <h1 class="sr-only">Ananjan Mitra’s portfolio</h1>
-  <MobileStack {card} {folder} {dossier} {clipping} {ticket} {resume} {label} />
+  <MobileStack />
   <DeskCanvas
     storageKey="portfolio"
     label="Portfolio collection"
-    class="hidden h-[calc(1230px+24.7vw)] w-full lg:block"
+    class="hidden h-[calc(1230px+24.7vw)] w-full lg:block noscript:hidden!"
   >
     <Movable
       id="work-folder"
       label="Selected work folder"
       class="absolute left-[30%] top-19 z-10 w-[53%] max-w-170 -rotate-3"
     >
-      <Folder {...folder} />
+      <Folder />
     </Movable>
 
     <Movable
@@ -174,7 +84,7 @@ const person = {
       label="About Ananjan"
       class="absolute left-[5%] top-80 z-20 w-[25%] -rotate-4"
     >
-      <Dossier {...dossier} />
+      <Dossier />
       <MetalClip
         shape="triangle"
         color="steel"
@@ -196,7 +106,7 @@ const person = {
       label="A business card"
       class="absolute right-[8%] top-97.5 z-20 w-[107px] rotate-5"
     >
-      <BusinessCard {...card} />
+      <BusinessCard />
     </Movable>
 
     <Movable
@@ -230,7 +140,7 @@ const person = {
       label="An evidence bag with a resume inside"
       class="absolute left-[67%] top-[calc(655px+24.7vw)] z-21 w-[23.5%] max-w-74 rotate-3"
     >
-      <EvidenceBag {resume} {label} />
+      <EvidenceBag />
     </Movable>
 
     <Movable
@@ -252,7 +162,7 @@ const person = {
       label="A ticket to the inspiration board"
       class="absolute left-[32%] top-296.25 z-30 w-[29%] -rotate-6"
     >
-      <Ticket {...ticket} />
+      <Ticket />
       <FridgeMagnet class="absolute -top-3 left-[16%] z-40 w-11 rotate-18" />
     </Movable>
 
@@ -261,7 +171,7 @@ const person = {
       label="A newspaper cutting"
       class="absolute left-[70%] top-163 z-20 w-[19%] rotate-4"
     >
-      <NewsClipping {...clipping} />
+      <NewsClipping />
     </Movable>
 
     <Movable

@@ -1,9 +1,7 @@
 ---
-import type { ComponentProps } from "astro/types";
 import BusinessCard from "./BusinessCard.astro";
 import Dossier from "./Dossier.astro";
 import EvidenceBag from "./EvidenceBag.astro";
-import Folder from "./Folder.astro";
 import FridgeMagnet from "./FridgeMagnet.astro";
 import MetalClip from "./MetalClip.astro";
 import Motive from "./Motive.astro";
@@ -15,58 +13,43 @@ import Ticket from "./Ticket.astro";
 import WitnessStatements from "./WitnessStatements.astro";
 import { getArticles } from "../../lib/journal";
 
-/** The desk below 1024px: the same papers in one fixed column, read by
- * scrolling. Nothing here moves, so clips and magnets are only decoration. */
-interface Props {
-  card: ComponentProps<typeof BusinessCard>;
-  folder: ComponentProps<typeof Folder>;
-  dossier: ComponentProps<typeof Dossier>;
-  clipping: ComponentProps<typeof NewsClipping>;
-  ticket: ComponentProps<typeof Ticket>;
-  resume: ComponentProps<typeof EvidenceBag>["resume"];
-  label: ComponentProps<typeof EvidenceBag>["label"];
-}
-
-const { card, folder, dossier, clipping, ticket, resume, label } = Astro.props;
+/** The desk below 1024px, or at any size without JavaScript: the same papers in
+ * one fixed column, read by scrolling. Nothing here moves, so clips and magnets are only decoration. */
 const articles = (await getArticles()).slice(0, 3);
 ---
 
 <main
   data-mobile-stack
   aria-label="Portfolio"
-  class="mx-auto flex w-full max-w-120 flex-col gap-12 overflow-x-clip px-5 pb-8 pt-10 lg:hidden [&_[data-hardware]]:pointer-events-none"
+  class="mx-auto flex w-full max-w-120 flex-col gap-12 overflow-x-clip px-5 pb-8 pt-10 lg:hidden noscript:flex! [&_[data-hardware]]:pointer-events-none"
 >
   <!-- The card is printed sideways on an upright card: laid on its side here. -->
   <div class="relative aspect-[3.5/2] -rotate-1">
     <div class="absolute left-1/2 top-1/2 w-[57.143%] -translate-x-1/2 -translate-y-1/2 -rotate-90">
-      <BusinessCard {...card} />
+      <BusinessCard />
     </div>
   </div>
 
   <div class="relative rotate-[1.2deg]">
-    <Dossier {...dossier} />
+    <Dossier />
   </div>
 
   <!-- The folder's papers, each on its own. Their type is sized by the
        container they lie in, which is as much wider than them as the folder. -->
   <div class="w-[138.9%] -rotate-[.8deg] [container-type:inline-size]">
-    <PriorOffences projects={folder.projects} class="relative w-[72%]" />
+    <PriorOffences class="relative w-[72%]" />
   </div>
 
   <div class="w-[129.9%] rotate-[.6deg] [container-type:inline-size]">
-    <Motive referenceNo={folder.referenceNo} class="relative w-[77%]" />
+    <Motive class="relative w-[77%]" />
   </div>
 
   <div class="w-[128.2%] -rotate-[.5deg] [container-type:inline-size]">
-    <WitnessStatements
-      long
-      referenceNo={folder.referenceNo}
-      class="relative w-[78%]"
-    />
+    <WitnessStatements long class="relative w-[78%]" />
   </div>
 
   <div class="w-[129.9%] rotate-[.6deg] [container-type:inline-size]">
-    <SurveillanceLog referenceNo={folder.referenceNo} class="relative w-[77%]" />
+    <SurveillanceLog class="relative w-[77%]" />
   </div>
 
   <section class="relative isolate -rotate-[.8deg] px-5 pb-5 pt-7 text-ink">
@@ -78,7 +61,7 @@ const articles = (await getArticles()).slice(0, 3);
     />
     <MetalClip color="red" class="absolute -top-[19px] right-4 z-40 w-11" />
     <h2 class="text-[22px] uppercase leading-none tracking-wider text-stamp">
-      {folder.pocketLabel}
+      Evidence
     </h2>
     <ul class="mt-3 divide-y divide-ink/30 border-y border-ink/50">
       {articles.map((article) => (
@@ -117,16 +100,16 @@ const articles = (await getArticles()).slice(0, 3);
   </section>
 
   <div class="relative rotate-1">
-    <NewsClipping {...clipping} />
+    <NewsClipping />
   </div>
 
   <div class="relative -mt-4 -rotate-2">
-    <Ticket {...ticket} />
+    <Ticket />
     <FridgeMagnet class="absolute -top-4 left-[12%] z-40" />
   </div>
 
   <div class="rotate-[.8deg]">
-    <EvidenceBag {resume} {label} />
+    <EvidenceBag />
   </div>
 </main>
 

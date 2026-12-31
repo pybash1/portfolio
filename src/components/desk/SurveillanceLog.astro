@@ -4,14 +4,13 @@ import PaperSurface from "./PaperSurface.astro";
 import PrintFilter from "./PrintFilter.astro";
 import { componentId } from "../../lib/deskGraphics";
 import { paperEdgeMask } from "../../lib/paperWear";
+import { referenceNo } from "../../lib/profile";
 
 /** What he gets up to, on a form filled in at a typewriter. Its type is sized in
  * cqw of whatever container it lies in. */
-interface Props extends HTMLAttributes<"div"> {
-  referenceNo: string;
-}
+type Props = HTMLAttributes<"div">;
 
-const { referenceNo, class: className, ...attrs } = Astro.props;
+const { class: className, ...attrs } = Astro.props;
 
 const print = componentId("log-print");
 
@@ -97,6 +96,7 @@ const redacted =
         <p class="px-[4%] py-[3.5%]">
           About 3 years ago, a friend introduced me to homelabbing and
           since then I've run my very own home server (<span
+            tabindex="0"
             class={redacted}>currently with a 99.8% uptime</span>) and
           also hardware projects including a plug and play CCTV I'm
           pretty proud of and some smaller fun projects.
