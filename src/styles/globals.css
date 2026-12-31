@@ -58,13 +58,10 @@
 }
 
 @layer utilities {
-  [data-desk-canvas] :focus,
+  /* FocusMarker shows where the keyboard is. */
+  :is([data-desk-canvas], [data-mobile-stack]) :focus,
   [data-gem-clip]:focus {
     @apply outline-none;
-  }
-  [data-desk-canvas] :focus-visible,
-  [data-gem-clip]:focus-visible {
-    @apply outline-none opacity-100;
   }
   [data-gem-reverse] {
     @apply invisible;

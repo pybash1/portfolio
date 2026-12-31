@@ -294,7 +294,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
         "pointer-events": "stroke",
         tabindex: 0,
         role: "button",
-        class: "cursor-grab outline-none",
+        class: "cursor-grab",
         "aria-label": `${color} jumper wire, ${i ? "second" : "first"} end. Drag onto a breadboard hole to plug it in. Enter to pick up or put down; arrow keys move it a hole at a time; Escape to cancel.`,
       });
 

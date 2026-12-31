@@ -41,7 +41,7 @@ const faces = [
 ];
 
 const placed =
-  "pointer-events-auto absolute grid aspect-square cursor-grab touch-none select-none outline-none focus-visible:opacity-80";
+  "pointer-events-auto absolute grid aspect-square cursor-grab touch-none select-none";
 
 export function initializeMagnets(canvas: HTMLElement) {
   const owned = <T extends Element>(selector: string) => [

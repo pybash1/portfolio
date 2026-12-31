@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import FocusMarker from "../components/desk/FocusMarker.astro";
 import Folder from "../components/desk/Folder.astro";
 import Dossier from "../components/desk/Dossier.astro";
 import EvidenceBag from "../components/desk/EvidenceBag.astro";
@@ -315,11 +316,5 @@ const person = {
       class="absolute left-[14%] top-27.5 w-11 rotate-28"
     />
   </DeskCanvas>
+  <FocusMarker />
 </Layout>
-
-<script>
-  // The desk is handled with the pointer: Tab doesn't step through it.
-  window.addEventListener("keydown", (event) => {
-    if (event.key === "Tab") event.preventDefault();
-  });
-</script>

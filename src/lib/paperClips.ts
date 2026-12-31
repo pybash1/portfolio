@@ -198,7 +198,7 @@ export function initializePaperClips(canvas: HTMLElement) {
   const prepare = (element: SVGSVGElement) => {
     element.setAttribute(
       "class",
-      "pointer-events-auto absolute block overflow-visible touch-none cursor-grab select-none outline-none focus-visible:opacity-80",
+      "pointer-events-auto absolute block overflow-visible touch-none cursor-grab select-none",
     );
 
     element.removeAttribute("style");
