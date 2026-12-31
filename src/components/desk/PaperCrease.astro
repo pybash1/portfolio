@@ -1,6 +1,6 @@
 ---
 import { componentId } from "../../lib/deskGraphics";
-import { paperRandom } from "../../lib/paperWear";
+import { seededRandom } from "../../lib/deskUnits";
 
 interface Props {
   seed: string;
@@ -11,7 +11,7 @@ interface Props {
 const { seed, axis = "horizontal", position = 52 } = Astro.props;
 
 const id = componentId("crease");
-const random = paperRandom(`${seed}:${axis}:${position}`);
+const random = seededRandom(`${seed}:${axis}:${position}`);
 const offsets = Array.from({ length: 7 }, () => (random() - 0.5) * 10);
 
 const point = (along: number, n: number) =>

@@ -2,7 +2,7 @@
 import { pins } from "../../lib/indiaMap";
 import RayShadow from "./RayShadow.astro";
 import { componentId } from "../../lib/deskGraphics";
-import { pinShadowSamples, shadowInk } from "../../lib/rayShadow";
+import { shadowInk } from "../../lib/rayShadow";
 
 const id = componentId("pins");
 
@@ -11,17 +11,8 @@ const anchors = pins.map((pin) => {
   return { x: pin.x + 8 * Math.sin(radians), y: pin.y - 8 * Math.cos(radians) };
 });
 
-// Server aim: viewBox units per px at the usual sheet width, pin turn only.
+// Server aim: viewBox units per px at the usual sheet width.
 const unitsPerPx = 600 / 450;
-
-const pinShadows = pins.map(({ rotation }) => {
-  const r = (-rotation * Math.PI) / 180;
-
-  return pinShadowSamples((v) => ({
-    x: (v.x * Math.cos(r) - v.y * Math.sin(r)) * unitsPerPx,
-    y: (v.x * Math.sin(r) + v.y * Math.cos(r)) * unitsPerPx,
-  }));
-});
 
 const threads = anchors.slice(1).map((b, i) => {
   const a = anchors[i]!;
@@ -72,7 +63,7 @@ const threads = anchors.slice(1).map((b, i) => {
     }
   </g>
   {
-    pins.map(({ x, y, name, state, rotation }, i) => (
+    pins.map(({ x, y, name, state, rotation }) => (
       <g
         data-pushpin
         transform={`translate(${x} ${y}) rotate(${rotation})`}
@@ -80,14 +71,7 @@ const threads = anchors.slice(1).map((b, i) => {
         <title>
           {name}, {state}
         </title>
-        <g data-pin-shadow stroke={shadowInk} stroke-linecap="round">
-          {pinShadows[i]!.samples.map(({ needle, cap }) => (
-            <g opacity={pinShadows[i]!.opacity.toFixed(5)}>
-              <path d={needle} stroke-width="1.2" />
-              <path d={cap} stroke-width="10" />
-            </g>
-          ))}
-        </g>
+        <g data-pin-shadow stroke={shadowInk} stroke-linecap="round" />
         <ellipse cy=".5" rx="1.4" ry=".8" fill="#263222" opacity=".65" />
         <image
           data-href="/hardware/red-pushpin.webp"
@@ -115,7 +99,7 @@ const threads = anchors.slice(1).map((b, i) => {
     screenToLocal,
   } from "../../lib/rayShadow";
 
-  // Re-aim each pin's projected shadow from its real on-screen orientation.
+  // Draw each pin's projected shadow from its real on-screen orientation.
   document
     .querySelectorAll<SVGSVGElement>("[data-pinboard]")
     .forEach((board) => {

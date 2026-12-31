@@ -1,15 +1,10 @@
 ---
-import { getImage } from "astro:assets";
-import airport from "../../assets/photos/kangra-airport.webp";
-import deer from "../../assets/photos/andaman-deer.webp";
-import coast from "../../assets/photos/andaman-coast.webp";
-import TravelKeepsakes from "./TravelKeepsakes.astro";
 import IndiaAtlas from "./IndiaAtlas.astro";
 import Pinboard from "./Pinboard.astro";
 import MetalClip from "./MetalClip.astro";
 import MarkerLocations from "./MarkerLocations.astro";
 import PaperCrease from "./PaperCrease.astro";
-import { deskRays, rayOpacity, shadowInk } from "../../lib/rayShadow";
+import { shadowInk } from "../../lib/rayShadow";
 import { crosses, pins } from "../../lib/indiaMap";
 import { componentId } from "../../lib/deskGraphics";
 
@@ -20,18 +15,8 @@ const title = "India — a personal field atlas";
 const outline =
   "M0 5L140 0L310 4L520 0L760 3L1000 0L997 200L1000 420L996 690L1000 995L730 1000L520 997L240 1000L3 995L0 750L3 440Z";
 
-// Fixed sample count: a lifted, turning sheet needs the widest penumbra.
-const mapRays = deskRays(1000);
-const mapRayOpacity = rayOpacity(mapRays.length);
 const restingHeight = 8;
 const foldPositions = [33.3, 66.7] as const;
-
-// Resized here, at build time: the keepsakes are rendered per visit.
-const stripPhotos = await Promise.all(
-  [airport, deer, coast].map(
-    async (src) => (await getImage({ src, width: 240, format: "webp" })).src,
-  ),
-);
 ---
 
 <div class="relative w-full">
@@ -41,14 +26,14 @@ const stripPhotos = await Promise.all(
     data-facing="front"
     class="group/sheet relative m-0 flex w-full flex-col text-ink has-data-lazy-images:opacity-0"
   >
-    <div
-      data-map-flip
-      role="button"
-      tabindex="0"
-      aria-pressed="false"
-      aria-label={`Show the reverse of ${title}`}
-      class="[perspective:1400px]"
-    >
+    <div data-map-flip class="[perspective:1400px]">
+      <!-- For the keyboard; the pointer clicks the sheet itself. -->
+      <button
+        type="button"
+        data-map-toggle
+        aria-pressed="false"
+        aria-label={`Show the reverse of ${title}`}
+        class="pointer-events-none absolute inset-0"></button>
       <!-- Ray-traced from the desk light: the sheet rests 8px up and lifts as it
          turns over, keeping one edge on the desk. Not inside the 3D rotator. -->
       <svg
@@ -67,22 +52,9 @@ const stripPhotos = await Promise.all(
             width="130%"
             height="130%"
             ><feGaussianBlur stdDeviation="1.2"></feGaussianBlur></filter
-          ></defs
+          ><path id={`${id}-outline`} data-map-outline d={outline}></path></defs
         >
-        <g fill={shadowInk} filter={`url(#${id}-shadow-edge)`}>
-          {
-            mapRays.map((ray) => (
-              <path
-                data-map-ray
-                data-ray-x={ray.x}
-                data-ray-y={ray.y}
-                d={outline}
-                opacity={mapRayOpacity.toFixed(5)}
-                transform={`translate(${((ray.x * restingHeight * 1000) / 450).toFixed(2)} ${((ray.y * restingHeight * 1000) / 450).toFixed(2)})`}
-              />
-            ))
-          }
-        </g>
+        <g fill={shadowInk} filter={`url(#${id}-shadow-edge)`}></g>
       </svg>
       <div
         data-map-rotator
@@ -132,8 +104,6 @@ const stripPhotos = await Promise.all(
               <PaperCrease seed={title} axis="vertical" {position} />
             ))
           }
-          <!-- Rendered per visit, so the boarding pass carries today's date -->
-          <TravelKeepsakes photos={stripPhotos} server:defer />
         </div>
         <MetalClip
           color="red"
@@ -151,6 +121,8 @@ const stripPhotos = await Promise.all(
 <script>
   import {
     aimRayShadowsWithin,
+    deskRays,
+    rayOpacity,
     screenToLocal,
     turningSheetMatrix,
   } from "../../lib/rayShadow";
@@ -161,6 +133,7 @@ const stripPhotos = await Promise.all(
     .querySelectorAll<HTMLElement>("[data-map-sheet]")
     .forEach((sheet) => {
       const flip = sheet.querySelector<HTMLElement>("[data-map-flip]");
+      const button = sheet.querySelector<HTMLElement>("[data-map-toggle]");
       const rotator = sheet.querySelector<HTMLElement>("[data-map-rotator]");
       const shadow = sheet.querySelector<SVGSVGElement>("[data-map-shadow]");
       const back = sheet.querySelector<HTMLElement>("[data-map-back]");
@@ -171,21 +144,39 @@ const stripPhotos = await Promise.all(
         backWanted = true;
         loadImages(back);
 
-        // The keepsakes are fetched on their own and may arrive after this.
-        new MutationObserver(() => loadImages(back)).observe(back, {
-          childList: true,
-        });
+        // Few visitors turn the map over, so its keepsakes are a page of their own.
+        fetch("/maps/keepsakes")
+          .then((response) => {
+            if (!response.ok) throw new Error("Keepsakes unavailable");
+            return response.text();
+          })
+          .then((keepsakes) => {
+            back.insertAdjacentHTML("beforeend", keepsakes);
+            return loadImages(back);
+          })
+          .catch(() => {
+            // Tried again the next time the map is turned over.
+            backWanted = false;
+          });
       };
 
       flip?.addEventListener("pointerenter", loadBack, { once: true });
       flip?.addEventListener("focusin", loadBack, { once: true });
 
-      const rays = [
-        ...sheet.querySelectorAll<SVGPathElement>("[data-map-ray]"),
-      ].map((path) => ({
-        path,
-        ray: { x: Number(path.dataset.rayX), y: Number(path.dataset.rayY) },
-      }));
+      // Fixed sample count: a lifted, turning sheet needs the widest penumbra.
+      const rays = deskRays(1000).map((ray, _, { length }) => {
+        const path = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "use",
+        );
+        path.setAttribute(
+          "href",
+          `#${shadow?.querySelector("[data-map-outline]")?.id}`,
+        );
+        path.setAttribute("opacity", rayOpacity(length).toFixed(5));
+        return { path, ray };
+      });
+      shadow?.querySelector("g")?.append(...rays.map(({ path }) => path));
 
       // Turning about its vertical centre line, the edge going under stays on
       // the desk and the rest lifts: z = rest + (1000 - x)·sin·px/unit.
@@ -266,9 +257,9 @@ const stripPhotos = await Promise.all(
         if (back) loadBack();
         if (!animate && rotator) rotator.style.transition = "none";
         sheet.dataset.side = back ? "back" : "front";
-        flip?.setAttribute("aria-pressed", String(back));
+        button?.setAttribute("aria-pressed", String(back));
 
-        flip?.setAttribute(
+        button?.setAttribute(
           "aria-label",
           back ? "Show the front of the map" : "Show the reverse of the map",
         );
@@ -326,12 +317,6 @@ const stripPhotos = await Promise.all(
         toggle();
       });
 
-      flip?.addEventListener("keydown", (event) => {
-        if (event.target !== flip || !["Enter", " "].includes(event.key))
-          return;
-
-        event.preventDefault();
-        toggle();
-      });
+      button?.addEventListener("click", toggle);
     });
 </script>

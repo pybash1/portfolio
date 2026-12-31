@@ -456,6 +456,36 @@ export function aimMagnet(magnet: HTMLElement) {
     });
 }
 
+/** Draw the shadows a pen or board casts: in each [data-swept] group, the
+ * outline it names, swept along every ray of the light up through
+ * `data-heights` (px). `aimPen` then puts them in place. */
+function drawSweptShadows(pen: SVGSVGElement) {
+  pen.querySelectorAll<SVGGElement>("g[data-swept]").forEach((group) => {
+    const { swept, height, heights } = group.dataset;
+    const rays = deskRays(Number(height));
+    group.removeAttribute("data-swept");
+
+    group.append(
+      ...rays.map((ray) =>
+        build([
+          "g",
+          { opacity: rayOpacity(rays.length).toFixed(5) },
+          heights!.split(" ").map((z) => [
+            "use",
+            {
+              href: `#${swept}`,
+              "data-pen-ray": "",
+              "data-ray-x": String(ray.x),
+              "data-ray-y": String(ray.y),
+              "data-z": z,
+            },
+          ]),
+        ]),
+      ),
+    );
+  });
+}
+
 /** A pen turned on the desk: show the renders lit for the nearest 15° turn
  * (each loaded before it is swapped in), and re-aim its swept shadow, whose
  * rays are fixed on screen while the pen's own frame turns. */
@@ -470,6 +500,7 @@ export function aimPen(pen: SVGSVGElement) {
     lift = Number(pen.dataset.lift ?? 0);
 
   if (Math.abs(angle - Number(pen.dataset.aimed)) < 0.002) return;
+  drawSweptShadows(pen);
   pen.dataset.aimed = String(angle);
 
   const cos = Math.cos(angle),

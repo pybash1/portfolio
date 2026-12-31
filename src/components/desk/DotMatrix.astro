@@ -1,4 +1,6 @@
 ---
+import { textHash } from "../../lib/deskUnits";
+
 /** A line of text struck by a nine-pin printer: capitals only, each a 5 by 7
  * grid of ink dots, the ribbon wearing unevenly. Set its height with `class`;
  * its width follows. The words stay in the page for reading and search. */
@@ -33,6 +35,8 @@ const step = wide ? 2 : 1;
 const width = (text.length * 6 - 1) * step;
 /** Zero-length strokes with round caps: the well-inked dots and the worn. */
 const dots = { full: "", worn: "" };
+/** Where each ink's last dot was struck: the next is placed from there. */
+const last = { full: [0, 0], worn: [0, 0] };
 
 [...text.toUpperCase()].forEach((character, i) => {
   const glyph = glyphs[character];
@@ -45,12 +49,21 @@ const dots = { full: "", worn: "" };
       if (!((pins >> pin) & 1)) continue;
       const ink = (i * 7 + column * 2 + pin * 3) % 5 < 3 ? "full" : "worn";
 
-      for (let strike = 0; strike < step; strike++)
-        dots[ink] +=
-          `M${(i * 6 + column) * step + strike + 0.5} ${pin + 0.5}h0`;
+      for (let strike = 0; strike < step; strike++) {
+        const [x, y] = [(i * 6 + column) * step + strike + 0.5, pin + 0.5];
+        dots[ink] += `m${x - last[ink][0]!} ${y - last[ink][1]!}h0`;
+        last[ink] = [x, y];
+      }
     }
   }
 });
+
+// The same line is printed on the desk's sheet and the phone's, and ruled off
+// again and again: drawn once on the page, then repeated.
+const id = `dots-${textHash(`${text}:${wide}`).toString(36)}`;
+const drawn = (Astro.locals.drawnDots ??= new Set());
+const repeated = drawn.has(id);
+drawn.add(id);
 ---
 
 <span class="relative block shrink-0">
@@ -64,7 +77,15 @@ const dots = { full: "", worn: "" };
     stroke-linecap="round"
     class:list={["block w-auto overflow-visible", className]}
   >
-    <path d={dots.full}></path>
-    <path d={dots.worn} opacity=".78"></path>
+    {
+      repeated ? (
+        <use href={`#${id}`} />
+      ) : (
+        <g id={id}>
+          <path d={dots.full} />
+          <path d={dots.worn} opacity=".78" />
+        </g>
+      )
+    }
   </svg>
 </span>

@@ -1,13 +1,20 @@
 ---
+import { getImage } from "astro:assets";
 import bwipjs from "bwip-js/node";
+import airport from "../../assets/photos/kangra-airport.webp";
+import deer from "../../assets/photos/andaman-deer.webp";
+import coast from "../../assets/photos/andaman-coast.webp";
 import { matrixPath } from "../../lib/deskGraphics";
 
-interface Props {
-  /** URLs of the contact strip's photos. */
-  photos: string[];
-}
+export const partial = true;
 
-const { photos } = Astro.props;
+/** What is taped to the back of the map: a fragment that Map.astro fetches when
+ * someone goes to turn it over. */
+const photos = await Promise.all(
+  [airport, deer, coast].map(
+    async (src) => (await getImage({ src, width: 240, format: "webp" })).src,
+  ),
+);
 const tornEdge = "l5 4 5 -4".repeat(19);
 const tape = "M0 0H112l-3 5 3 4-4 5 4 6-3 4 3 5H0l3-5-3-6 4-4-4-5 3-5Z";
 
@@ -21,25 +28,13 @@ const inkFilters: [string, number, number][] = [
   ["pass-print", 0.5, 5.2],
   ["pass-stamp", 0.9, 4.7],
 ];
-// Always today's flight, by the calendar at the departure airport.
-const [year = 0, month = 1, day = 1] = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Kolkata",
-})
-  .format(new Date())
-  .split("-")
-  .map(Number);
-const today = new Date(Date.UTC(year, month - 1, day));
-const dayOfYear = (today.getTime() - Date.UTC(year, 0, 1)) / 86_400_000 + 1;
-const monthName = today.toLocaleString("en-US", {
-  month: "short",
-  timeZone: "UTC",
-});
-const flightDate = `${String(day).padStart(2, "0")} ${monthName.toUpperCase()}`;
+/** The flight's date as printed, and as the day of the year in the barcode. */
+const flight = { date: "18 OCT", dayOfYear: 291 };
 
 const passFields: [string, string, number, number, number][] = [
   ["PASSENGER NAME", "MITRA/ANANJAN", 14, 40, 11],
   ["FLIGHT", "NO 6967", 190, 40, 11],
-  ["DATE", flightDate, 252, 40, 11],
+  ["DATE", flight.date, 252, 40, 11],
   ["FROM KOLKATA", "CCU", 14, 66, 28],
   ["TO PORT BLAIR", "IXZ", 106, 66, 28],
   ["GATE", "22", 190, 66, 17],
@@ -49,7 +44,7 @@ const passFields: [string, string, number, number, number][] = [
   ["FROM / TO", "CCU-IXZ", 328, 64, 13],
   ["SEQ", "069", 400, 64, 13],
   ["FLIGHT", "NO 6967", 328, 90, 11],
-  ["DATE", flightDate, 386, 90, 11],
+  ["DATE", flight.date, 386, 90, 11],
   ["SEAT", "69D", 328, 115, 25],
   ["GATE", "22", 394, 115, 25],
 ];
@@ -64,7 +59,7 @@ const boardingData = [
   "CCUIXZ",
   "NO".padEnd(3),
   "6967".padEnd(5),
-  String(dayOfYear).padStart(3, "0"),
+  String(flight.dayOfYear),
   "Y",
   "069D",
   "0069".padEnd(5),

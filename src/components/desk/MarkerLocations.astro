@@ -1,23 +1,19 @@
 ---
 import { componentId } from "../../lib/deskGraphics";
+import { seededRandom, textHash } from "../../lib/deskUnits";
 import { crosses } from "../../lib/indiaMap";
 
 const id = componentId("marks");
 
 const marks = crosses.map((location) => {
-  let seed = 2166136261;
-
-  for (const char of location.name)
-    seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
-
+  const seed = textHash(location.name);
   const textureSeed = (seed % 997) + 1;
   const circled = seed % 10 === 1;
 
   // Local, city-seeded variation: independent of order, render time, and reloads.
-  const random = (min: number, max: number) => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return Number((min + (seed / 4294967296) * (max - min)).toFixed(2));
-  };
+  const next = seededRandom(location.name);
+  const random = (min: number, max: number) =>
+    Number((min + next() * (max - min)).toFixed(2));
 
   // Small northeastern states need finer ink, not a symbol spanning several states.
   const regionalScale = location.x > 365 && location.y < 335 ? 0.65 : 1;

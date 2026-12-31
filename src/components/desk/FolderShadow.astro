@@ -36,16 +36,17 @@ const opacity = rayOpacity(rays.length);
     <filter id={`${id}-edge`} x="-15%" y="-30%" width="130%" height="160%"
       ><feGaussianBlur stdDeviation="1.2"></feGaussianBlur></filter
     >
+    <path id={`${id}-cover`} data-shadow-outline d={folderOutlines.front}></path>
   </defs>
   <g clip-path={`url(#${id}-receiver)`}>
     <g fill={shadowInk} filter={`url(#${id}-edge)`}>
       {
         rays.map((ray) => (
-          <path
+          <use
             data-shadow-ray
             data-ray-x={ray.x}
             data-ray-y={ray.y}
-            d={folderOutlines.front}
+            href={`#${id}-cover`}
             clip-path={`url(#${id}-caster)`}
             opacity={opacity.toFixed(5)}
             transform={`matrix(${projectFolderShadow("left", -1, 0.74, ray)

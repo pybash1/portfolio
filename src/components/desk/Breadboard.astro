@@ -1,12 +1,7 @@
 ---
 import { componentId } from "../../lib/deskGraphics";
 import { board, circuit, holes } from "../../lib/hardwareModels";
-import {
-  deskLight,
-  deskRays,
-  rayOpacity,
-  shadowInk,
-} from "../../lib/rayShadow";
+import { deskLight, shadowInk } from "../../lib/rayShadow";
 
 /** A full-size solderless breadboard lying on the desk, seen from above. A 3D
  * model built in code (hardwareModels.ts), path-traced in Blender under the
@@ -33,8 +28,6 @@ const lit = (((Math.round(angle / 15) * 15) % 360) + 360) % 360;
 
 // Shadow: the block's outline swept along each ray from the desk to its top.
 const height = board.height * k;
-const rays = deskRays(height);
-const opacity = rayOpacity(rays.length);
 const a = (angle * Math.PI) / 180;
 
 const toLocal = (x: number, y: number) => ({
@@ -44,7 +37,9 @@ const toLocal = (x: number, y: number) => ({
 
 const r = board.corner * k;
 const outline = `M${-w / 2 + r} ${-h / 2}H${w / 2 - r}Q${w / 2} ${-h / 2} ${w / 2} ${-h / 2 + r}V${h / 2 - r}Q${w / 2} ${h / 2} ${w / 2 - r} ${h / 2}H${-w / 2 + r}Q${-w / 2} ${h / 2} ${-w / 2} ${h / 2 - r}V${-h / 2 + r}Q${-w / 2} ${-h / 2} ${-w / 2 + r} ${-h / 2}Z`;
-const heights = [0, 0.25, 0.5, 0.75, 1].map((t) => t * height);
+const heights = [0, 0.25, 0.5, 0.75, 1]
+  .map((t) => (t * height).toFixed(3))
+  .join(" ");
 
 // The parts on the board (px, y down).
 const { led, cell } = circuit;
@@ -87,24 +82,13 @@ const parts = [
     </filter>
   </defs>
   <!-- Ray-traced cast shadow on whatever the board lies on. -->
-  <g fill={shadowInk} filter={`url(#${id}-edge)`}>
-    {rays.map((ray) => (
-      <g opacity={opacity.toFixed(5)}>
-        {heights.map((z) => {
-          const d = toLocal(ray.x * z, ray.y * z);
-          return (
-            <use
-              href={`#${id}-outline`}
-              data-pen-ray
-              data-ray-x={ray.x}
-              data-ray-y={ray.y}
-              data-z={z.toFixed(3)}
-              transform={`translate(${d.x.toFixed(2)} ${d.y.toFixed(2)})`}
-            />
-          );
-        })}
-      </g>
-    ))}
+  <g
+    data-swept={`${id}-outline`}
+    data-height={height}
+    data-heights={heights}
+    fill={shadowInk}
+    filter={`url(#${id}-edge)`}
+  >
   </g>
   <image
     data-pen-layer="body"
