@@ -5,16 +5,12 @@ import RayShadow from "./RayShadow.astro";
 import { componentId } from "../../lib/deskGraphics";
 import { getArticles } from "../../lib/journal";
 
-/** The folder's evidence pocket, holding one log sheet per journal
- * article (src/lib/journal.ts, read at build time). The sheets stand fanned
+/** The folder's evidence pocket, holding one log sheet for each of the newest
+ * journal articles (src/lib/journal.ts, read at build time). The sheets stand fanned
  * in the pocket with their tops showing; each can be pulled out and laid on
  * the desk, and slides back in when brought back to the pocket
  * (src/lib/deskSheets.ts). */
-interface Props {
-  label: string;
-}
 
-const { label } = Astro.props;
 const articles = (await getArticles()).toReversed();
 const shadow = componentId("pocket-shadow");
 const ink = "text-[#2f3a52]";
@@ -44,16 +40,17 @@ const leans = [
         timeZone: "UTC",
       });
       const address = article.href.replace(/^https?:\/\//, "");
-      const lean = leans[i % leans.length]!;
-      const entryNumber = String(i + 1).padStart(3, "0");
+      const lean = leans[(article.number - 1) % leans.length]!;
+      const entryNumber = String(article.number).padStart(3, "0");
 
       return (
         <div
           data-pocket-sheet
           data-slot={i}
-          role="button"
-          tabindex="0"
-          aria-label={`Journal entry: ${article.title}. Drag it out of the pocket to read; Enter to take it out or put it back.`}
+          data-entry={article.href}
+          role="group"
+          tabindex="-1"
+          aria-label={`Journal entry: ${article.title}`}
           class="absolute left-[3%] top-0 w-[94%] cursor-grab touch-none select-none data-near-home:opacity-85"
           style={`--slot-x:${lean.x}cqw;--slot-y:${i * 5.2}cqw;--slot-turn:${lean.turn}deg;translate:var(--slot-x) var(--slot-y);rotate:var(--slot-turn);z-index:${i + 1}`}
         >
@@ -69,7 +66,7 @@ const leans = [
 
             <div class="absolute inset-0 px-[7%] pt-[5%]">
               <p class="text-center text-[5.4cqw] uppercase tracking-[0.12em] text-stamp">
-                Exhibit #{i + 1}
+                Exhibit #{article.number}
               </p>
 
               <div class="-mx-[7%] mt-[3%] bg-[#c8463a] px-[5%] py-[2.4%]">
@@ -125,7 +122,7 @@ const leans = [
                     <span
                       class:list={["font-hand text-[6cqw] leading-none", ink]}
                     >
-                      {article.minutes} min
+                      {article.minutes ? `${article.minutes} min` : "—"}
                     </span>
                   </p>
                   <p class="flex items-baseline gap-[3%] border-l border-ink/60 px-[3%] py-[2%]">
@@ -172,7 +169,7 @@ const leans = [
     <p
       class="absolute inset-x-[12%] bottom-[17%] border border-ink/20 bg-[#a4b59d] px-[3%] py-[8%] text-center font-bold text-[7cqw] uppercase tracking-wide"
     >
-      {label}
+      Evidence
     </p>
     <Grain material="cotton" strength="light" />
   </div>

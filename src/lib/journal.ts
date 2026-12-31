@@ -4,18 +4,22 @@
  * feed can't be reached the last known list is used, so the build never
  * fails on a network hiccup. */
 type Article = {
+  /** Its place in the journal, the first article being 1. */
+  number: number;
   title: string;
   /** The article's own summary, or its opening line. */
   summary: string;
   date: Date;
   href: string;
-  /** Minutes to read (at 220 words a minute). */
+  /** Minutes to read (at 220 words a minute); 0 when that isn't known. */
   minutes: number;
 };
 
 const site = "https://journal.pybash.xyz";
+/** How many of the newest are shown: what the folder's pocket holds. */
+const recent = 6;
 
-const known: Article[] = [
+const known: Omit<Article, "number">[] = [
   {
     title: "Using voice for a floating to-do workflow",
     summary:
@@ -65,6 +69,12 @@ const known: Article[] = [
   },
 ];
 
+const newest = (articles: Omit<Article, "number">[]): Article[] =>
+  articles
+    .toSorted((a, b) => +b.date - +a.date)
+    .map((article, i) => ({ ...article, number: articles.length - i }))
+    .slice(0, recent);
+
 const decode = (text: string) =>
   text
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -88,8 +98,8 @@ async function fetchArticles(): Promise<Article[]> {
 
     const xml = await response.text();
 
-    const articles = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(
-      ([, item]): Article => {
+    const feed = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(
+      ([, item]) => {
         const slug = field(item!, "link").replace(/\/$/, "").split("/").pop();
         const description = field(item!, "description");
         const href = `${site}/writing/${slug}`;
@@ -111,7 +121,8 @@ async function fetchArticles(): Promise<Article[]> {
       },
     );
 
-    if (!articles.length) throw new Error("empty feed");
+    if (!feed.length) throw new Error("empty feed");
+    const articles = newest(feed);
 
     // How long each takes to read, from the article itself.
     await Promise.all(
@@ -138,9 +149,9 @@ async function fetchArticles(): Promise<Article[]> {
       }),
     );
 
-    return articles.sort((a, b) => +b.date - +a.date);
+    return articles;
   } catch {
-    return known;
+    return newest(known);
   }
 }
 
