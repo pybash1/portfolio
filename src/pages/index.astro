@@ -316,3 +316,10 @@ const person = {
     />
   </DeskCanvas>
 </Layout>
+
+<script>
+  // The desk is handled with the pointer: Tab doesn't step through it.
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") event.preventDefault();
+  });
+</script>
