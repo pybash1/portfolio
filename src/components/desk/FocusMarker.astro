@@ -1,0 +1,111 @@
+---
+/** Rings whatever the keyboard is on and tags it with its name and, for a link,
+ * where it goes. One marker for the whole page, drawn over everything: much of
+ * the desk lies under something else. */
+---
+
+<div
+  data-focus-marker
+  aria-hidden="true"
+  hidden
+  class="pointer-events-none fixed left-0 top-0 z-[2147483647] rounded-[3px] border-3 border-[#f5c518] shadow-[0_0_0_2px_#15130c,inset_0_0_0_2px_#15130c]"
+>
+  <p
+    class="absolute w-max max-w-[calc(100vw-16px)] truncate bg-[#f5c518] px-2 py-1 font-print text-[13px] font-bold leading-tight text-[#15130c] shadow-[0_0_0_2px_#15130c]"
+  >
+  </p>
+</div>
+
+<script>
+  const marker = document.querySelector<HTMLElement>("[data-focus-marker]")!;
+  const tag = marker.querySelector("p")!;
+  /** Between the thing and its ring, the ring's least size, and between the tag
+   * and whatever is next to it. */
+  const GAP = 5,
+    LEAST = 28,
+    SPACE = 6;
+  let current: Element | null = null;
+  let frame = 0;
+
+  const words = (element: Element) =>
+    (element.textContent ?? "").replace(/\s+/g, " ").trim();
+
+  const describe = (element: Element) => {
+    // Labels go on to say how to handle the thing: the first sentence names it.
+    const label = element.getAttribute("aria-label")?.split(". ")[0];
+    if (!(element instanceof HTMLAnchorElement))
+      return label ?? words(element);
+
+    const name =
+      label ??
+      words(element.querySelector("h2, h3") ?? element).replace(/ →$/, "");
+    if (element.protocol === "mailto:") return `Email ${element.pathname}`;
+
+    const address =
+      element.host === location.host
+        ? element.pathname
+        : (element.host.replace(/^www\./, "") + element.pathname).replace(
+            /\/$/,
+            "",
+          );
+    const arrow = element.target === "_blank" ? "↗" : "→";
+    return name === address
+      ? `${address} ${arrow}`
+      : `${name} ${arrow} ${address}`;
+  };
+
+  // Followed frame by frame: things move under the keyboard, and pages scroll.
+  const follow = () => {
+    if (!current) return;
+    const r = current.getBoundingClientRect();
+    const width = Math.max(r.width + GAP * 2, LEAST),
+      height = Math.max(r.height + GAP * 2, LEAST);
+    const x = r.x + (r.width - width) / 2,
+      y = r.y + (r.height - height) / 2;
+
+    marker.style.width = `${width}px`;
+    marker.style.height = `${height}px`;
+    marker.style.translate = `${x}px ${y}px`;
+
+    // Above the ring, or below it, or inside the screen's edge if neither fits.
+    const { offsetWidth, offsetHeight } = tag;
+    const above = y - offsetHeight - SPACE,
+      below = y + height + SPACE;
+    const top =
+      above >= SPACE
+        ? above
+        : below + offsetHeight + SPACE <= innerHeight
+          ? below
+          : SPACE;
+    const left = Math.max(
+      SPACE,
+      Math.min(x, document.documentElement.clientWidth - offsetWidth - SPACE),
+    );
+    // Measured from inside the ring's border.
+    tag.style.translate = `${left - x - marker.clientLeft}px ${top - y - marker.clientTop}px`;
+
+    frame = requestAnimationFrame(follow);
+  };
+
+  const mark = (target: EventTarget | null) => {
+    if (!(target instanceof Element) || !target.matches(":focus-visible"))
+      return;
+    cancelAnimationFrame(frame);
+    current = target;
+    tag.textContent = describe(target);
+    marker.hidden = false;
+    follow();
+  };
+
+  document.addEventListener("focusin", ({ target }) => mark(target));
+  document.addEventListener("focusout", () => {
+    cancelAnimationFrame(frame);
+    current = null;
+    marker.hidden = true;
+  });
+
+  // Takes over from the browser's own outline (globals.css), along with
+  // anything focused before this ran.
+  document.documentElement.dataset.focusMarkerReady = "";
+  mark(document.activeElement);
+</script>

@@ -1,0 +1,60 @@
+---
+import PaperSurface from "./PaperSurface.astro";
+---
+
+<a
+  href="/inspo"
+  data-clip-surface
+  class="relative isolate flex p-3 text-ink"
+>
+  <PaperSurface seed="ticket" material="laid" wear="ticket" color="#dcb48b" />
+  <div class="flex-1 border-y border-l border-ink/60 px-4 py-4 text-center">
+    <p class="font-print text-[11px] lg:text-[8px] uppercase tracking-[.15em]">Admit one · back room</p>
+    <h2 class="my-3 font-sans text-[34px] lg:text-[27px] leading-none">The other room</h2>
+    <p class="text-[14px] lg:text-[10px]">Images, sounds, words worth keeping.</p>
+  </div>
+  <div class="relative flex w-11 shrink-0 items-center justify-center border-y border-r border-l-2 border-ink/60 border-l-dashed">
+    <span
+      data-ticket-serial
+      class="whitespace-nowrap font-typewriter text-[11px] lg:text-[9px] [writing-mode:vertical-rl]"
+    >
+      NO. 000018
+    </span>
+  </div>
+</a>
+<script>
+  // The ticket is numbered with the visitor count. It is asked for once: after
+  // that a visitor's ticket keeps its number.
+  const key = "portfolio-visitor-number";
+  const valid = (count: unknown): count is number =>
+    Number.isSafeInteger(count) && Number(count) > 0;
+
+  const showCount = (count: number) =>
+    document.querySelectorAll("[data-ticket-serial]").forEach((serial) => {
+      serial.textContent = `NO. ${String(count).padStart(6, "0")}`;
+    });
+
+  let saved = 0;
+  try {
+    saved = Number(localStorage.getItem(key));
+  } catch {
+    // Browser storage is optional.
+  }
+
+  if (valid(saved)) showCount(saved);
+  else
+    window.addEventListener("load", async () => {
+      try {
+        const response = await fetch("/api/visitor-count", {
+          method: "POST",
+          cache: "no-store",
+        });
+        const { count } = await response.json();
+        if (!valid(count)) return;
+        showCount(count);
+        localStorage.setItem(key, String(count));
+      } catch {
+        // The ticket still has its numeric fallback.
+      }
+    });
+</script>

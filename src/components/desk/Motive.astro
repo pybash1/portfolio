@@ -1,0 +1,137 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import PaperSurface from "./PaperSurface.astro";
+import PrintFilter from "./PrintFilter.astro";
+import Stamp from "./Stamp.astro";
+import { componentId } from "../../lib/deskGraphics";
+import { paperEdgeMask } from "../../lib/paperWear";
+import { referenceNo } from "../../lib/profile";
+
+/** Why he builds things. Its type is sized in cqw of whatever container it
+ * lies in. */
+type Props = HTMLAttributes<"article">;
+
+const { class: className, ...attrs } = Astro.props;
+
+const print = componentId("motive-print");
+const coffee = componentId("motive-coffee");
+---
+
+<article
+  {...attrs}
+  class:list={["isolate py-[3%] pl-[9%] pr-[3%]", className]}
+>
+  <PaperSurface
+    seed={`${referenceNo}:right`}
+    material="laid"
+    color="#eee8ce"
+    height={4}
+  />
+  <PrintFilter id={print} />
+  <div
+    style={`filter:url(#${print})`}
+    class="flex h-full flex-col max-lg:pb-[21cqw] text-[#25241d] mix-blend-multiply"
+  >
+    <div class="flex items-start justify-between">
+      <h2 class="text-[6.4cqw] font-bold leading-none">
+        The Motive
+      </h2>
+      <span class="font-typewriter text-[2.2cqw]">{referenceNo}</span>
+    </div>
+    <p class="mt-[4%] font-typewriter text-[2.7cqw] italic">
+      Why does he do it?
+    </p>
+    <div class="mt-[8%] space-y-[5%] font-typewriter text-[3.4cqw] leading-snug [-webkit-text-stroke:0.25px_currentColor]">
+      <p>
+        If you've been to my blog you probably already know this but to
+        me barriers are kind of like puzzles, and I love to solve them.
+      </p>
+      <p>
+        Also, nowadays, I've been using AI a lot but I feel like until I
+        understand something, I didn't really build it at all or I don't
+        really own it.
+      </p>
+      <p>
+        I've tried giving up on this, but it didn't go well for me, when
+        AI first arrived, I was producing a lot of slop and in a major
+        project, it hurt me badly, and besides that, it takes the fun out
+        of it anyways. I don't enjoy watching someone else build things
+        for me.
+      </p>
+    </div>
+  </div>
+  <!-- Coffee: a mug's ring running off the side, and what it spilled.
+   Dried darkest at the edges, and cut off where the paper ends. -->
+  <span
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 mix-blend-multiply"
+    style={{
+      maskImage: paperEdgeMask(`${referenceNo}:right`),
+      maskSize: "100% 100%",
+      maskRepeat: "no-repeat",
+    }}
+  >
+    <svg viewBox="0 0 300 405" preserveAspectRatio="xMinYMax" class="size-full">
+      <filter id={coffee} x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".045"
+          numOctaves="3"
+          seed="12"
+          result="wander"></feTurbulence>
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="wander"
+          scale="7"
+          xChannelSelector="R"
+          yChannelSelector="G"
+          result="pool"></feDisplacementMap>
+        <feGaussianBlur in="pool" stdDeviation="2.2" result="middle"></feGaussianBlur>
+        <feComposite
+          in="pool"
+          in2="middle"
+          operator="arithmetic"
+          k2="1"
+          k3="-.68"
+          result="dried"></feComposite>
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".03"
+          numOctaves="3"
+          seed="5"></feTurbulence>
+        <feColorMatrix
+          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -.45"
+          result="strength"></feColorMatrix>
+        <feComposite in="dried" in2="strength" operator="in"></feComposite>
+        <feGaussianBlur stdDeviation=".25"></feGaussianBlur>
+      </filter>
+      <g
+        filter={`url(#${coffee})`}
+        fill="#7a4a1c"
+        transform="translate(-4 -14)"
+      >
+        <circle
+          cx="44"
+          cy="378"
+          r="47"
+          fill="none"
+          stroke="#7a4a1c"
+          stroke-width="5"></circle>
+        <path
+          d="M88 352c7-7 20-9 28-3 7 5 5 13 11 18 5 5 3 12-5 13-9 1-13-4-21-3-9 1-17-3-19-10-2-6 2-11 6-15Z"
+        ></path>
+        <circle cx="140" cy="355" r="3.4"></circle>
+        <circle cx="149" cy="368" r="1.9"></circle>
+        <circle cx="133" cy="341" r="1.6"></circle>
+        <circle cx="136" cy="384" r="2.4"></circle>
+      </g>
+    </svg>
+  </span>
+  <Stamp
+    text="Investigating Officer"
+    rim={{ top: "Detective Bureau", bottom: referenceNo }}
+    color="#35408f"
+    angle={-14}
+    class="absolute bottom-[3%] right-[5%] w-[27%]"
+  />
+</article>

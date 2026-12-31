@@ -1,0 +1,138 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import DotMatrix from "./DotMatrix.astro";
+import Grain from "./Grain.astro";
+import PrintFilter from "./PrintFilter.astro";
+import RayShadow from "./RayShadow.astro";
+import { componentId } from "../../lib/deskGraphics";
+import { projects } from "../../lib/profile";
+
+/** His projects, as a computer printout. Sized in cqw: it is laid out to be
+ * 72cqw wide. */
+type Props = HTMLAttributes<"div">;
+
+const { class: className, ...attrs } = Astro.props;
+
+const print = componentId("offences-print");
+const shadow = componentId("offences-shadow");
+
+// The prior offences came off a printer: fan-fold paper, its feed holes punched
+// down either side, half of them in each layer of the mask.
+const feedHoles = {
+  maskImage: ["2.04cqw", "calc(100% - 2.04cqw)"]
+    .map((x) => `radial-gradient(circle at ${x} 50%,#0000 .78cqw,#000 .84cqw)`)
+    .join(),
+  maskPosition: "left top,right top",
+  maskSize: "51% 4.68cqw",
+  maskRepeat: "repeat-y",
+};
+/** Ruled off with a line of one character, as wide as the print. */
+const ruledOff = (character: string) => character.repeat(53);
+/** Broken between words into lines that fit beside the number. */
+const printLines = (text: string) =>
+  text.trim().match(/\S.{0,31}(?=\s|$)/g) ?? [];
+
+// Each row is as tall as its description needs, and the sheet as long as its
+// rows need, in whole feed holes (all in cqw).
+const rows = projects.map((project) => {
+  const lines = printLines(project.category);
+  return { ...project, lines, height: Math.max(11.1, 6 + lines.length * 2.86) };
+});
+const feed = 4.68;
+const length =
+  Math.ceil(rows.reduce((sum, { height }) => sum + height + 1.3, 17.2) / feed) *
+  feed;
+---
+
+<div
+  {...attrs}
+  data-ray-caster={shadow}
+  style={`filter:url(#${shadow});height:${length}cqw`}
+  class:list={["isolate", className]}
+>
+  <PrintFilter id={print} />
+  <RayShadow id={shadow} height={3} />
+  <span
+    aria-hidden="true"
+    style={feedHoles}
+    class="pointer-events-none absolute inset-0 bg-[#d9a595] bg-[repeating-linear-gradient(#0000_0_4.68cqw,#b9705f26_4.68cqw_9.36cqw)]"
+  >
+    <Grain material="card" strength="light" />
+  </span>
+  <!-- Printed between the perforations the feed strips tear off at. -->
+  <div class="absolute inset-x-[4.08cqw] inset-y-0 flex flex-col border-x border-dashed border-[#7d4a3e]/50 text-[#2b1d1a] [&>*]:px-[2.16cqw]">
+    <div class="flex h-[4.3cqw] items-center justify-between">
+      <DotMatrix text="Record P-03" class="h-[1.4cqw]" />
+      <DotMatrix text="Sheet 1/1" class="h-[1.4cqw]" />
+    </div>
+    <h2 class="flex h-[5cqw] items-center justify-center">
+      <DotMatrix text="Prior Offences" wide class="h-[2.4cqw]" />
+    </h2>
+    <div aria-hidden="true">
+      <DotMatrix text={ruledOff("=")} class="h-[1.3cqw]" />
+    </div>
+    <div class="grid h-[3cqw] grid-cols-[5.28cqw_1fr_auto] items-center">
+      <DotMatrix text="No." class="h-[1.4cqw]" />
+      <DotMatrix text="Offence" class="h-[1.4cqw]" />
+      <DotMatrix text="Year" class="h-[1.4cqw]" />
+    </div>
+    {
+      rows.map((project, i) => (
+        <>
+          <a
+            href={project.href}
+            target="_blank"
+            rel="noreferrer"
+            style={`height:${project.height}cqw`}
+            class="grid grid-cols-[5.28cqw_1fr_auto] content-center items-center gap-y-[1.3cqw] hover:bg-[#a5282a24]"
+          >
+            <DotMatrix
+              text={String(i + 1).padStart(2, "0")}
+              class="h-[2cqw]"
+            />
+            <h3>
+              <DotMatrix text={project.name} wide class="h-[2.4cqw]" />
+            </h3>
+            <DotMatrix text={project.year} class="h-[2cqw]" />
+            <p class="col-span-2 col-start-2 space-y-[.9cqw]">
+              {project.lines.map((line) => (
+                <DotMatrix text={line} class="h-[1.96cqw]" />
+              ))}
+            </p>
+          </a>
+          <div aria-hidden="true">
+            <DotMatrix text={ruledOff("-")} class="h-[1.3cqw]" />
+          </div>
+        </>
+      ))
+    }
+    <p class="flex flex-1 items-center">
+      <span class="relative">
+        <DotMatrix
+          text="Likely to reoffend: [  ] yes [  ] no"
+          class="h-[1.6cqw]"
+        />
+        <!-- Ticked in ballpoint, in a hurry: it hooks in, turns loosely
+         at the bottom where the ink pools, and thins as it flicks off. -->
+        <svg
+          role="img"
+          aria-label="Yes is ticked"
+          viewBox="0 0 48 40"
+          fill="none"
+          stroke="#1f2f96"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          style={`filter:url(#${print})`}
+          class="absolute bottom-[-.9cqw] left-[56.6%] w-[6.6cqw] overflow-visible mix-blend-multiply"
+        >
+          <path
+            d="M8.3 20.2c-.5 1.5.7 1.4 1.7 2.9 1.9 2.9 2.7 6.5 4.3 10.3.7 1.7 2.1 1.9 2.8.2 2.3-5.7 5.5-11 9.8-16"
+            stroke-width="2.7"></path>
+          <path d="M26.3 18.3c2.9-3.5 5.8-6.4 9.3-9.1" stroke-width="2"></path>
+          <path d="M35 9.7c3.2-2.6 6.3-4.7 10.4-6.3" stroke-width="1.2"></path>
+          <path d="M15.5 34.2l.5.3" stroke-width="3.8"></path>
+        </svg>
+      </span>
+    </p>
+  </div>
+</div>

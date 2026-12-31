@@ -1,0 +1,174 @@
+---
+import { componentId } from "../../lib/deskGraphics";
+
+/** A rubber-stamp impression in ink, for placing on any document. It sizes
+ * itself to its text; position and size it with `class` (e.g. `absolute
+ * bottom-24 left-6`). The ink is uneven like a real stamp: speckled where the
+ * rubber didn't take it, a little ragged at the edges, and multiplied into
+ * the paper beneath. With a `rim` it is a round seal, or a `square` one, as
+ * wide as `class` makes it. */
+interface Props {
+  text: string;
+  /** On a seal: the words over the top and under the bottom. */
+  rim?: { top: string; bottom: string };
+  square?: boolean;
+  color?: string;
+  /** Degrees, clockwise. */
+  angle: number;
+  class?: string;
+}
+
+const {
+  text,
+  rim,
+  square = false,
+  color = "#c0272d",
+  angle,
+  class: className,
+} = Astro.props;
+
+const id = componentId("stamp");
+const label = rim ? `${text}, ${rim.top}, ${rim.bottom}` : text;
+---
+
+<span
+  aria-label={`Stamped: ${label}`}
+  role="img"
+  class:list={[
+    "pointer-events-none inline-block mix-blend-multiply",
+    className,
+  ]}
+  style={`rotate:${angle}deg;color:${color};filter:url(#${id}-ink)`}
+>
+  <svg aria-hidden="true" width="0" height="0" class="absolute">
+    <filter id={`${id}-ink`} x="-5%" y="-20%" width="110%" height="140%">
+      <!-- Ragged edges: the rubber's outline wanders a little. -->
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.6"
+        numOctaves="2"
+        seed="7"
+        result="edge"></feTurbulence>
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="edge"
+        scale="1.6"
+        xChannelSelector="R"
+        yChannelSelector="G"
+        result="rough"></feDisplacementMap>
+      <!-- Speckle: fine flecks of paper show through the ink. -->
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="1.3"
+        numOctaves="1"
+        seed="10"
+        result="fleck"></feTurbulence>
+      <feColorMatrix
+        in="fleck"
+        type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.3"
+        result="flecks"></feColorMatrix>
+      <!-- Uneven inking: lighter patches across the stamp. -->
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.035"
+        numOctaves="2"
+        seed="16"
+        result="patch"></feTurbulence>
+      <feColorMatrix
+        in="patch"
+        type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0.5"
+        result="patches"></feColorMatrix>
+      <feComposite
+        in="flecks"
+        in2="patches"
+        operator="arithmetic"
+        k1="1"
+        result="wear"></feComposite>
+      <feComposite in="rough" in2="wear" operator="in"></feComposite>
+    </filter>
+  </svg>
+  {
+    rim && square ? (
+      <svg
+        viewBox="0 0 200 200"
+        fill="none"
+        stroke="currentColor"
+        class="block w-full overflow-visible font-print font-bold uppercase"
+      >
+        <path d="M4 4h192v192H4Z" stroke-width="5" />
+        <path d="M12 12h176v176H12Z" stroke-width="1.6" />
+        <path d="M12 79h176M12 137h176" stroke-width="2.4" />
+        <g fill="currentColor" stroke="none" text-anchor="middle">
+          {rim.top.split(" ").map((word, i) => (
+            <text x="100" y={41 + i * 25} font-size="25">
+              {word}
+            </text>
+          ))}
+          <text x="100" y="119" font-size="32">{text}</text>
+          <text x="100" y="171" font-size="25">
+            {rim.bottom}
+          </text>
+        </g>
+      </svg>
+    ) : rim ? (
+      <svg
+        viewBox="0 0 200 200"
+        fill="none"
+        stroke="currentColor"
+        class="block w-full overflow-visible font-print font-bold uppercase"
+      >
+        <circle cx="100" cy="100" r="96" stroke-width="5" />
+        <circle cx="100" cy="100" r="89" stroke-width="1.6" />
+        <circle cx="100" cy="100" r="60" stroke-width="2.4" />
+        <path id={`${id}-top`} d="M32 100a68 68 0 0 1 136 0" stroke="none" />
+        <path id={`${id}-bottom`} d="M19 100a81 81 0 0 0 162 0" stroke="none" />
+        <g
+          fill="currentColor"
+          stroke="none"
+          text-anchor="middle"
+          font-size="18"
+          letter-spacing="1.6"
+        >
+          <text>
+            <textPath href={`#${id}-top`} startOffset="50%">{rim.top}</textPath>
+          </text>
+          <text>
+            <textPath href={`#${id}-bottom`} startOffset="50%">
+              {rim.bottom}
+            </textPath>
+          </text>
+          {/* A star either side, between the two. */}
+          {[25.5, 174.5].map((x) => (
+            <path
+              transform={`translate(${x} 104)`}
+              d="M0-8 2-2.6 7.6-2.5 3.1 1 4.7 6.5 0 3.2-4.7 6.5-3.1 1-7.6-2.5-2-2.6Z"
+            />
+          ))}
+          {text.split(" ").map((word, i, words) => (
+            <text
+              x="100"
+              y={105 + (i - (words.length - 1) / 2) * 17}
+              font-size="13"
+              letter-spacing="0"
+            >
+              {word}
+            </text>
+          ))}
+        </g>
+        <path d="M68 79h64M68 121h64" stroke-width="1.8" />
+      </svg>
+    ) : (
+      <span
+        class="block border-[2.5px] border-current p-[2px] font-typewriter leading-none"
+      >
+        <span
+          class="block border border-current px-2.5 pb-[4px] pt-[5px] text-[10.5px] font-bold uppercase tracking-[0.12em] [-webkit-text-stroke:0.45px_currentColor]"
+        >
+          {text}
+        </span>
+      </span>
+    )
+  }
+</span>

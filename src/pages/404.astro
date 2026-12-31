@@ -1,0 +1,91 @@
+---
+import Layout from "../layouts/Layout.astro";
+import DeskCanvas from "../components/desk/DeskCanvas.astro";
+import FridgeMagnet from "../components/desk/FridgeMagnet.astro";
+import MetalClip from "../components/desk/MetalClip.astro";
+import Movable from "../components/desk/Movable.astro";
+import PaperSurface from "../components/desk/PaperSurface.astro";
+import Stamp from "../components/desk/Stamp.astro";
+import StickyNote from "../components/desk/StickyNote.astro";
+
+const label = "font-print text-[9px] font-bold uppercase tracking-[.12em]";
+---
+
+<Layout
+  title="File not found — Ananjan Mitra"
+  description="This page isn't in the files."
+>
+  <meta slot="head" name="robots" content="noindex" />
+  <DeskCanvas
+    storageKey="missing-file"
+    label="Missing file"
+    class="flex min-h-dvh w-full items-center justify-center overflow-clip px-6 py-16"
+  >
+    <Movable
+      id="missing-slip"
+      label="A missing file slip"
+      class="relative z-10 w-full max-w-95 -rotate-2"
+    >
+      <article
+        data-clip-surface
+        class="relative isolate px-8 pb-8 pt-7 text-ink"
+      >
+        <PaperSurface seed="missing file" material="card" />
+        <MetalClip
+          color="blue"
+          class="absolute right-6 -top-[19px] z-40 w-12"
+        />
+        <p
+          class:list={[
+            label,
+            "border-y-2 border-stamp/60 py-1 text-center text-stamp",
+          ]}
+        >
+          Records office · Form 404
+        </p>
+        <h1 class="mb-5 mt-6 font-serif text-[44px] font-bold uppercase leading-[.92]">
+          File not found
+        </h1>
+        <dl class="border-t border-ink/40 font-typewriter text-[12px]">
+          <div class="border-b border-ink/40 py-2">
+            <dt class={label}>Requested</dt>
+            <dd data-missing-path class="mt-1 line-clamp-2 break-all text-marker">
+              An unknown file
+            </dd>
+          </div>
+          <div class="border-b border-ink/40 py-2">
+            <dt class={label}>Remarks</dt>
+            <dd class="mt-1 leading-[1.65]">
+              Moved, misfiled, or never written. The rest of the desk is where it
+              should be.
+            </dd>
+          </div>
+        </dl>
+        <a
+          href="/"
+          class="mt-6 inline-block font-typewriter text-[13px] font-bold underline underline-offset-4 focus-visible:outline-2! focus-visible:outline-offset-4 focus-visible:outline-stamp!"
+        >
+          Back to the desk
+        </a>
+        <Stamp
+          text="Missing"
+          angle={-9}
+          class="absolute bottom-6 right-6 z-30"
+        />
+        <FridgeMagnet class="absolute -top-3 left-[9%] z-40 w-11 -rotate-24" />
+      </article>
+    </Movable>
+    <Movable
+      id="missing-note"
+      label="A sticky note"
+      class="absolute left-[68%] top-[58%] z-20 hidden w-30 rotate-6 lg:block"
+    >
+      <StickyNote text={"check under\nthe map?"} />
+    </Movable>
+  </DeskCanvas>
+</Layout>
+
+<script>
+  const requested = document.querySelector("[data-missing-path]");
+  if (requested) requested.textContent = location.pathname;
+</script>

@@ -1,0 +1,49 @@
+---
+import Layout from "../layouts/Layout.astro";
+import InspoBoard, { InspoOutage } from "../components/inspo/InspoBoard";
+import { availableInspoItems, itemsCacheTag } from "../server/inspo/store";
+
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "no-store");
+// This page sends its own policy header, so vercel.json leaves it out.
+Astro.csp?.insertDirective("frame-ancestors 'none'");
+
+let collection = null;
+try {
+  collection = await availableInspoItems();
+  // The page is the same for everyone (the board asks who is signed in once it
+  // loads), so Vercel's edge answers without the database. It is purged when an
+  // item is added or deleted.
+  Astro.response.headers.set(
+    "Vercel-CDN-Cache-Control",
+    "max-age=60, stale-while-revalidate=86400",
+  );
+  Astro.response.headers.set("Vercel-Cache-Tag", itemsCacheTag);
+} catch {
+  Astro.response.status = 503;
+  Astro.response.statusText = "Service Unavailable";
+}
+
+// Cards get their places from a script, so without JavaScript only this is shown.
+// The template is left open on purpose: it takes in the rest of the page, so none
+// of it is drawn or downloaded.
+const withoutScripts = `
+  <main class="grid min-h-dvh place-content-center gap-4 px-6 text-center font-print">
+    <h1 class="text-[24px] leading-tight">The inspiration board needs JavaScript.</h1>
+    <a href="/" class="underline underline-offset-4">← Portfolio</a>
+  </main>
+  <template>`;
+---
+
+<Layout
+  title="Inspo — Ananjan Mitra"
+  description="A collection of images, words, sounds, and things worth keeping. Explore my inspiration canvas."
+  font="HelveticaNowDisplay-Regular-Latin"
+>
+  <noscript set:html={withoutScripts} />
+  {collection ? (
+    <InspoBoard {...collection} client:load />
+  ) : (
+    <InspoOutage client:load />
+  )}
+</Layout>

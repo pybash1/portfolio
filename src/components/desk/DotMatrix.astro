@@ -1,0 +1,91 @@
+---
+import { textHash } from "../../lib/deskUnits";
+
+/** A line of text struck by a nine-pin printer: capitals only, each a 5 by 7
+ * grid of ink dots, the ribbon wearing unevenly. Set its height with `class`;
+ * its width follows. The words stay in the page for reading and search. */
+interface Props {
+  text: string;
+  /** Double-width characters, for headings. */
+  wide?: boolean;
+  class?: string;
+}
+
+const { text, wide = false, class: className } = Astro.props;
+
+// Each character's five columns, left to right; the lowest bit is the top dot.
+const glyphs: Record<string, string> = {
+  A: "7E1111117E", B: "7F49494936", C: "3E41414122", D: "7F4141413E",
+  E: "7F49494941", F: "7F09090901", G: "3E41415173", H: "7F0808087F",
+  I: "00417F4100", J: "2040413F01", K: "7F08142241", L: "7F40404040",
+  M: "7F021C027F", N: "7F0408107F", O: "3E4141413E", P: "7F09090906",
+  Q: "3E4151215E", R: "7F09192946", S: "2649494932", T: "03017F0103",
+  U: "3F4040403F", V: "1F2040201F", W: "3F4038403F", X: "6314081463",
+  Y: "0304780403", Z: "6159494D43",
+  0: "3E5149453E", 1: "00427F4000", 2: "7249494946", 3: "2141494D33",
+  4: "1814127F10", 5: "2745454539", 6: "3C4A494931", 7: "4121110907",
+  8: "3649494936", 9: "464949291E",
+  " ": "0000000000", "-": "0808080808", "=": "1414141414",
+  "/": "2010080402", ":": "0000140000", "[": "007F414141",
+  "]": "4141417F00", ".": "0060600000", "'": "0008070300", ",": "0050300000",
+  "&": "3649562050",
+};
+
+const step = wide ? 2 : 1;
+const width = (text.length * 6 - 1) * step;
+/** Zero-length strokes with round caps: the well-inked dots and the worn. */
+const dots = { full: "", worn: "" };
+/** Where each ink's last dot was struck: the next is placed from there. */
+const last = { full: [0, 0], worn: [0, 0] };
+
+[...text.toUpperCase()].forEach((character, i) => {
+  const glyph = glyphs[character];
+  if (!glyph) throw new Error(`DotMatrix has no "${character}"`);
+
+  for (let column = 0; column < 5; column++) {
+    const pins = parseInt(glyph.slice(column * 2, column * 2 + 2), 16);
+
+    for (let pin = 0; pin < 7; pin++) {
+      if (!((pins >> pin) & 1)) continue;
+      const ink = (i * 7 + column * 2 + pin * 3) % 5 < 3 ? "full" : "worn";
+
+      for (let strike = 0; strike < step; strike++) {
+        const [x, y] = [(i * 6 + column) * step + strike + 0.5, pin + 0.5];
+        dots[ink] += `m${x - last[ink][0]!} ${y - last[ink][1]!}h0`;
+        last[ink] = [x, y];
+      }
+    }
+  }
+});
+
+// The same line is printed on the desk's sheet and the phone's, and ruled off
+// again and again: drawn once on the page, then repeated.
+const id = `dots-${textHash(`${text}:${wide}`).toString(36)}`;
+const drawn = (Astro.locals.drawnDots ??= new Set());
+const repeated = drawn.has(id);
+drawn.add(id);
+---
+
+<span class="relative block shrink-0">
+  <span class="sr-only">{text}</span>
+  <svg
+    aria-hidden="true"
+    viewBox={`0 0 ${width} 7`}
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.12"
+    stroke-linecap="round"
+    class:list={["block w-auto overflow-visible", className]}
+  >
+    {
+      repeated ? (
+        <use href={`#${id}`} />
+      ) : (
+        <g id={id}>
+          <path d={dots.full} />
+          <path d={dots.worn} opacity=".78" />
+        </g>
+      )
+    }
+  </svg>
+</span>

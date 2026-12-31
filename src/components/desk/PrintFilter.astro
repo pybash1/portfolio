@@ -1,0 +1,37 @@
+---
+/** Printed: the ink bleeds a little into the paper, sits unevenly on its
+ * fibres and takes on its colour. Apply it as `filter: url(#id)`. */
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<svg aria-hidden="true" class="absolute size-0">
+  <filter id={id} x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence
+      type="fractalNoise"
+      baseFrequency=".55"
+      numOctaves="2"
+      seed="7"
+      result="fibre"></feTurbulence>
+    <feDisplacementMap
+      in="SourceGraphic"
+      in2="fibre"
+      scale="1.1"
+      xChannelSelector="R"
+      yChannelSelector="G"
+      result="rough"></feDisplacementMap>
+    <feGaussianBlur in="rough" stdDeviation=".22" result="bleed"></feGaussianBlur>
+    <feTurbulence
+      type="fractalNoise"
+      baseFrequency=".16"
+      numOctaves="3"
+      seed="21"></feTurbulence>
+    <feColorMatrix
+      values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 0 0 0 .02"
+      result="inking"></feColorMatrix>
+    <feComposite in="bleed" in2="inking" operator="in"></feComposite>
+  </filter>
+</svg>

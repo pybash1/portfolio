@@ -1,0 +1,60 @@
+---
+import { Picture } from "astro:assets";
+import portrait from "../../assets/photos/dossier-portrait.webp";
+import PaperSurface from "./PaperSurface.astro";
+import MetalClip from "./MetalClip.astro";
+---
+
+<article
+  data-clip-surface
+  class="relative isolate p-3 text-[#1d100e]"
+>
+  <PaperSurface
+    seed="The Suspect."
+    material="card"
+    wear="sharp"
+    color="#e25849"
+    strength="heavy"
+  />
+  <div class="border border-current p-1">
+    <div class="relative border border-current p-4">
+      <p class="border-b border-current/60 pb-2 font-print text-[12px] lg:text-[10px] font-bold uppercase tracking-[.12em]">
+        BOLO / AM–001
+      </p>
+      <h2
+        class="my-4 font-sans text-[38px] lg:text-[30px] leading-[.95] tracking-tight"
+      >
+        The Suspect.
+      </h2>
+      <div class="flow-root border-y border-current/70 py-3">
+        <Picture
+          src={portrait}
+          alt="Line drawing of Ananjan smiling with eyes closed, in an oval frame"
+          formats={["avif"]}
+          fallbackFormat="webp"
+          widths={[84, 168, 252, 420]}
+          sizes="84px"
+          loading="eager"
+          class="relative -top-1.5 float-left mr-3 mb-2 h-25 w-20 scale-105 object-contain"
+        />
+        <p class="font-print text-[17px] lg:text-[15px] font-bold leading-snug">I'm a freshman in university who likes to build things</p>
+        <p class="mt-3 font-mono text-[14px] font-medium leading-normal lg:text-[10px] lg:leading-[1.35]">
+          I'm Ananjan and I build software and hardware. I have been coding since I was
+          12. The internet helped me find like-minded people in online programming
+          communities and so I've worked at 2 startups, won hackathons, built projects
+          with several talented friends, and also launched some products.
+        </p>
+      </div>
+      <p class="mt-3 -rotate-3 text-right font-hand text-[21px]">
+        ongoing investigation
+      </p>
+      <span
+        aria-hidden="true"
+        class="absolute -left-2 top-1/2 size-2 rounded-full bg-current"></span>
+    </div>
+  </div>
+  <MetalClip
+    color="yellow"
+    class="absolute right-3 -top-[19px] z-40 w-12"
+  />
+</article>

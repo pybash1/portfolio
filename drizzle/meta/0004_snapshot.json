@@ -1,0 +1,149 @@
+{
+  "id": "6b04a5d7-20c4-441c-847a-914900de5c3f",
+  "prevId": "138801ed-c9eb-4f2a-bd6e-227486af551d",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "inspo.discarded_assets": {
+      "name": "discarded_assets",
+      "schema": "inspo",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "discarded_assets_id_seq",
+            "schema": "inspo",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "src": {
+          "name": "src",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "inspo.items": {
+      "name": "items",
+      "schema": "inspo",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ordinal": {
+          "name": "ordinal",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "items_ordinal_seq",
+            "schema": "inspo",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_hash": {
+          "name": "source_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "item": {
+          "name": "item",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "items_ordinal_key": {
+          "name": "items_ordinal_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "ordinal"
+          ]
+        },
+        "items_source_hash_key": {
+          "name": "items_source_hash_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "source_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "item_identity": {
+          "name": "item_identity",
+          "value": "jsonb_typeof(\"inspo\".\"items\".\"item\") = 'object' AND \"inspo\".\"items\".\"item\" ? 'id' AND \"inspo\".\"items\".\"item\" ->> 'id' = \"inspo\".\"items\".\"id\""
+        },
+        "source_identity": {
+          "name": "source_identity",
+          "value": "(\"inspo\".\"items\".\"source_key\" IS NULL AND \"inspo\".\"items\".\"source_hash\" IS NULL) OR (\"inspo\".\"items\".\"source_key\" IS NOT NULL AND \"inspo\".\"items\".\"source_hash\" IS NOT NULL AND length(\"inspo\".\"items\".\"source_hash\") = 64)"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "inspo": "inspo"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
