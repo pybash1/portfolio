@@ -1,17 +1,7 @@
+import { seededRandom } from "./deskUnits";
+
 // Paper edge wear
 export type PaperWear = "paper" | "photo" | "ticket" | "sharp";
-
-export function paperRandom(seed: string) {
-  let value = 2166136261;
-
-  for (const char of seed)
-    value = Math.imul(value ^ char.charCodeAt(0), 16777619) >>> 0;
-
-  return () => {
-    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
-    return value / 4294967296;
-  };
-}
 
 /** An SVG as a CSS image, escaping only what a quoted url() needs. */
 const svgImage = (svg: string) =>
@@ -22,7 +12,7 @@ const svgImage = (svg: string) =>
 
 export function paperEdgeMask(seed: string, wear: PaperWear = "paper") {
   if (wear === "sharp") return "none";
-  const random = paperRandom(`${seed}:${wear}`);
+  const random = seededRandom(`${seed}:${wear}`);
   const depth = { paper: 3.3, photo: 1.7, ticket: 5 }[wear];
   const corner = wear === "photo" ? 5 : wear === "ticket" ? 9 : 6;
   const points: string[] = [];
@@ -126,7 +116,7 @@ function rimWidth(random: () => number, torn: boolean) {
 
 export function tornSheet(seed: string) {
   const edges: Edge[] = ["torn", "torn", "cut", "torn"];
-  const random = paperRandom(`${seed}:torn`);
+  const random = seededRandom(`${seed}:torn`);
   const outer: string[] = [];
   const inner: string[] = [];
 

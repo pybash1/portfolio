@@ -48,6 +48,14 @@ const { storageKey, label, class: className } = Astro.props;
       }
     })();
   </script>
+  <!-- Over anything left on top of it, under a sheet being read. -->
+  <button
+    type="button"
+    data-desk-reset
+    class="absolute right-4 top-3 z-[2000000] px-2 py-1.5 font-print text-[13px] text-white/60 underline-offset-4 hover:text-white hover:underline focus-visible:text-white noscript:hidden"
+  >
+    Reset desk
+  </button>
   <slot />
   <script is:inline>
     (() => {
@@ -162,10 +170,14 @@ const { storageKey, label, class: className } = Astro.props;
 
     canvas.addEventListener("desk:settled", () => refreshRayShadows(canvas));
 
+    const reset = () => canvas.dispatchEvent(new CustomEvent("desk:reset"));
+
+    canvas.querySelector("[data-desk-reset]")?.addEventListener("click", reset);
+
     // Cheat codes, typed quickly anywhere on the page.
     const visit = (url: string) => () => window.open(url, "_blank", "noopener");
     const cheats: Record<string, () => void> = {
-      reset: () => canvas.dispatchEvent(new CustomEvent("desk:reset")),
+      reset,
       tweet: visit("https://x.com/py_bash1"),
       oss: visit("https://github.com/pybash1"),
       linkup: visit("https://www.linkedin.com/in/ananjanmitra"),

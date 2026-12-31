@@ -58,9 +58,10 @@
 }
 
 @layer utilities {
-  /* FocusMarker shows where the keyboard is. */
-  :is([data-desk-canvas], [data-mobile-stack]) :focus,
-  [data-gem-clip]:focus {
+  /* FocusMarker shows where the keyboard is, once it has started. Until then
+     the browser's own outline does. */
+  [data-focus-marker-ready]
+    :is([data-desk-canvas] *, [data-mobile-stack] *, [data-gem-clip]):focus {
     @apply outline-none;
   }
   [data-gem-reverse] {

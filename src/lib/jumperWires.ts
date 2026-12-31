@@ -1,4 +1,4 @@
-import { announceOn, deskStore } from "./deskUnits";
+import { announceOn, arrowKeys, clamp, deskStore } from "./deskUnits";
 import { board, coveredHoles, holes, lightsLed } from "./hardwareModels";
 import { mode } from "./movableDesk";
 import { deskLight, shadowInk } from "./rayShadow";
@@ -850,6 +850,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
     if (!grab) return;
     const { wire, i } = grab;
     grab = null;
+    document.documentElement.style.removeProperty("cursor");
     wire.lifted = null;
     const plugged: string[] = [];
 
@@ -889,6 +890,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
     if (!grab) return;
     const { wire, before, bow } = grab;
     grab = null;
+    document.documentElement.style.removeProperty("cursor");
     wire.lifted = null;
     wire.ends = before;
     wire.bow = bow;
@@ -932,12 +934,15 @@ export function initializeJumperWires(canvas: HTMLElement) {
 
   window.addEventListener("pointerup", (event) => {
     if (grab?.id !== event.pointerId) return;
-    document.documentElement.style.removeProperty("cursor");
     putDown();
   });
 
   window.addEventListener("pointercancel", (event) => {
     if (grab?.id === event.pointerId) cancelGrab();
+  });
+
+  window.addEventListener("blur", () => {
+    if (grab && grab.id !== null) cancelGrab();
   });
 
   // Keyboard: Enter/Space picks an end up or puts it down; arrows move it a
@@ -974,12 +979,7 @@ export function initializeJumperWires(canvas: HTMLElement) {
         return;
       }
 
-      const step = {
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0],
-        ArrowUp: [0, -1],
-        ArrowDown: [0, 1],
-      }[event.key];
+      const step = arrowKeys[event.key];
 
       if (!step || !grab || grab.id !== null) return;
       event.preventDefault();
@@ -991,7 +991,11 @@ export function initializeJumperWires(canvas: HTMLElement) {
         { x: 0, y: 0 },
       ];
 
-      moveTo({ x: e.x + step[0]! * by, y: e.y + step[1]! * by });
+      // No further than the edge of the desk, to stay in reach.
+      moveTo({
+        x: clamp(e.x + step[0] * by, 0, canvas.clientWidth),
+        y: clamp(e.y + step[1] * by, 0, canvas.clientHeight),
+      });
     },
     true,
   );

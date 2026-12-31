@@ -47,8 +47,121 @@ export function clippedUnit(canvas: HTMLElement, item: HTMLElement) {
   return [...unit];
 }
 
-// Swinging
+// Measuring
 export type Vec = { x: number; y: number };
+
+const probes = new WeakMap<HTMLElement, HTMLElement[]>();
+
+/** Zero-sized probes at an element's top left, top right and bottom left. */
+export function cornerProbes(host: HTMLElement) {
+  let points = probes.get(host);
+
+  if (!points) {
+    points = [
+      [0, 0],
+      [100, 0],
+      [0, 100],
+    ].map(([x, y]) => {
+      const point = document.createElement("span");
+      point.setAttribute("aria-hidden", "true");
+
+      Object.assign(point.style, {
+        position: "absolute",
+        left: `${x}%`,
+        top: `${y}%`,
+        width: "0",
+        height: "0",
+        pointerEvents: "none",
+      });
+
+      host.append(point);
+      return point;
+    });
+
+    probes.set(host, points);
+  }
+
+  return points;
+}
+
+/** Those corners on screen, true even when it is rotated or mirrored. */
+export const cornersOf = (host: HTMLElement) =>
+  cornerProbes(host).map((point) => point.getBoundingClientRect()) as [
+    DOMRect,
+    DOMRect,
+    DOMRect,
+  ];
+
+/** Exact layout size: offsetWidth rounds to whole pixels and skews the frame. */
+export const sizeOf = (host: HTMLElement) => {
+  const style = getComputedStyle(host);
+  return [parseFloat(style.width) || 1, parseFloat(style.height) || 1] as const;
+};
+
+/** An element's local px → screen px, as it is drawn now. */
+export function frameOf(host: HTMLElement) {
+  const [o, a, b] = cornersOf(host);
+  const [w, h] = sizeOf(host);
+
+  return new DOMMatrix([
+    (a.x - o.x) / w,
+    (a.y - o.y) / w,
+    (b.x - o.x) / h,
+    (b.y - o.y) / h,
+    o.x,
+    o.y,
+  ]);
+}
+
+export const clamp = (value: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, value));
+
+// Moving
+/** The way each arrow key moves things. */
+export const arrowKeys: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** While something is held, scrolls the page whenever it is near the top or
+ * bottom edge, faster the closer it is. `heldAt` gives its place down the
+ * screen; `scrolled` is called each time the page has moved under it. Returns
+ * a function that stops it. */
+export function scrollNearEdges(heldAt: () => number, scrolled: () => void) {
+  const edge = 64;
+  let last = performance.now();
+  /** Distance too small to scroll yet: pages move by whole pixels. */
+  let owed = 0;
+
+  const step = (now: number) => {
+    frame = requestAnimationFrame(step);
+    // After a stall it carries on from where it was, without a jump.
+    const elapsed = Math.min(50, Math.max(0, now - last));
+    last = now;
+    const y = heldAt();
+    const past = y < edge ? y - edge : Math.max(0, y - innerHeight + edge);
+
+    if (!past) {
+      owed = 0;
+      return;
+    }
+
+    // Up to 1080px a second.
+    owed += Math.max(-1.08, Math.min(1.08, past * 0.012)) * elapsed;
+    const whole = Math.trunc(owed);
+    owed -= whole;
+    const before = scrollY;
+    if (whole) window.scrollBy(0, whole);
+    if (scrollY !== before) scrolled();
+  };
+
+  let frame = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(frame);
+}
+
+// Swinging
 
 /** A sheet dragged by one point: its turn so far (radians) and its motion. */
 export type Swing = {
@@ -174,6 +287,27 @@ export function tipUp(hand: Vec, turn: number, lift: number, stiffness = 1) {
   const length = Math.hypot(g.x, g.y);
   if (length < 1) return null;
   return `perspective(1600px) rotate3d(${(g.y / length).toFixed(4)}, ${(-g.x / length).toFixed(4)}, 0, ${(stiffness * liftTilt * lift).toFixed(3)}deg)`;
+}
+
+// Seeded randomness
+/** A number that is always the same for the same text. */
+export function textHash(text: string) {
+  let value = 2166136261;
+
+  for (const char of text)
+    value = Math.imul(value ^ char.charCodeAt(0), 16777619) >>> 0;
+
+  return value;
+}
+
+/** Random numbers (0 → 1) that always run the same for the same text. */
+export function seededRandom(text: string) {
+  let value = textHash(text);
+
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
 }
 
 // Saved state

@@ -1,4 +1,4 @@
-import { clippedUnit } from "./deskUnits";
+import { clippedUnit, frameOf } from "./deskUnits";
 import { deskRays, rayOpacity, shadowInk, toScreen } from "./rayShadow";
 
 /** Paper lying on a gem clip or a fridge magnet is lifted by it: the covering
@@ -7,7 +7,7 @@ import { deskRays, rayOpacity, shadowInk, toScreen } from "./rayShadow";
  *  - shading: the bump's height map (the hardware's silhouette, blurred into the
  *    paper's drape) is lit from several rays sampled across the light's disc and
  *    averaged; flat paper is neutral, brighter slopes get a white highlight and
- *    darker ones shadow ink (plain alpha painting, no blend modes);
+ *    darker ones black (plain alpha painting, no blend modes);
  *  - cast shadow: the raised paper casts onto the paper around it, its outline
  *    displaced along every sampled ray by the rise (Pshadow = P + ray·z).
  * A sheet being carried presses on nothing: dents form once it is put down.
@@ -107,62 +107,26 @@ export function initializeBumps(canvas: HTMLElement) {
     frame = requestAnimationFrame(update);
   };
 
-  for (const name of [
-    "desk:layout-changed",
-    "desk:holds-changed",
-    "desk:folder-toggle",
-    "desk:raise",
-  ])
+  // Things on the move report every frame. Working the dents out is slow, so
+  // it is done once as they leave the desk and again when they are put down.
+  let aloft: Element[] = [];
+
+  canvas.addEventListener("desk:layout-changed", () => {
+    const before = aloft;
+    aloft = [...canvas.querySelectorAll("[data-lifted], [data-dragging]")];
+
+    if (
+      !aloft.length ||
+      aloft.length !== before.length ||
+      aloft.some((element, i) => element !== before[i])
+    )
+      schedule();
+  });
+
+  for (const name of ["desk:holds-changed", "desk:folder-toggle", "desk:raise"])
     canvas.addEventListener(name, schedule);
 
   window.addEventListener("resize", schedule);
-
-  // Zero-sized probes give a host's local px → screen map, rotated or mirrored.
-  const probes = new WeakMap<HTMLElement, HTMLElement[]>();
-
-  const frameOf = (host: HTMLElement) => {
-    let points = probes.get(host);
-
-    if (!points) {
-      points = [
-        [0, 0],
-        [100, 0],
-        [0, 100],
-      ].map(([x, y]) => {
-        const point = document.createElement("span");
-        point.setAttribute("aria-hidden", "true");
-
-        Object.assign(point.style, {
-          position: "absolute",
-          left: `${x}%`,
-          top: `${y}%`,
-          width: "0",
-          height: "0",
-          pointerEvents: "none",
-        });
-
-        host.append(point);
-        return point;
-      });
-
-      probes.set(host, points);
-    }
-
-    const [o, a, b] = points.map((point) => point.getBoundingClientRect());
-
-    const style = getComputedStyle(host),
-      w = parseFloat(style.width) || 1,
-      h = parseFloat(style.height) || 1;
-
-    return new DOMMatrix([
-      (a!.x - o!.x) / w,
-      (a!.y - o!.y) / w,
-      (b!.x - o!.x) / h,
-      (b!.y - o!.y) / h,
-      o!.x,
-      o!.y,
-    ]);
-  };
 
   /** The folder's whole silhouette (the die-cut outline of each of its
    * faces, unioned) as a CSS clip path in `face`'s local px. Shut, the cover
@@ -370,7 +334,7 @@ export function initializeBumps(canvas: HTMLElement) {
       "color-interpolation-filters": "sRGB",
     };
 
-    const layer = (blend: string) => {
+    const layer = () => {
       const div = document.createElement("div");
       div.dataset.bumpLayer = "";
       div.setAttribute("aria-hidden", "true");
@@ -380,7 +344,6 @@ export function initializeBumps(canvas: HTMLElement) {
         inset: "0",
         overflow: "hidden",
         pointerEvents: "none",
-        mixBlendMode: blend,
         zIndex: "1000000",
       });
 
@@ -451,10 +414,9 @@ export function initializeBumps(canvas: HTMLElement) {
     });
 
     // Averaged light: 0.5 on flat paper. Above that, paint a white highlight;
-    // below, shadow ink, each more opaque the further from flat. No blend modes
+    // below, black, each more opaque the further from flat. No blend modes
     // (they silently fail inside 3D-transformed or separately composited layers).
-    const k = 0.45,
-      [ir, ig, ib] = [0, 0, 0];
+    const k = 0.45;
 
     shade.append(
       svgNode("feComposite", {
@@ -491,7 +453,7 @@ export function initializeBumps(canvas: HTMLElement) {
         in: "lit",
         type: "matrix",
         result: "lo",
-        values: `0 0 0 0 ${ir.toFixed(3)}  0 0 0 0 ${ig.toFixed(3)}  0 0 0 0 ${ib.toFixed(3)}  ${-2 * k} 0 0 0 ${k}`,
+        values: `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${-2 * k} 0 0 0 ${k}`,
       }),
     );
 
@@ -503,7 +465,7 @@ export function initializeBumps(canvas: HTMLElement) {
     );
 
     shade.append(both);
-    const shading = layer("normal");
+    const shading = layer();
     const shadeDefs = svgNode("defs", {});
     shadeDefs.append(shade);
     shading.svg.append(shadeDefs, body(shadeId));
@@ -561,7 +523,7 @@ export function initializeBumps(canvas: HTMLElement) {
       svgNode("feComposite", { in2: "fall", operator: "in" }),
     );
 
-    const casting = layer("normal");
+    const casting = layer();
     const castDefs = svgNode("defs", {});
     castDefs.append(cast);
     casting.svg.append(castDefs, body(castId));

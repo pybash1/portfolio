@@ -1,5 +1,6 @@
 import {
   announceOn,
+  arrowKeys,
   clippedUnit,
   deskStore,
   liftHeight,
@@ -7,6 +8,7 @@ import {
   pullSwing,
   raiseShadows,
   releaseSwing,
+  scrollNearEdges,
   startSwing,
   still,
   tipUp,
@@ -55,8 +57,9 @@ type Body = Swing & {
 // a window made narrow never overwrites the desktop arrangement.
 export const mode = () => (innerWidth >= 1024 ? "desktop" : "narrow");
 
+// Folder and pocket sheets are dragged on their own (deskSheets).
 const interactive =
-  "button,audio,video,input,textarea,select,summary,dialog,[contenteditable=true],[data-gem-clip],[data-desk-magnet]";
+  "button,audio,video,input,textarea,select,summary,dialog,[contenteditable=true],[data-gem-clip],[data-desk-magnet],[data-pocket-sheet],[data-folder-sheet]";
 
 export function initializeDesk(canvas: HTMLElement) {
   canvas.dataset.deskReady = "true";
@@ -76,7 +79,7 @@ export function initializeDesk(canvas: HTMLElement) {
   let suppressed: HTMLElement | null = null;
   let suppressUntil = 0;
   let layer = 30;
-  let frame = 0;
+  let stopScrolling = () => {};
   let resizeFrame = 0;
   const glides = new Map<HTMLElement, () => void>();
   // Reading mode owns the document's layer until its closing transition ends.
@@ -141,6 +144,43 @@ export function initializeDesk(canvas: HTMLElement) {
         ),
       ].map((element) => Number(element.style.zIndex) || 0),
     );
+
+  /** The middle of an item as it lies now, from the desk's top left corner. */
+  const middleOf = (item: HTMLElement): Vec => {
+    const r = item.getBoundingClientRect(),
+      desk = canvas.getBoundingClientRect();
+
+    return {
+      x: r.x + r.width / 2 - desk.x,
+      y: r.y + r.height / 2 - desk.y,
+    };
+  };
+
+  /** How far to move things lying together for all their middles to be on the
+   * desk: enough of each is then in sight to take hold of. */
+  const backOnDesk = (middles: Vec[]): Vec => {
+    const along = (values: number[], size: number) =>
+      Math.max(0, -Math.min(...values)) ||
+      Math.min(0, size - Math.max(...values));
+
+    return {
+      x: along(
+        middles.map(({ x }) => x),
+        canvas.clientWidth,
+      ),
+      y: along(
+        middles.map(({ y }) => y),
+        canvas.clientHeight,
+      ),
+    };
+  };
+
+  const moveBy = (members: HTMLElement[], by: Vec) => {
+    for (const member of members) {
+      const p = positions.get(member)!;
+      apply(member, { ...p, x: p.x + by.x, y: p.y + by.y });
+    }
+  };
 
   const notes = items.filter((item) =>
     item.querySelector("[data-sticky-note]"),
@@ -310,6 +350,18 @@ export function initializeDesk(canvas: HTMLElement) {
     }
 
     layer = topLayer();
+
+    // Saved off the desk, or on a larger one: whatever holds together comes
+    // back together.
+    if (!canvas.clientWidth) return;
+
+    for (const item of items) {
+      if (!saved[item.dataset.movableId!]) continue;
+      const off = backOnDesk([middleOf(item)]);
+      if (!off.x && !off.y) continue;
+      const unit = unitOf(item);
+      moveBy(unit, backOnDesk(unit.map(middleOf)));
+    }
   }
 
   for (const item of items) defaults.set(item, item.style.zIndex);
@@ -369,10 +421,23 @@ export function initializeDesk(canvas: HTMLElement) {
     };
   }
 
-  /** Set the body down with its grab point at `grab` (page px), turned `turn`. */
-  function place(body: Body, grab: Vec) {
-    for (const member of body.members) {
-      const centre = turned(member.centre, body.turn);
+  /** Set the body down with its grab point at `grab` (page px), turned `turn`,
+   * or as near as the desk's edges allow. Returns where that point ended up. */
+  function place(body: Body, to: Vec) {
+    const centres = body.members.map(({ centre }) => turned(centre, body.turn));
+    const desk = canvas.getBoundingClientRect();
+
+    const off = backOnDesk(
+      centres.map((centre) => ({
+        x: to.x + centre.x - desk.x,
+        y: to.y + centre.y - desk.y - window.scrollY,
+      })),
+    );
+
+    const grab = { x: to.x + off.x, y: to.y + off.y };
+
+    for (const [i, member] of body.members.entries()) {
+      const centre = centres[i]!;
 
       apply(member.item, {
         ...member.original,
@@ -390,6 +455,8 @@ export function initializeDesk(canvas: HTMLElement) {
         r: (member.original.r ?? 0) + (body.turn * 180) / Math.PI,
       });
     }
+
+    return grab;
   }
 
   /** Raise (or lower) the body: each sheet tips up toward the hand on a soft
@@ -471,25 +538,6 @@ export function initializeDesk(canvas: HTMLElement) {
     if (Math.abs(body.spin) > 0.01 || body.lift < 1) aimBody(body);
   }
 
-  function autoScroll() {
-    if (!drag?.started) return;
-    const edge = 64;
-
-    const speed =
-      drag.lastY < edge
-        ? -Math.ceil((edge - drag.lastY) / 5)
-        : drag.lastY > innerHeight - edge
-          ? Math.ceil((drag.lastY - innerHeight + edge) / 5)
-          : 0;
-
-    if (speed) {
-      window.scrollBy(0, Math.max(-18, Math.min(18, speed)));
-      updateDrag();
-    }
-
-    frame = requestAnimationFrame(autoScroll);
-  }
-
   function finish(cancelled = false) {
     if (!drag) return;
     const current = drag;
@@ -497,11 +545,12 @@ export function initializeDesk(canvas: HTMLElement) {
     clearTimeout(holdTimer);
     touchId = null;
     touchReady = false;
-    cancelAnimationFrame(frame);
+    stopScrolling();
     delete current.item.dataset.dragging;
     const pen = !!current.item.querySelector("[data-pen]");
 
-    if (!pen || cancelled || !current.started || still())
+    // Otherwise it stays lifted until it has slid to rest.
+    if (cancelled)
       for (const member of [
         current.item,
         ...current.group.map((entry) => entry.item),
@@ -576,8 +625,10 @@ export function initializeDesk(canvas: HTMLElement) {
 
       spin *= friction;
       body.turn += spin * dt;
-      grab = { x: grab.x + velocity.x * dt, y: grab.y + velocity.y * dt };
-      place(body, grab);
+      grab = place(body, {
+        x: grab.x + velocity.x * dt,
+        y: grab.y + velocity.y * dt,
+      });
 
       if (pen) {
         // Keep a tossed pen on the page and let it ricochet off its edges.
@@ -599,8 +650,7 @@ export function initializeDesk(canvas: HTMLElement) {
         else if (item.top > maxY) y = maxY - item.top;
 
         if (x || y) {
-          grab = { x: grab.x + x, y: grab.y + y };
-          place(body, grab);
+          grab = place(body, { x: grab.x + x, y: grab.y + y });
           if (x) velocity.x = -velocity.x * 0.65;
           if (y) velocity.y = -velocity.y * 0.65;
         }
@@ -712,7 +762,7 @@ export function initializeDesk(canvas: HTMLElement) {
 
         drag.item.setPointerCapture(event.pointerId);
         raise(drag.item);
-        frame = requestAnimationFrame(autoScroll);
+        stopScrolling = scrollNearEdges(() => drag!.lastY, updateDrag);
       }
 
       if (drag.started) {
@@ -820,7 +870,7 @@ export function initializeDesk(canvas: HTMLElement) {
           member.dataset.lifted = "";
 
         raise(drag.item);
-        frame = requestAnimationFrame(autoScroll);
+        stopScrolling = scrollNearEdges(() => drag!.lastY, updateDrag);
       }
 
       updateDrag();
@@ -903,12 +953,7 @@ export function initializeDesk(canvas: HTMLElement) {
     if (!item || !positions.has(item) || target !== item || documentFocused())
       return;
 
-    const delta = {
-      ArrowLeft: [-1, 0],
-      ArrowRight: [1, 0],
-      ArrowUp: [0, -1],
-      ArrowDown: [0, 1],
-    }[event.key];
+    const delta = arrowKeys[event.key];
 
     if (!delta) return;
     event.preventDefault();
@@ -922,15 +967,22 @@ export function initializeDesk(canvas: HTMLElement) {
 
     raise(item);
 
-    for (const member of unitOf(item)) {
-      const p = positions.get(member)!;
-      apply(member, {
-        ...p,
-        x: p.x + delta[0]! * step,
-        y: p.y + delta[1]! * step,
-      });
-    }
+    const unit = unitOf(item);
+    const by = { x: delta[0] * step, y: delta[1] * step };
 
+    const off = backOnDesk(
+      unit.map((member) => {
+        const middle = middleOf(member);
+        return { x: middle.x + by.x, y: middle.y + by.y };
+      }),
+    );
+
+    if (Math.hypot(by.x + off.x, by.y + off.y) < 1)
+      announce(
+        `${item.getAttribute("aria-label")?.split(". ")[0]} is at the edge of the desk.`,
+      );
+
+    moveBy(unit, { x: by.x + off.x, y: by.y + off.y });
     persist();
   });
 

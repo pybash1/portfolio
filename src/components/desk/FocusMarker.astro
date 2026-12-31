@@ -25,6 +25,7 @@
     LEAST = 28,
     SPACE = 6;
   let current: Element | null = null;
+  let frame = 0;
 
   const words = (element: Element) =>
     (element.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -83,20 +84,28 @@
     // Measured from inside the ring's border.
     tag.style.translate = `${left - x - marker.clientLeft}px ${top - y - marker.clientTop}px`;
 
-    requestAnimationFrame(follow);
+    frame = requestAnimationFrame(follow);
   };
 
-  document.addEventListener("focusin", ({ target }) => {
+  const mark = (target: EventTarget | null) => {
     if (!(target instanceof Element) || !target.matches(":focus-visible"))
       return;
-    const following = current !== null;
+    cancelAnimationFrame(frame);
     current = target;
     tag.textContent = describe(target);
     marker.hidden = false;
-    if (!following) follow();
-  });
+    follow();
+  };
+
+  document.addEventListener("focusin", ({ target }) => mark(target));
   document.addEventListener("focusout", () => {
+    cancelAnimationFrame(frame);
     current = null;
     marker.hidden = true;
   });
+
+  // Takes over from the browser's own outline (globals.css), along with
+  // anything focused before this ran.
+  document.documentElement.dataset.focusMarkerReady = "";
+  mark(document.activeElement);
 </script>

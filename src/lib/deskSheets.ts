@@ -1,5 +1,6 @@
 import {
   announceOn,
+  cornersOf,
   deskStore,
   liftShadows,
   pullSwing,
@@ -18,39 +19,10 @@ import { aimRayShadowsWithin } from "./rayShadow";
 const NEAR = 70;
 
 // Shared sheet measurement
-/** Corner probes give the sheet's true centre and turn on screen. */
-const probes = new WeakMap<HTMLElement, Map<string, HTMLElement>>();
-
-const probe = (host: HTMLElement, x: number, y: number) => {
-  let points = probes.get(host);
-  if (!points) probes.set(host, (points = new Map()));
-  let point = points.get(`${x},${y}`);
-
-  if (!point) {
-    point = document.createElement("span");
-    point.setAttribute("aria-hidden", "true");
-
-    Object.assign(point.style, {
-      position: "absolute",
-      left: `${x}%`,
-      top: `${y}%`,
-      width: "0",
-      height: "0",
-      pointerEvents: "none",
-    });
-
-    host.append(point);
-    points.set(`${x},${y}`, point);
-  }
-
-  const r = point.getBoundingClientRect();
-  return { x: r.x, y: r.y };
-};
-
+/** The sheet's true centre and turn on screen. */
 const measureSheet = (element: HTMLElement) => {
   const r = element.getBoundingClientRect();
-  const a = probe(element, 0, 0),
-    b = probe(element, 100, 0);
+  const [a, b] = cornersOf(element);
 
   return {
     x: r.x + r.width / 2,
@@ -68,8 +40,9 @@ type Held = Swing & { lift: number; lifted: number; shadows: LiftShadow[] };
  * in, in front of the others, when put down near home. Taken out, a sheet
  * keeps its place and angle on screen and gets its own desk layer, so it can
  * be covered or cover things like any sheet put down. Where each sheet is (at
- * home, or on the desk) and the home's order are saved. Keyboard: Enter takes
- * a focused sheet out beside the folder or puts it back. */
+ * home, or on the desk) and the home's order are saved. Each gets a button of
+ * its own for the keyboard, which takes it out beside the folder or puts it
+ * back. */
 const interactive = "[data-gem-clip], [data-desk-magnet], button";
 
 /** A sheet's centre in canvas px, and its turn in radians. */
@@ -97,6 +70,8 @@ type Home = {
   centre: (sheet: HTMLElement) => { x: number; y: number };
   /** Moves a sheet onto the desk, `width` wide if it was saved so. */
   takeOut: (sheet: HTMLElement, width?: number) => void;
+  /** Sizes a sheet that is out to the home as it is laid out now. */
+  fit?: (sheet: HTMLElement) => void;
   /** Undoes `takeOut`, before the sheet is stacked again. */
   release: (sheet: HTMLElement) => void;
   /** The sheets at home, back to front. */
@@ -109,6 +84,7 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
   const { sheets, idOf, nameOf, carrier } = home;
   const places = deskStore<Saved>(canvas, home.name);
   const order = deskStore<string[]>(canvas, `${home.name}-order`);
+  let saved = places.load() ?? {};
 
   const announce = (text: string) => announceOn(canvas, text);
   /** Sheets still sliding after being let go, and how to stop each. */
@@ -182,26 +158,25 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
   const save = () => {
     const box = canvas.getBoundingClientRect();
 
-    places.save(
-      Object.fromEntries(
-        sheets.filter(isOut).map((sheet) => {
-          const at = measureSheet(sheet);
-          const width = parseFloat(sheet.style.width);
+    saved = Object.fromEntries(
+      sheets.filter(isOut).map((sheet) => {
+        const at = measureSheet(sheet);
+        const width = parseFloat(sheet.style.width);
 
-          return [
-            idOf(sheet),
-            {
-              x: (at.x - box.left) / box.width,
-              y: (at.y - box.top) / box.height,
-              turn: at.turn,
-              z: Number(carrier(sheet).style.zIndex) || 0,
-              ...(width ? { width } : {}),
-            },
-          ];
-        }),
-      ),
+        return [
+          idOf(sheet),
+          {
+            x: (at.x - box.left) / box.width,
+            y: (at.y - box.top) / box.height,
+            turn: at.turn,
+            z: Number(carrier(sheet).style.zIndex) || 0,
+            ...(width ? { width } : {}),
+          },
+        ];
+      }),
     );
 
+    places.save(saved);
     order.save(home.stacked().map(idOf));
   };
 
@@ -213,6 +188,8 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
     centre: Vec;
     startX: number;
     startY: number;
+    lastX: number;
+    lastY: number;
     started: boolean;
     turn: number;
     held?: Held;
@@ -256,12 +233,7 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
   };
 
   /** Let go on the desk: a short slide, still turning, as other sheets do. */
-  const glide = (
-    sheet: HTMLElement,
-    held: Held,
-    centre: Vec,
-    turn: number,
-  ) => {
+  const glide = (sheet: HTMLElement, held: Held, centre: Vec, turn: number) => {
     let { velocity, spin } = releaseSwing(held, 700);
     let grab = held.pointer,
       time = performance.now(),
@@ -329,6 +301,8 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
         centre: { x: at.x - event.clientX, y: at.y - event.clientY },
         startX: event.clientX,
         startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
         started: false,
         turn: at.turn,
       };
@@ -339,6 +313,8 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
   window.addEventListener("pointermove", (event) => {
     if (!drag || event.pointerId !== drag.id) return;
     const { sheet } = drag;
+    drag.lastX = event.clientX;
+    drag.lastY = event.clientY;
     const grab = canvasPoint(event.clientX, event.clientY);
 
     if (!drag.started) {
@@ -360,10 +336,7 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
         turn: drag.turn,
       });
       drag.held = {
-        ...startSwing(
-          grab,
-          Math.sqrt(sheet.offsetWidth * sheet.offsetHeight),
-        ),
+        ...startSwing(grab, Math.sqrt(sheet.offsetWidth * sheet.offsetHeight)),
         lift: 0,
         lifted: performance.now(),
         // Its own shadow: its backing's, or the sheet's where it has none.
@@ -399,9 +372,9 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
     );
   });
 
-  const drop = (event: PointerEvent) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const { sheet, started, held, centre, turn } = drag;
+  const drop = () => {
+    if (!drag) return;
+    const { sheet, started, held, centre, turn, lastX, lastY } = drag;
     drag = null;
     if (!started) return;
 
@@ -410,7 +383,7 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
     delete sheet.dataset.dragging;
     sheet.removeAttribute("data-near-home");
 
-    if (nearHome(sheet, event.clientX, event.clientY)) {
+    if (nearHome(sheet, lastX, lastY)) {
       if (held) liftTo(sheet, held, 0);
       returnHome(sheet);
     } else {
@@ -423,8 +396,19 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
     save();
   };
 
-  window.addEventListener("pointerup", drop);
-  window.addEventListener("pointercancel", drop);
+  for (const name of ["pointerup", "pointercancel"] as const)
+    window.addEventListener(name, (event) => {
+      if (event.pointerId === drag?.id) drop();
+    });
+
+  // Switching windows mid-drag puts it down where it is.
+  window.addEventListener("blur", drop);
+
+  // Holding a sheet by one of its links doesn't open the link's menu.
+  canvas.addEventListener("contextmenu", (event) => {
+    if (drag && (event as PointerEvent).pointerType !== "mouse")
+      event.preventDefault();
+  });
 
   // A drag never follows a link or toggles the folder.
   canvas.addEventListener(
@@ -442,31 +426,40 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
     if (sheetAt(event.target)) event.preventDefault();
   });
 
-  // Keyboard: Enter takes a sheet out (beside the folder) or puts it back.
-  canvas.addEventListener("keydown", (event) => {
-    const sheet = event.target as HTMLElement;
-    if (!sheets.includes(sheet) || event.key !== "Enter") return;
-    event.preventDefault();
-    if (!home.ready()) return;
-
-    if (isOut(sheet)) returnHome(sheet);
-    else {
-      const at = home.beside(sheet);
-      layOnDesk(sheet, { ...canvasPoint(at.x, at.y), turn: at.turn });
-      putDown(sheet);
-    }
-
-    sheet.focus({ preventScroll: true });
-    save();
-  });
-
-  // Saved: sheets left out on the desk go back where they were.
-  const saved = places.load() ?? {};
-  const box = canvas.getBoundingClientRect();
-
+  // Keyboard: a sheet's button, as big as the sheet but clear of the pointer,
+  // takes it out (beside the folder) or puts it back.
   for (const sheet of sheets) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.dataset.sheetToggle = "";
+    toggle.className = "pointer-events-none absolute inset-0";
+    toggle.setAttribute(
+      "aria-label",
+      `${sheet.getAttribute("aria-label")}. Drag it out of the ${home.title} to read; Enter to take it out or put it back; Space to read it up close once it is out.`,
+    );
+
+    toggle.addEventListener("click", () => {
+      if (!home.ready()) return;
+
+      if (isOut(sheet)) returnHome(sheet);
+      else {
+        const at = home.beside(sheet);
+        layOnDesk(sheet, { ...canvasPoint(at.x, at.y), turn: at.turn });
+        putDown(sheet);
+      }
+
+      toggle.focus({ preventScroll: true });
+      save();
+    });
+
+    sheet.prepend(toggle);
+  }
+
+  /** Lays a sheet where it was saved, on the desk as big as it is now. */
+  const layAsSaved = (sheet: HTMLElement) => {
     const at = saved[idOf(sheet)];
-    if (!at || ![at.x, at.y, at.turn].every(Number.isFinite)) continue;
+    if (!at || ![at.x, at.y, at.turn].every(Number.isFinite)) return false;
+    const box = canvas.getBoundingClientRect();
 
     layOnDesk(
       sheet,
@@ -474,9 +467,35 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
       at.width,
     );
 
-    carrier(sheet).style.zIndex = String(at.z);
-    carrier(sheet).dataset.deskLayer = "";
-  }
+    return true;
+  };
+
+  // Saved: sheets left out on the desk go back where they were.
+  for (const sheet of sheets)
+    if (layAsSaved(sheet)) {
+      carrier(sheet).style.zIndex = String(saved[idOf(sheet)]!.z);
+      carrier(sheet).dataset.deskLayer = "";
+    }
+
+  // They keep their place on the desk as it is laid out for a new size.
+  let resizeFrame = 0;
+
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(resizeFrame);
+
+    resizeFrame = requestAnimationFrame(() => {
+      // Hidden below 1024px, the desk measures zero.
+      if (drag?.started || !canvas.clientWidth) return;
+      for (const stop of [...glides.values()]) stop();
+
+      for (const sheet of sheets.filter(isOut)) {
+        home.fit?.(sheet);
+        layAsSaved(sheet);
+      }
+
+      canvas.dispatchEvent(new CustomEvent("desk:layout-changed"));
+    });
+  });
 
   // Those at home, in the order they were left.
   home.stack(
@@ -489,6 +508,7 @@ function initializeSheets(canvas: HTMLElement, home: Home) {
   canvas.addEventListener("desk:reset", () => {
     sheets.forEach(putBack);
     home.stack(sheets);
+    saved = {};
     places.clear();
     order.clear();
   });
@@ -522,21 +542,15 @@ export function initializeFolderSheets(canvas: HTMLElement) {
     const known = homes.get(sheet);
     if (known) return known;
 
-    const leaf = sheet.closest<HTMLElement>("[data-folder-inside]")!;
     const frame = document.createElement("div");
     frame.dataset.sheetFrame = "";
-    const c = centre(sheet);
-    const scale = Number(sheet.dataset.outScale ?? 1);
 
     Object.assign(frame.style, {
       position: "absolute",
-      width: `${leaf.offsetWidth * scale}px`,
-      height: `${leaf.offsetHeight * scale}px`,
       pointerEvents: "none",
       containerType: "inline-size",
       // Ink colour is inherited from the folder; carry it out with the sheet.
       color: getComputedStyle(sheet).color,
-      transformOrigin: `${c.x * scale}px ${c.y * scale}px`,
     });
 
     // Its place in the leaf, empty, so the sheet knows where home is.
@@ -559,13 +573,23 @@ export function initializeFolderSheets(canvas: HTMLElement) {
     y: sheet.offsetTop + sheet.offsetHeight / 2,
   });
 
+  const leaf = papers.closest<HTMLElement>("[data-folder-inside]")!;
+
+  const fit = (sheet: HTMLElement) => {
+    const { frame } = frameFor(sheet);
+    const scale = Number(sheet.dataset.outScale ?? 1);
+    frame.style.width = `${leaf.offsetWidth * scale}px`;
+    frame.style.height = `${leaf.offsetHeight * scale}px`;
+    const c = centre(sheet);
+    frame.style.transformOrigin = `${c.x}px ${c.y}px`;
+  };
+
   initializeSheets(canvas, {
     name: "folder-sheets",
     title: "folder",
     sheets,
     idOf: (sheet) => sheet.dataset.folderSheet!,
-    nameOf: (sheet) =>
-      sheet.getAttribute("aria-label")?.split(".")[0] ?? "Folder sheet",
+    nameOf: (sheet) => sheet.getAttribute("aria-label") ?? "Folder sheet",
     ready: () =>
       folder.dataset.open === "true" && folder.dataset.animating !== "true",
     spot: (sheet) => frameFor(sheet).place,
@@ -592,7 +616,9 @@ export function initializeFolderSheets(canvas: HTMLElement) {
       sheet.style.rotate = "none";
       frame.append(sheet);
       canvas.append(frame);
+      fit(sheet);
     },
+    fit,
     release: (sheet) => {
       const { place, frame } = frameFor(sheet);
       place.remove();
@@ -639,7 +665,7 @@ export function initializeJournalPocket(canvas: HTMLElement) {
     name: "journal",
     title: "evidence pocket",
     sheets,
-    idOf: (sheet) => sheet.dataset.slot!,
+    idOf: (sheet) => sheet.dataset.entry!,
     nameOf: (sheet) =>
       sheet.querySelector("h3")?.textContent?.trim() ?? "Journal entry",
     ready: () => true,
@@ -687,9 +713,6 @@ export function initializeJournalPocket(canvas: HTMLElement) {
  * it is. Hardware attached to the folder itself (clips on its edges, magnets
  * on its faces) folds with it as before. */
 export function initializeFolderClose(canvas: HTMLElement) {
-  // Things shut in by earlier versions are let out.
-  deskStore(canvas, "pocket").clear();
-
   const zOf = (element: Element) =>
     Number(getComputedStyle(element).zIndex) || 0;
 

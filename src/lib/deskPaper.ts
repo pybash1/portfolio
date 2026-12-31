@@ -1,5 +1,12 @@
 // Turning sheets over
-import { announceOn, clippedUnit, deskStore } from "./deskUnits";
+import {
+  announceOn,
+  clippedUnit,
+  deskStore,
+  frameOf,
+  sizeOf,
+  still,
+} from "./deskUnits";
 import { aimRayShadowsWithin, lightingTransform, toScreen } from "./rayShadow";
 
 /** Turning a clipped stack over. When the map flips, everything clipped to it
@@ -26,61 +33,10 @@ export function initializeTurnover(canvas: HTMLElement) {
   let turns: Record<string, Turn> = {};
   const turning = new Set<HTMLElement>();
 
-  // Zero-sized probes give the item's full on-screen frame (with any turn applied).
-  const probes = new WeakMap<HTMLElement, HTMLElement[]>();
-
   /** Centred local px → screen px, for the item as currently drawn. */
-  const frameOf = (item: HTMLElement) => {
-    let points = probes.get(item);
-
-    if (!points) {
-      points = [
-        [0, 0],
-        [100, 0],
-        [0, 100],
-      ].map(([x, y]) => {
-        const point = document.createElement("span");
-        point.setAttribute("aria-hidden", "true");
-
-        Object.assign(point.style, {
-          position: "absolute",
-          left: `${x}%`,
-          top: `${y}%`,
-          width: "0",
-          height: "0",
-          pointerEvents: "none",
-        });
-
-        item.append(point);
-        return point;
-      });
-
-      probes.set(item, points);
-    }
-
-    const [o, a, b] = points.map((point) => point.getBoundingClientRect());
+  const centredFrame = (item: HTMLElement) => {
     const [w, h] = sizeOf(item);
-
-    const m = new DOMMatrix([
-      (a!.x - o!.x) / w,
-      (a!.y - o!.y) / w,
-      (b!.x - o!.x) / h,
-      (b!.y - o!.y) / h,
-      o!.x,
-      o!.y,
-    ]);
-
-    return m.translate(w / 2, h / 2);
-  };
-
-  // Exact layout size: offsetWidth rounds to whole pixels and skews the frame.
-  const sizeOf = (item: HTMLElement) => {
-    const style = getComputedStyle(item);
-
-    return [
-      parseFloat(style.width) || 1,
-      parseFloat(style.height) || 1,
-    ] as const;
+    return frameOf(item).translate(w / 2, h / 2);
   };
 
   const turnOf = (item: HTMLElement) => {
@@ -202,7 +158,7 @@ export function initializeTurnover(canvas: HTMLElement) {
     const state: Member[] = members.map((item) => ({
       item,
       from: turnOf(item),
-      frame: frameOf(item),
+      frame: centredFrame(item),
       back: item.dataset.turnedOver === "true",
     }));
 
@@ -422,7 +378,7 @@ export function initializeTurnover(canvas: HTMLElement) {
       return;
     }
 
-    const frame = frameOf(item);
+    const frame = centredFrame(item);
 
     const centre = frame.transformPoint(new DOMPoint(0, 0)),
       up = frame.transformPoint(new DOMPoint(0, 1));
@@ -497,24 +453,98 @@ export function initializeDeskFocus(canvas: HTMLElement) {
     background: "rgb(10 10 10 / .55)",
     opacity: "0",
     pointerEvents: "none",
-    transition: `opacity ${DURATION}ms ease`,
   });
   // Inside the desk (its own stacking context), just under the open sheet.
   canvas.append(veil);
 
-  let open: { item: HTMLElement; transform: string; z: string } | null = null;
+  let open: {
+    item: HTMLElement;
+    transform: string;
+    z: string;
+    release: () => void;
+  } | null = null;
   let busy = false;
+  let timer = 0;
 
   const announce = (text: string) => announceOn(canvas, text);
+
+  /** How the next move goes, and how long it takes: with reduced motion, at once. */
+  const pace = (item: HTMLElement) => {
+    const duration = still() ? 0 : DURATION;
+    item.style.transition = `transform ${duration}ms ${EASE}`;
+    veil.style.transition = `opacity ${duration}ms ease`;
+    return duration;
+  };
+
+  /** The sheet that is read. One out of the folder travels in a frame as big as
+   * the folder's leaf. */
+  const bodyOf = (item: HTMLElement) =>
+    item.querySelector<HTMLElement>(
+      ":scope[data-sheet-frame] > [data-folder-sheet]",
+    ) ?? item;
+
+  /** Keeps the keyboard and screen readers to an open sheet. Returns what lets
+   * them out again, back to where they were. */
+  const hold = (item: HTMLElement) => {
+    const sheet = bodyOf(item);
+    const before = document.activeElement;
+    const undo: (() => void)[] = [];
+
+    const silence = (element: HTMLElement) => {
+      if (element.inert) return;
+      element.inert = true;
+      undo.push(() => (element.inert = false));
+    };
+
+    const swap = (element: Element, name: string, value: string) => {
+      const old = element.getAttribute(name);
+      element.setAttribute(name, value);
+      undo.push(() =>
+        old === null
+          ? element.removeAttribute(name)
+          : element.setAttribute(name, old),
+      );
+    };
+
+    // Everything beside it, all the way up; the desk still announces.
+    for (
+      let inside: HTMLElement = item;
+      inside.parentElement && inside !== document.body;
+      inside = inside.parentElement
+    )
+      for (const other of inside.parentElement.children)
+        if (
+          other instanceof HTMLElement &&
+          other !== inside &&
+          other !== veil &&
+          !other.matches("[data-desk-announcement]")
+        )
+          silence(other);
+
+    // Clips and wires are SVG, which can't be inert; those on the sheet, and
+    // its magnets, stay where they are while it is read.
+    for (const piece of canvas.querySelectorAll(
+      "svg[tabindex], svg [tabindex], [data-desk-magnet]",
+    )) {
+      swap(piece, "tabindex", "-1");
+      swap(piece, "aria-hidden", "true");
+    }
+
+    const toggle = sheet.querySelector<HTMLElement>("[data-sheet-toggle]");
+    if (toggle) silence(toggle);
+    sheet.focus({ preventScroll: true });
+
+    return () => {
+      for (const step of undo.reverse()) step();
+      if (before instanceof HTMLElement && before !== document.body)
+        before.focus({ preventScroll: true });
+    };
+  };
 
   /** The extra transform that centres the item, upright, at reading size. */
   const lift = (item: HTMLElement) => {
     const turn = parseFloat(getComputedStyle(item).rotate) || 0;
-    // A folder sheet out on the desk travels in a frame as big as the
-    // folder's leaf; it is the sheet that is read and centred.
-    const body = item.matches("[data-sheet-frame]")
-      ? item.querySelector<HTMLElement>("[data-folder-sheet]")!
-      : item;
+    const body = bodyOf(item);
     const r = body.getBoundingClientRect();
     // Sheets printed sideways (the business card) opt in to turning further
     // so their print reads level; the fit then uses the turned dimensions.
@@ -546,48 +576,67 @@ export function initializeDeskFocus(canvas: HTMLElement) {
   };
 
   const show = (item: HTMLElement) => {
-    if (busy || open) return;
+    if (busy || open || item.dataset.turning !== undefined) return;
     busy = true;
 
-    open = { item, transform: item.style.transform, z: item.style.zIndex };
+    open = {
+      item,
+      transform: item.style.transform,
+      z: item.style.zIndex,
+      release: hold(item),
+    };
     item.dataset.focused = "true";
     // Up close nothing casts or dents (see globals.css, deskBumps).
     canvas.dataset.deskFocused = "";
     item.style.zIndex = "2147483001";
-    item.style.transition = `transform ${DURATION}ms ${EASE}`;
+    const duration = pace(item);
     item.style.transform = `${lift(item)} ${open.transform}`.trim();
 
     veil.style.pointerEvents = "auto";
     veil.style.opacity = "1";
 
-    setTimeout(() => (busy = false), DURATION);
+    timer = window.setTimeout(() => (busy = false), duration);
     announce(
-      `${item.getAttribute("aria-label") ?? "Document"} brought up close. Escape to put it back.`,
+      `${bodyOf(item).getAttribute("aria-label") ?? "Document"} brought up close. Escape to put it back.`,
     );
+  };
+
+  /** Back exactly as it lay, at once. */
+  const putDown = () => {
+    if (!open) return;
+    clearTimeout(timer);
+
+    const { item, transform, z, release } = open;
+    open = null;
+    busy = false;
+    item.style.removeProperty("transition");
+    item.style.transform = transform;
+    item.style.zIndex = z;
+    delete item.dataset.focused;
+    delete canvas.dataset.deskFocused;
+    veil.style.opacity = "0";
+    veil.style.pointerEvents = "none";
+    release();
+    // Dents were not tracked while it was up: work out what lies over what
+    // again, now that everything is back where it was.
+    canvas.dispatchEvent(new CustomEvent("desk:layout-changed"));
   };
 
   const hide = () => {
     if (busy || !open) return;
     busy = true;
 
-    const { item, transform, z } = open;
-    open = null;
-    item.style.transform = transform;
+    const duration = pace(open.item);
+    open.item.style.transform = open.transform;
     veil.style.opacity = "0";
     veil.style.pointerEvents = "none";
 
-    setTimeout(() => {
-      item.style.removeProperty("transition");
-      if (!transform) item.style.removeProperty("transform");
-      item.style.zIndex = z;
-      delete item.dataset.focused;
-      delete canvas.dataset.deskFocused;
-      busy = false;
-      // Dents were not tracked while it was up: work out what lies over what
-      // again, now that everything is back where it was.
-      canvas.dispatchEvent(new CustomEvent("desk:layout-changed"));
-    }, DURATION);
+    timer = window.setTimeout(putDown, duration);
   };
+
+  // Captured, so the sheet is down before anything else on the desk resets:
+  // they measure where things lie, and give it its first place and layer.
+  canvas.addEventListener("desk:reset", putDown, { capture: true });
 
   canvas.addEventListener("click", (event) => {
     if (event.defaultPrevented) return;
@@ -616,7 +665,7 @@ export function initializeDeskFocus(canvas: HTMLElement) {
 
   veil.addEventListener("click", hide);
 
-  // Enter on a focused document opens it (Escape closes).
+  // Enter on a focused document opens it (Escape closes), or turns it face-up.
   canvas.addEventListener("keydown", (event) => {
     const item = event.target as HTMLElement;
 
@@ -627,14 +676,29 @@ export function initializeDeskFocus(canvas: HTMLElement) {
       !item.querySelector(skip)
     ) {
       event.preventDefault();
-      show(item);
+
+      if (item.dataset.turnedOver)
+        item.querySelector<HTMLElement>("[data-turn-back]")?.click();
+      else show(item);
+    }
+
+    // Space on the button of a sheet taken out of the folder or its pocket;
+    // Enter puts those back (deskSheets.ts).
+    if (event.key === " " && !open && item.matches?.("[data-out] > button")) {
+      event.preventDefault();
+      show(
+        item.closest<HTMLElement>("[data-sheet-frame], [data-pocket-sheet]")!,
+      );
     }
   });
 
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && open) {
+    if (!open || event.defaultPrevented) return;
+
+    // Space would scroll the page away from under it.
+    if (event.key === "Escape" || event.key === " ") {
       event.preventDefault();
-      hide();
+      if (!event.repeat) hide();
     }
   });
 
