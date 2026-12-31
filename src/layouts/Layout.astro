@@ -11,14 +11,6 @@ interface Props {
 const { title, description, font = "Balete-Latin" } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = new URL("/og.jpg", Astro.site);
-
-// Without JavaScript only this is shown. The template is left open on purpose:
-// it takes in the rest of the page, so none of it is drawn or downloaded.
-const withoutScripts = `
-  <main class="grid min-h-dvh place-items-center px-6 text-center text-[24px] leading-tight">
-    <h1>This site won’t work without JavaScript.</h1>
-  </main>
-  <template>`;
 ---
 
 <!doctype html>
@@ -55,50 +47,6 @@ const withoutScripts = `
     <slot name="head" />
   </head>
   <body class="min-h-dvh overflow-x-clip">
-    <noscript set:html={withoutScripts} />
     <slot />
-    <script is:inline>
-      (() => {
-        const serials = document.querySelectorAll("[data-ticket-serial]");
-        const showCount = (count) => {
-          if (Number.isSafeInteger(count) && count >= 0)
-            for (const serial of serials)
-              serial.textContent = `NO. ${String(count).padStart(6, "0")}`;
-        };
-
-        try {
-          const cached = localStorage.getItem("portfolio-visitor-count");
-          if (cached !== null) showCount(Number(cached));
-        } catch {
-          // The ticket still has its numeric fallback.
-        }
-
-        window.addEventListener(
-          "load",
-          () => {
-            void fetch("/api/visitor-count", {
-              method: "POST",
-              cache: "no-store",
-            })
-              .then((response) => (response.ok ? response.json() : null))
-              .then((result) => {
-                if (!Number.isSafeInteger(result?.count) || result.count < 0)
-                  return;
-                showCount(result.count);
-                try {
-                  localStorage.setItem(
-                    "portfolio-visitor-count",
-                    String(result.count),
-                  );
-                } catch {
-                  // Browser storage is optional.
-                }
-              })
-              .catch(() => {});
-          },
-          { once: true },
-        );
-      })();
-    </script>
   </body>
 </html>
