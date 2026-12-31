@@ -179,9 +179,10 @@ const nominal = (folderHeight * 2000) / 700;
         </div>
         <FolderStock back reverse />
       </div>
+      <!-- Hidden once the leaf shows its outside: Safari draws it regardless. -->
       <div
         data-folder-inside
-        class="absolute inset-0 isolate [container-type:inline-size] [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] [&>[data-paper-backing]]:filter-none"
+        class="[[data-leaf-facing=closed]>&]:invisible absolute inset-0 isolate [container-type:inline-size] [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] [&>[data-paper-backing]]:filter-none"
       >
         <FolderStock back />
         <div
@@ -201,7 +202,7 @@ const nominal = (folderHeight * 2000) / 700;
             role="group"
             tabindex="-1"
             aria-label="Surveillance log sheet"
-            class="data-near-home:opacity-85 pointer-events-auto absolute left-[7%] top-[-12%] h-[88%] w-[77%] cursor-grab touch-none select-none rotate-[-.5deg] group-data-[fold-rest=closed]/folder:visible"
+            class="data-near-home:opacity-85 pointer-events-auto absolute left-[7%] top-[-12%] h-[88%] w-[77%] cursor-grab touch-none select-none rotate-[-.5deg] [[data-leaf-facing=open]_&]:group-data-[fold-rest=closed]/folder:visible"
           />
           <Motive
             data-folder-sheet="record"
@@ -322,7 +323,7 @@ const nominal = (folderHeight * 2000) / 700;
       </div>
       <div
         data-folder-inside
-        class="absolute inset-0 isolate [container-type:inline-size] [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] [&>[data-paper-backing]]:filter-none"
+        class="[[data-leaf-facing=closed]>&]:invisible absolute inset-0 isolate [container-type:inline-size] [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] [&>[data-paper-backing]]:filter-none"
       >
         <FolderStock />
         <div

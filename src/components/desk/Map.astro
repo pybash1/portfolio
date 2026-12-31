@@ -61,10 +61,11 @@ const foldPositions = [33.3, 66.7] as const;
         data-clip-surface
         class="relative transition-transform duration-700 [transform-style:preserve-3d] group-data-[side=back]/sheet:[transform:rotateY(180deg)] motion-reduce:transition-none"
       >
+        <!-- The side facing away is hidden outright: Safari draws parts of it regardless. -->
         <div
           data-map-front
           data-lazy-images
-          class="relative [backface-visibility:hidden]"
+          class="relative [backface-visibility:hidden] group-data-[facing=back]/sheet:invisible"
           aria-hidden="false"
         >
           <IndiaAtlas />
@@ -85,7 +86,7 @@ const foldPositions = [33.3, 66.7] as const;
           data-map-back
           aria-hidden="true"
           inert
-          class="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]"
+          class="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] group-data-[facing=front]/sheet:invisible"
         >
           <img
             data-src="/maps/atlas-paper-back.webp"
