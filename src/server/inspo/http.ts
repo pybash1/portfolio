@@ -58,9 +58,41 @@ export function json(value: unknown, status = 200): Response {
   });
 }
 
+/** Logs what failed and why, without what an error may quote: addresses,
+ * credentials, names or item contents. */
+export function logError(what: string, error: unknown): void {
+  const kinds: string[] = [];
+  let reason = "";
+  // The first cause says the most; what wraps it can hold a query's values.
+  for (let at = error; at instanceof Error && kinds.length < 5; at = at.cause) {
+    const { code, $metadata } = at as {
+      code?: unknown;
+      $metadata?: { httpStatusCode?: number };
+    };
+    kinds.push(
+      [at.name, code, $metadata?.httpStatusCode].filter(Boolean).join(" "),
+    );
+    reason = at.message;
+  }
+  reason = reason
+    .split("\n")[0]!
+    .replace(/\w+:\/\/\S+/g, "[url]")
+    .replace(/"[^"]*"|'[^']*'|`[^`]*`/g, "[value]")
+    .replace(
+      /\S+@\S+|[\w-]+(?:\.[\w-]+)+|[\da-f]*:[\da-f]*:[\da-f:]*/gi,
+      "[address]",
+    )
+    .replace(/[\w+/=-]{24,}/g, "[value]")
+    .slice(0, 200);
+  console.error(
+    `[inspo] ${what}: ${kinds.join(" < ") || "unknown"}. ${reason}`,
+  );
+}
+
 export function editorError(error: unknown): Response {
   if (error instanceof EditorError)
     return json({ error: error.message }, error.status);
+  logError("A request failed", error);
   // Provider errors can contain credentials or internal request details.
   return json(
     { error: "The item couldn’t be saved right now. Please try again." },

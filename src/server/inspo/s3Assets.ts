@@ -5,6 +5,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { dangerouslyDeleteBySrcImage } from "@vercel/functions";
 import { EditorError, env } from "./http";
 
 const assetName = /^[\da-f-]{36}\.(webp|woff2?|ttf|otf)$/;
@@ -78,7 +79,17 @@ export function inspoAssetKey(src: string): string | null {
 
 export async function deleteInspoAsset(key: string): Promise<void> {
   const { client, bucket } = s3();
-  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }), {
+    abortSignal: AbortSignal.timeout(5_000),
+  });
+}
+
+/** Clears a deleted file's thumbnails from Vercel, or throws. Copies of the
+ * file itself expire within a day (see `uploadInspoAsset`). */
+export async function purgeInspoAsset(src: string): Promise<void> {
+  // Files on the site's own asset route have no thumbnails.
+  if (src.startsWith("/")) return;
+  await dangerouslyDeleteBySrcImage(src);
 }
 
 export async function uploadInspoAsset(
@@ -97,7 +108,8 @@ export async function uploadInspoAsset(
       Key: `inspo/${name}`,
       Body: bytes,
       ContentType: contentType,
-      CacheControl: "public, max-age=31536000, immutable",
+      // A day at most, so a deleted file doesn't stay in caches for long.
+      CacheControl: "public, max-age=86400",
     }),
   );
   return url;

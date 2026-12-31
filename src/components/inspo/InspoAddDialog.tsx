@@ -29,6 +29,9 @@ import {
   textButton,
 } from "./ui";
 
+/** `dismissed`: the form that sent the item was closed before it was saved. */
+type OnAdded = (item: InspoItem, dismissed: boolean) => void;
+
 // --- Dialog ---
 
 export default function InspoAddDialog({
@@ -37,7 +40,7 @@ export default function InspoAddDialog({
   initialError = "",
 }: {
   onClose: () => void;
-  onAdded: (item: InspoItem) => void;
+  onAdded: OnAdded;
   initialError?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -74,7 +77,8 @@ export default function InspoAddDialog({
       const { url } = await editorRequest<{ url: string }>("auth/login", {
         method: "POST",
       });
-      window.location.assign(url);
+      // Closed in the meantime, it no longer leads anywhere.
+      if (dialogRef.current) window.location.assign(url);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Sign-in failed.");
     } finally {
@@ -171,7 +175,7 @@ export default function InspoAddDialog({
 
 // --- Item form ---
 
-function InspoItemForm({ onAdded }: { onAdded: (item: InspoItem) => void }) {
+function InspoItemForm({ onAdded }: { onAdded: OnAdded }) {
   const [kind, setKind] = useState<EditorKind>("url");
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState<string | null>(null);
@@ -256,7 +260,8 @@ function InspoItemForm({ onAdded }: { onAdded: (item: InspoItem) => void }) {
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const field = (name: string) => String(data.get(name) ?? "");
     const fields: EditorFields = (() => {
       switch (kind) {
@@ -272,8 +277,10 @@ function InspoItemForm({ onAdded }: { onAdded: (item: InspoItem) => void }) {
           return { kind, text: field("text") };
         case "quote":
           return { kind, text: field("text"), author: field("author") };
-        case "email":
-          return { kind, text: field("text"), from: field("from") };
+        case "email": {
+          const from = field("from");
+          return { kind, text: field("text"), ...(from ? { from } : {}) };
+        }
         case "tweet":
         case "embed":
           return { kind, url };
@@ -291,6 +298,8 @@ function InspoItemForm({ onAdded }: { onAdded: (item: InspoItem) => void }) {
     })();
     setSaving(true);
     setError("");
+    // Closing the editor or signing out doesn't stop a save, which may already
+    // be done. It finishes in the background, and leaves alone what is open by then.
     try {
       const { item } = await editorRequest<{ item: InspoItem }>("items", {
         method: "POST",
@@ -300,13 +309,14 @@ function InspoItemForm({ onAdded }: { onAdded: (item: InspoItem) => void }) {
           ...(kind === "url" && preview ? { preview } : {}),
         }),
       });
-      onAdded(item);
+      onAdded(item, !form.isConnected);
     } catch (reason) {
-      setError(
+      const message =
         reason instanceof Error
           ? reason.message
-          : "This item couldn’t be saved.",
-      );
+          : "This item couldn’t be saved.";
+      if (form.isConnected) setError(message);
+      else window.alert(`The item you were adding wasn’t saved. ${message}`);
     } finally {
       setSaving(false);
     }
@@ -451,6 +461,12 @@ function InspoItemForm({ onAdded }: { onAdded: (item: InspoItem) => void }) {
               maxLength={20000}
               required
             />
+            {kind === "email" && (
+              <small className={hint}>
+                Everything you paste is published, including any names,
+                addresses and signatures.
+              </small>
+            )}
           </label>
         )}
         {kind === "quote" && (
@@ -461,14 +477,17 @@ function InspoItemForm({ onAdded }: { onAdded: (item: InspoItem) => void }) {
         )}
         {kind === "email" && (
           <label className={field}>
-            From address
+            From address (optional)
             <input
               className={control}
               name="from"
               type="email"
               maxLength={254}
-              required
             />
+            <small className={hint}>
+              Anyone can see this address on the board. Leave it empty to keep
+              it private.
+            </small>
           </label>
         )}
       </fieldset>

@@ -45,8 +45,6 @@ export function InspoCard({
       data-inspo-id={item.id}
       style={
         {
-          "--item-x": `${item.position.x}px`,
-          "--item-y": `${item.position.y}px`,
           "--item-width": `${item.position.width}px`,
         } as CSSProperties
       }
@@ -216,7 +214,7 @@ function InspoContent({
   }
 
   if (item.kind === "embed" && embed && socialEmbed(embed.url)) {
-    return <SocialEmbed item={item} expanded={expanded} />;
+    return <SocialEmbed item={item} />;
   }
 
   if (expanded && "mediaSrc" in item && item.mediaSrc) {
@@ -339,7 +337,7 @@ function InspoContent({
         >
           {item.kind === "quote" ? (
             <blockquote
-              className={`font-[Georgia,serif] leading-[1.24] font-normal tracking-[-0.025em] ${
+              className={`${clamp} font-[Georgia,serif] leading-[1.24] font-normal tracking-[-0.025em] ${
                 expanded
                   ? "text-[clamp(28px,5vw,44px)]"
                   : "text-[31px] max-md:text-[25px] max-xs:text-[31px]"
@@ -392,60 +390,9 @@ const linkText = "mt-[18px] text-[15px]/[1.6] wrap-anywhere";
 
 // --- Social embed ---
 
-function SocialEmbed({
-  item,
-  expanded,
-}: {
-  item: InspoItem;
-  expanded: boolean;
-}) {
+function SocialEmbed({ item }: { item: InspoItem }) {
   const social =
     "embed" in item && item.embed ? socialEmbed(item.embed.url) : null;
-  const [showTimeline, setShowTimeline] = useState(false);
-  const [timelineFailed, setTimelineFailed] = useState(false);
-  const timelineRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!showTimeline || social?.provider !== "x") return undefined;
-    const container = timelineRef.current;
-    if (!container) return undefined;
-
-    const load = () => {
-      const widgets = (
-        window as Window & {
-          twttr?: { widgets?: { load: (element: HTMLElement) => void } };
-        }
-      ).twttr?.widgets;
-      if (widgets) widgets.load(container);
-      else setTimelineFailed(true);
-    };
-    const script = document.querySelector<HTMLScriptElement>(
-      'script[data-inspo-x-widget="true"]',
-    );
-    if (script) {
-      if (script.dataset.loaded === "true") load();
-      else script.addEventListener("load", load, { once: true });
-      return () => script.removeEventListener("load", load);
-    }
-    const added = document.createElement("script");
-    added.src = "https://platform.twitter.com/widgets.js";
-    added.async = true;
-    added.dataset.inspoXWidget = "true";
-    added.addEventListener(
-      "load",
-      () => {
-        added.dataset.loaded = "true";
-        load();
-      },
-      { once: true },
-    );
-    added.addEventListener("error", () => setTimelineFailed(true), {
-      once: true,
-    });
-    document.head.appendChild(added);
-    return undefined;
-  }, [showTimeline, social?.provider]);
-
   if (!social || item.kind !== "embed") return null;
 
   return (
@@ -460,27 +407,6 @@ function SocialEmbed({
         <p className="mt-3 text-[13px] leading-normal text-inspo-muted">
           {item.title}
         </p>
-      )}
-      {expanded && social.provider === "x" && (
-        <>
-          {!showTimeline && (
-            <button
-              className={loadButton}
-              onClick={() => setShowTimeline(true)}
-            >
-              Load X timeline
-            </button>
-          )}
-          {showTimeline && (
-            <div ref={timelineRef} className="mt-5 max-h-[560px] overflow-auto">
-              <a className="twitter-timeline" href={social.url}>
-                {timelineFailed
-                  ? `Open ${social.name} on X`
-                  : `Posts by ${social.name}`}
-              </a>
-            </div>
-          )}
-        </>
       )}
     </div>
   );

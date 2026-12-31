@@ -20,8 +20,8 @@ interface BaseItem {
   id: string;
   title: string;
   source?: { url: string; label: string };
-  /** World coordinates in pixels. Change these to compose the canvas. */
-  position: { x: number; y: number; width: number };
+  /** The card's width in pixels. Where it goes is picked on each visit (canvas.ts). */
+  position: { width: number };
 }
 
 export interface PreviewImage {

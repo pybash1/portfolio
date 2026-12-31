@@ -7,10 +7,6 @@ import { EditorError, env } from "./http";
 
 export const ownerCookie = "inspo-owner";
 const sessionSeconds = 60 * 60 * 8;
-interface OwnerIdentity {
-  sub: string;
-  username: string;
-}
 
 function oidcSettings() {
   return {
@@ -88,9 +84,9 @@ function readPayload(purpose: string, token: string | undefined): unknown {
   }
 }
 
-function assertOwner(identity: OwnerIdentity): void {
+function assertOwner(sub: string): void {
   const { ownerSub } = oidcSettings();
-  if (!ownerSub || identity.sub !== ownerSub) {
+  if (!ownerSub || sub !== ownerSub) {
     throw new EditorError(
       "This Authentik account doesn’t have owner access.",
       403,
@@ -98,13 +94,13 @@ function assertOwner(identity: OwnerIdentity): void {
   }
 }
 
-export function createOwnerSession(identity: OwnerIdentity): string {
+export function createOwnerSession(sub: string): string {
   if (!ownerConfigured())
     throw new EditorError("Owner access has not been configured yet.", 503);
-  assertOwner(identity);
+  assertOwner(sub);
   const { issuer, clientId } = oidcSettings();
   return sealPayload("owner-session-v2", {
-    ...identity,
+    sub,
     issuer,
     clientId,
     expires: Date.now() + sessionSeconds * 1000,
@@ -121,8 +117,6 @@ export function checkOwnerSession(token: string | undefined): boolean {
     session === null ||
     !("sub" in session) ||
     typeof session.sub !== "string" ||
-    !("username" in session) ||
-    typeof session.username !== "string" ||
     !("expires" in session) ||
     typeof session.expires !== "number" ||
     !("issuer" in session) ||
@@ -138,7 +132,7 @@ export function checkOwnerSession(token: string | undefined): boolean {
   )
     return false;
   try {
-    assertOwner({ sub: session.sub, username: session.username });
+    assertOwner(session.sub);
     return true;
   } catch {
     return false;
@@ -268,11 +262,12 @@ export function readLoginTransaction(
   };
 }
 
+/** Returns the owner's Authentik subject ID, or refuses anyone else. */
 export async function finishLogin(
   config: client.Configuration,
   url: URL,
   transaction: LoginTransaction,
-): Promise<OwnerIdentity> {
+): Promise<string> {
   if (url.origin !== transaction.origin || url.pathname !== callbackPath)
     throw new EditorError("Invalid sign-in callback.");
   const tokens = await client.authorizationCodeGrant(config, url, {
@@ -284,22 +279,9 @@ export async function finishLogin(
   const claims = tokens.claims();
   if (!claims?.sub)
     throw new EditorError("Authentik did not return an identity.", 401);
-  // The library verifies the UserInfo subject matches the signed ID token.
-  const profile = await client.fetchUserInfo(
-    config,
-    tokens.access_token,
-    claims.sub,
-  );
-  const identity = {
-    sub: claims.sub,
-    username:
-      typeof profile.preferred_username === "string"
-        ? profile.preferred_username
-        : "",
-  };
-  assertOwner(identity);
-  // Access/ID tokens are discarded; only the minimal owner identity enters our session.
-  return identity;
+  assertOwner(claims.sub);
+  // Access/ID tokens are discarded; only the owner's ID enters our session.
+  return claims.sub;
 }
 
 export function editorRedirect(origin: string, error?: string): Response {

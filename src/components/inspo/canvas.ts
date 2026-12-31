@@ -254,7 +254,7 @@ export function useCanvas(enabled: boolean) {
     paint();
   }
 
-  return { viewportRef, sceneRef, reveal };
+  return { viewportRef, sceneRef, zoomAt, reveal };
 }
 
 // --- Layout ---
@@ -290,7 +290,9 @@ export function useCanvasLayout(
   enabled: boolean,
 ) {
   // Fresh random spots each visit, kept for the visit so cards never jump around.
-  const scattered = useRef(new Map<string, { x: number; y: number }>());
+  const scattered = useRef(new Map<string, Point>());
+  // The last layout, kept while every card has the same spot and size.
+  const placed = useRef({ boxes: "", positions: new Map<string, Point>() });
 
   useBrowserLayoutEffect(() => {
     const scene = sceneRef.current;
@@ -324,9 +326,13 @@ export function useCanvasLayout(
           },
         ];
       });
-      const positions = layoutCanvasCards(boxes);
+      const key = JSON.stringify(boxes);
+      if (key !== placed.current.boxes)
+        placed.current = { boxes: key, positions: layoutCanvasCards(boxes) };
       for (const card of cards) {
-        const position = positions.get(card.dataset.inspoId ?? "");
+        const position = placed.current.positions.get(
+          card.dataset.inspoId ?? "",
+        );
         if (!position) continue;
         card.style.setProperty("--item-x", `${position.x}px`);
         card.style.setProperty("--item-y", `${position.y}px`);

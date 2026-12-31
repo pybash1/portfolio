@@ -12,25 +12,34 @@ const normalize = (value: string) =>
 const words = (value: string) =>
   normalize(value).match(/[\p{L}\p{N}]+/gu) ?? [];
 
-/** Damerau–Levenshtein also treats swapped letters as a single typo. */
-function editDistance(a: string, b: string): number {
-  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  rows[0] = Array.from({ length: b.length + 1 }, (_, i) => i);
+/** The edits between two words, or `limit + 1` when there are more than `limit`.
+ * Damerau–Levenshtein also treats swapped letters as a single typo. Only cells
+ * within `limit` of the diagonal can count, so long words cost little more. */
+function editDistance(a: string, b: string, limit: number): number {
+  const tooFar = limit + 1;
+  if (Math.abs(a.length - b.length) > limit) return tooFar;
+  let beforeLast: number[] = [];
+  let last = Array.from({ length: limit + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const row = rows[i]!;
-      const previous = rows[i - 1]!;
-      row[j] = Math.min(
-        previous[j]! + 1,
-        row[j - 1]! + 1,
-        previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+    const row: number[] = [];
+    let least = tooFar;
+    const end = Math.min(b.length, i + limit);
+    for (let j = Math.max(0, i - limit); j <= end; j++) {
+      let edits = Math.min(
+        (last[j] ?? tooFar) + 1,
+        (row[j - 1] ?? tooFar) + 1,
+        (last[j - 1] ?? tooFar) + (a[i - 1] === b[j - 1] ? 0 : 1),
       );
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        row[j] = Math.min(row[j]!, rows[i - 2]![j - 2]! + 1);
-      }
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        edits = Math.min(edits, (beforeLast[j - 2] ?? tooFar) + 1);
+      row[j] = edits;
+      least = Math.min(least, edits);
     }
+    if (least > limit) return tooFar;
+    beforeLast = last;
+    last = row;
   }
-  return rows[a.length]![b.length]!;
+  return last[b.length]!;
 }
 
 function matchScore(query: string, candidate: string): number {
@@ -38,10 +47,41 @@ function matchScore(query: string, candidate: string): number {
   if (candidate.startsWith(query)) return 80;
   if (query.length >= 3 && candidate.includes(query)) return 60;
   const tolerance = query.length >= 7 ? 2 : query.length >= 4 ? 1 : 0;
-  if (!tolerance || Math.abs(candidate.length - query.length) > tolerance)
-    return 0;
-  const distance = editDistance(query, candidate);
+  if (!tolerance) return 0;
+  const distance = editDistance(query, candidate, tolerance);
   return distance <= tolerance ? 40 - distance * 10 : 0;
+}
+
+/** Each item's different words, with the weight of the best field each is in.
+ * Items are never changed in place, so theirs are worked out once. */
+const itemWords = new WeakMap<InspoItem, Map<string, number>>();
+
+function wordsOf(item: InspoItem): Map<string, number> {
+  const known = itemWords.get(item);
+  if (known) return known;
+  const fields = [
+    { value: item.title, weight: 3 },
+    {
+      value: `${item.kind} ${item.kind === "font" ? item.font.family : ""} ${item.source?.label ?? ""} ${item.source?.url ?? ""} ${item.kind === "quote" ? (item.author ?? "") : ""} ${item.kind === "email" ? (item.from ?? "") : ""} ${item.kind === "tweet" ? (item.url ?? "") : ""} ${item.kind === "embed" ? (item.embed?.url ?? "") : ""}`,
+      weight: 2,
+    },
+    {
+      value:
+        "text" in item
+          ? (item.text ?? "")
+          : "description" in item
+            ? item.description
+            : "",
+      weight: 1,
+    },
+  ];
+  const weights = new Map<string, number>();
+  // Heaviest first: a word keeps the weight it is first given.
+  for (const { value, weight } of fields)
+    for (const word of words(value))
+      if (!weights.has(word)) weights.set(word, weight);
+  itemWords.set(item, weights);
+  return weights;
 }
 
 /** Every query word must match. Exact title matches rank above fuzzy body matches. */
@@ -55,36 +95,18 @@ export function searchInspo(
 
   return items
     .map((item) => {
-      const fields = [
-        { value: item.title, weight: 3 },
-        {
-          value: `${item.kind} ${item.kind === "font" ? item.font.family : ""} ${item.source?.label ?? ""} ${item.source?.url ?? ""} ${item.kind === "quote" ? (item.author ?? "") : ""} ${item.kind === "email" ? (item.from ?? "") : ""} ${item.kind === "tweet" ? (item.url ?? "") : ""} ${item.kind === "embed" ? (item.embed?.url ?? "") : ""}`,
-          weight: 2,
-        },
-        {
-          value:
-            "text" in item
-              ? (item.text ?? "")
-              : "description" in item
-                ? item.description
-                : "",
-          weight: 1,
-        },
-      ];
-      const tokens = fields.flatMap(({ value, weight }) =>
-        words(value).map((word) => ({ word, weight })),
-      );
-      const scores = terms.map((term) =>
-        tokens.reduce(
-          (best, { word, weight }) =>
-            Math.max(best, matchScore(term, word) * weight),
-          0,
-        ),
-      );
-      return {
-        item,
-        score: scores.every(Boolean) ? scores.reduce((a, b) => a + b, 0) : 0,
-      };
+      let score = 0;
+      for (const term of terms) {
+        let best = 0;
+        for (const [word, weight] of wordsOf(item)) {
+          // Nothing from here on, no heavier than this, can score higher.
+          if (best >= 100 * weight) break;
+          best = Math.max(best, matchScore(term, word) * weight);
+        }
+        if (!best) return { item, score: 0 };
+        score += best;
+      }
+      return { item, score };
     })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
@@ -120,18 +142,35 @@ function distance(a: CanvasPosition, b: CanvasPosition) {
   return (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 }
 
-/** Keep authored positions where possible and move a colliding card nearby. */
+const cellSize = 500;
+
+/** The squares of a coarse grid that a card and the gap around it reach into. */
+function cellsOf({ x, y, width, height }: CanvasCard): string[] {
+  const cells: string[] = [];
+  const right = Math.floor((x + width + gap) / cellSize);
+  const bottom = Math.floor((y + height + gap) / cellSize);
+  for (let i = Math.floor((x - gap) / cellSize); i <= right; i++)
+    for (let j = Math.floor((y - gap) / cellSize); j <= bottom; j++)
+      cells.push(`${i},${j}`);
+  return cells;
+}
+
+/** Keep the given positions where possible and move a colliding card nearby. */
 export function layoutCanvasCards(
   cards: CanvasCard[],
 ): Map<string, CanvasPosition> {
   const placed: CanvasCard[] = [];
+  /** The placed cards in each square: only those nearby can be in the way. */
+  const grid = new Map<string, CanvasCard[]>();
   const positions = new Map<string, CanvasPosition>();
 
   for (const card of cards) {
-    const clear = (candidate: CanvasPosition) =>
-      placed.every(
-        (other) => touches({ ...card, ...candidate }, other) === false,
+    const clear = (candidate: CanvasPosition) => {
+      const moved = { ...card, ...candidate };
+      return !cellsOf(moved).some((cell) =>
+        grid.get(cell)?.some((other) => touches(moved, other)),
       );
+    };
     let position: CanvasPosition = { x: card.x, y: card.y };
     let found = clear(position);
 
@@ -142,8 +181,14 @@ export function layoutCanvasCards(
         { x: card.x, y: other.y + other.height + gap },
         { x: card.x, y: other.y - card.height - gap },
       ]);
-      candidates.sort((a, b) => distance(a, card) - distance(b, card));
-      const nearby = candidates.find(clear);
+      let nearby: CanvasPosition | undefined;
+      let nearest = Infinity;
+      for (const candidate of candidates) {
+        const away = distance(candidate, card);
+        if (away >= nearest || !clear(candidate)) continue;
+        nearby = candidate;
+        nearest = away;
+      }
       if (nearby) {
         position = nearby;
         found = true;
@@ -173,7 +218,13 @@ export function layoutCanvasCards(
     }
 
     positions.set(card.id, position);
-    placed.push({ ...card, ...position });
+    const settled = { ...card, ...position };
+    placed.push(settled);
+    for (const cell of cellsOf(settled)) {
+      const cards = grid.get(cell);
+      if (cards) cards.push(settled);
+      else grid.set(cell, [settled]);
+    }
   }
   return positions;
 }
@@ -229,7 +280,8 @@ export function loadPreviewFont(font: PreviewFont): Promise<void> {
 
 // Safe media embeds
 // Only pass allowlisted media URLs to iframes; never accept pasted embed HTML.
-const embedPaths: Record<string, RegExp> = {
+// Their hosts are the only ones the site's CSP lets into a frame (astro.config.mjs).
+export const embedPaths: Record<string, RegExp> = {
   "www.youtube-nocookie.com": /^\/embed\/[\w-]+$/,
   "open.spotify.com": /^\/embed\/(track|album|playlist|episode)\/[\w]+$/,
   "player.vimeo.com": /^\/video\/\d+$/,
@@ -253,7 +305,8 @@ export function safeEmbedUrl(value: string): string | null {
   }
 }
 
-/** GitHub does not offer a repository iframe; X profiles use its timeline widget. */
+/** GitHub repositories and X profiles, shown as a plain card: GitHub has no iframe
+ * for them, and X's widget would run its script on this site. */
 export function socialEmbed(
   value: string,
 ):
@@ -293,6 +346,39 @@ export function socialEmbed(
   }
 }
 
+/** The YouTube video or Spotify item a link plays, however the link is written. */
+export function mediaLink(
+  value: string,
+): { provider: "youtube" | "spotify"; id: string; url: string } | null {
+  const url = new URL(value);
+  const host = url.hostname.replace(/^(?:www|m|music)\./, "");
+  const video =
+    host === "youtu.be"
+      ? url.pathname.slice(1)
+      : host === "youtube.com" || host === "youtube-nocookie.com"
+        ? (url.searchParams.get("v") ??
+          url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1])
+        : null;
+  if (video && /^[\w-]{11}$/.test(video))
+    return {
+      provider: "youtube",
+      id: video,
+      url: `https://www.youtube.com/watch?v=${video}`,
+    };
+  const spotify =
+    host === "open.spotify.com" &&
+    url.pathname.match(
+      /^\/(?:intl-[\w-]+\/)?(?:embed\/)?((?:track|album|playlist|episode)\/[a-zA-Z0-9]+)\/?$/,
+    )?.[1];
+  return spotify
+    ? {
+        provider: "spotify",
+        id: spotify,
+        url: `https://open.spotify.com/${spotify}`,
+      }
+    : null;
+}
+
 // Editor fields, URLs, and requests
 export const editorKinds = {
   url: "Link",
@@ -317,7 +403,7 @@ export type EditorFields =
     }
   | { kind: "text"; text: string }
   | { kind: "quote"; text: string; author: string }
-  | { kind: "email"; text: string; from: string }
+  | { kind: "email"; text: string; from?: string }
   | { kind: "tweet"; url: string }
   | { kind: "image" | "design"; title: string; url: string; fileData?: string }
   | { kind: "font"; fileData: string }
@@ -337,6 +423,11 @@ export interface UrlPreview {
   draft: UrlDraft;
   signature: string;
   warning?: string;
+}
+/** The board's items, and a version that changes whenever they do. */
+export interface Collection {
+  items: InspoItem[];
+  version: string;
 }
 export interface OwnerSession {
   authenticated: boolean;
@@ -368,14 +459,20 @@ export function normalizeItemUrl(value: string): URL {
   return url;
 }
 
-/** Compare meaningful URLs without www, fragments, trailing slashes, or tracking. */
+/** Compare meaningful URLs without www, fragments, trailing slashes, or tracking.
+ * Profiles and repositories compare as they are embedded, videos and music by what
+ * they play, and Twitter is X. */
 export function itemUrlKey(value: string): string {
-  const url = normalizeItemUrl(value);
+  const { href } = normalizeItemUrl(value);
+  const url = new URL(socialEmbed(href)?.url ?? mediaLink(href)?.url ?? href);
   for (const key of [...url.searchParams.keys()]) {
     if (/^utm_|^(fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
   }
   url.searchParams.sort();
-  return `${url.hostname.toLowerCase().replace(/^www\./, "")}${url.port ? `:${url.port}` : ""}${url.pathname.replace(/\/+$/, "")}${url.search}`;
+  const host = url.hostname
+    .replace(/^www\./, "")
+    .replace(/^(?:mobile\.)?(?:x|twitter)\.com$/, "x.com");
+  return `${host}${url.port ? `:${url.port}` : ""}${url.pathname.replace(/\/+$/, "")}${url.search}`;
 }
 
 export async function editorRequest<T>(
@@ -386,9 +483,14 @@ export async function editorRequest<T>(
     ...options,
     headers: { "Content-Type": "application/json", ...options?.headers },
     credentials: "same-origin",
+  }).catch(() => {
+    throw new Error(
+      "The site couldn’t be reached. Check your connection and try again.",
+    );
   });
-  const data: unknown = await response.json();
-  if (!response.ok) {
+  // The host's own error pages aren't JSON.
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok || data === null) {
     const message =
       typeof data === "object" && data !== null && "error" in data
         ? String(data.error)

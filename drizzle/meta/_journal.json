@@ -29,6 +29,13 @@
       "when": 1798442350281,
       "tag": "0003_drop_visitor_count",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798723603856,
+      "tag": "0004_discarded_assets",
+      "breakpoints": true
     }
   ]
 }

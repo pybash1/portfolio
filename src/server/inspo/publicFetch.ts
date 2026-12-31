@@ -1,3 +1,4 @@
+import type { LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import { request as httpRequest } from "node:http";
@@ -41,8 +42,31 @@ function publicAddress(address: string): boolean {
         !blocked.check(address, "ipv6");
 }
 
+/** When to give up on a website: after 15 seconds in all, for DNS, redirects and
+ * the download together, or as soon as the editor's request is cancelled. */
+export const fetchDeadline = (cancelled: AbortSignal): AbortSignal =>
+  AbortSignal.any([cancelled, AbortSignal.timeout(15_000)]);
+
+const gaveUp = (signal: AbortSignal) =>
+  signal.reason?.name === "TimeoutError"
+    ? new EditorError("This website took too long to respond.", 422)
+    : new EditorError("The request was cancelled.", 499);
+
+/** DNS lookups can't be stopped, but they needn't be waited for. */
+function lookupUntil(hostname: string, signal: AbortSignal) {
+  return new Promise<LookupAddress[]>((resolve, reject) => {
+    const stop = () => reject(gaveUp(signal));
+    if (signal.aborted) return stop();
+    signal.addEventListener("abort", stop, { once: true });
+    lookup(hostname, { all: true })
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", stop));
+  });
+}
+
 export async function publicTarget(
   value: string,
+  signal: AbortSignal,
 ): Promise<{ url: URL; address: string; family: number }> {
   let url: URL;
   try {
@@ -59,8 +83,9 @@ export async function publicTarget(
     throw new EditorError("Only public websites can be previewed.");
   let addresses;
   try {
-    addresses = await lookup(url.hostname, { all: true });
-  } catch {
+    addresses = await lookupUntil(url.hostname, signal);
+  } catch (error) {
+    if (error instanceof EditorError) throw error;
     throw new EditorError(
       "This website couldn’t be reached. Check the URL.",
       422,
@@ -76,10 +101,12 @@ export async function publicTarget(
 }
 
 /** DNS is pinned to the checked address, including for redirected resources. */
-async function fetchPublic(value: string, limit: number) {
-  const { url, address, family } = await publicTarget(value);
+async function fetchPublic(value: string, limit: number, signal: AbortSignal) {
+  const { url, address, family } = await publicTarget(value, signal);
   return new Promise<{ status: number; location?: string; body: Buffer }>(
     (resolve, reject) => {
+      const fail = (error: Error) =>
+        reject(signal.aborted ? gaveUp(signal) : error);
       const send = url.protocol === "https:" ? httpsRequest : httpRequest;
       const req = send(
         url,
@@ -91,7 +118,7 @@ async function fetchPublic(value: string, limit: number) {
           family,
           lookup: (_host, _options, callback) =>
             callback(null, address, family),
-          timeout: 12_000,
+          signal,
         },
         (response) => {
           const chunks: Buffer[] = [];
@@ -112,15 +139,10 @@ async function fetchPublic(value: string, limit: number) {
               body: Buffer.concat(chunks),
             });
           });
-          response.on("error", reject);
+          response.on("error", fail);
         },
       );
-      req.on("timeout", () =>
-        req.destroy(
-          new EditorError("This website took too long to respond.", 422),
-        ),
-      );
-      req.on("error", reject);
+      req.on("error", fail);
       req.end();
     },
   );
@@ -129,11 +151,12 @@ async function fetchPublic(value: string, limit: number) {
 /** A public page's or file's contents, following redirects. */
 export async function fetchPublicPage(
   value: string,
+  signal: AbortSignal,
   limit = 2_000_000,
 ): Promise<Buffer> {
   let url = value;
   for (let count = 0; count < 6; count++) {
-    const { status, location, body } = await fetchPublic(url, limit);
+    const { status, location, body } = await fetchPublic(url, limit, signal);
     if (status >= 300 && status < 400 && location) {
       url = new URL(location, url).href;
       continue;

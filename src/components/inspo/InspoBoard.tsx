@@ -3,20 +3,71 @@ import {
   searchInspo,
   authErrorMessages,
   editorRequest,
+  type Collection,
   type OwnerSession,
 } from "../../lib/inspo";
 import { InspoCard, InspoDetail } from "./InspoContent";
 import { useBrowserLayoutEffect, useCanvas, useCanvasLayout } from "./canvas";
 import type { InspoItem } from "./types";
-import { Icon, iconButton, textButton } from "./ui";
+import { Icon, iconButton, textButton, unavailable } from "./ui";
 
 const InspoAddDialog = lazy(() => import("./InspoAddDialog"));
 
-interface Props {
-  items: InspoItem[];
+/** Shown when the page couldn't be given its items. It keeps asking for them,
+ * and becomes the board once they arrive. */
+export function InspoOutage() {
+  const [found, setFound] = useState<Collection | null>(null);
+  const [checking, setChecking] = useState(false);
+  const request = useRef<AbortController | null>(null);
+
+  const check = async () => {
+    // One at a time: a database that is down can take seconds to say so.
+    if (document.hidden || request.current) return;
+    const controller = (request.current = new AbortController());
+    setChecking(true);
+    try {
+      setFound(
+        await editorRequest<Collection>("items", { signal: controller.signal }),
+      );
+    } catch {
+      // Still down: the next check may find it back.
+    }
+    request.current = null;
+    setChecking(false);
+  };
+
+  useEffect(() => {
+    if (found) return;
+    window.addEventListener("focus", check);
+    const timer = window.setInterval(check, 15_000);
+    return () => {
+      request.current?.abort();
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [found]);
+
+  if (found) return <InspoBoard {...found} />;
+
+  return (
+    <main className={unavailable}>
+      <div className="grid justify-items-center gap-3 p-6 text-center">
+        <h1>Homelab is down</h1>
+        <p className="text-[14px] text-inspo-muted">
+          The board will appear here once it’s back.
+        </p>
+        <button
+          className={`${textButton} cursor-pointer p-2`}
+          onClick={() => void check()}
+        >
+          {checking ? "Checking…" : "Try again"}
+        </button>
+      </div>
+    </main>
+  );
 }
 
-export default function InspoBoard({ items }: Props) {
+export default function InspoBoard({ items, version }: Collection) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<InspoItem | null>(null);
   const [adding, setAdding] = useState(false);
@@ -29,7 +80,8 @@ export default function InspoBoard({ items }: Props) {
   const [placed, setPlaced] = useState(false);
   useBrowserLayoutEffect(() => setPlaced(true), []);
   const searchRef = useRef<HTMLInputElement>(null);
-  const mutationVersion = useRef(0);
+  const knownVersion = useRef(version);
+  const mutations = useRef(0);
   const searching = !!query.trim();
   const isCanvas = !searching;
   const results = useMemo(
@@ -37,7 +89,7 @@ export default function InspoBoard({ items }: Props) {
     [collection, query],
   );
   // The viewport only mounts with results, so the first item starts the camera.
-  const { viewportRef, sceneRef, reveal } = useCanvas(
+  const { viewportRef, sceneRef, zoomAt, reveal } = useCanvas(
     isCanvas && results.length > 0,
   );
   useCanvasLayout(sceneRef, results, isCanvas && placed);
@@ -60,7 +112,10 @@ export default function InspoBoard({ items }: Props) {
     );
   }, []);
 
+  // Visitors keep the items the page came with. The owner's board follows what
+  // they add or delete elsewhere.
   useEffect(() => {
+    if (!owner) return;
     let controller: AbortController | null = null;
     const refresh = () => {
       // A hidden tab catches up on its next focus.
@@ -69,26 +124,24 @@ export default function InspoBoard({ items }: Props) {
       controller = new AbortController();
       const signal = controller.signal;
       // An older snapshot must not undo a local add or delete.
-      const version = mutationVersion.current;
-      editorRequest<{ items: InspoItem[] }>("items", {
-        signal,
-      })
-        .then(({ items: next }) => {
-          if (!signal.aborted) {
-            if (version === mutationVersion.current) {
-              // Unchanged items keep their identity, sparing a new layout.
-              setCollection((current) =>
-                JSON.stringify(current) === JSON.stringify(next)
-                  ? current
-                  : next,
-              );
-              setSelected((current) =>
-                current
-                  ? (next.find((item) => item.id === current.id) ?? null)
-                  : null,
-              );
-            }
-          }
+      const before = mutations.current;
+      editorRequest<Partial<Collection> & Pick<Collection, "version">>(
+        `items?since=${encodeURIComponent(knownVersion.current)}`,
+        { signal },
+      )
+        .then(({ items: next, version: latest }) => {
+          // Sent without items when nothing changed.
+          if (!next || signal.aborted || before !== mutations.current) return;
+          knownVersion.current = latest;
+          // Unchanged items keep their identity, sparing a new layout.
+          setCollection((current) =>
+            JSON.stringify(current) === JSON.stringify(next) ? current : next,
+          );
+          setSelected((current) =>
+            current
+              ? (next.find((item) => item.id === current.id) ?? null)
+              : null,
+          );
         })
         .catch(() => {
           // SSR already supplied a successful snapshot. Keep it visible and
@@ -103,7 +156,7 @@ export default function InspoBoard({ items }: Props) {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [owner]);
 
   const checkOwner = () =>
     editorRequest<OwnerSession>("session")
@@ -122,7 +175,7 @@ export default function InspoBoard({ items }: Props) {
       await editorRequest(`items/${encodeURIComponent(item.id)}`, {
         method: "DELETE",
       });
-      mutationVersion.current++;
+      mutations.current++;
       setCollection((current) =>
         current.filter((entry) => entry.id !== item.id),
       );
@@ -200,7 +253,7 @@ export default function InspoBoard({ items }: Props) {
       </a>
       <h1 className="sr-only">Inspiration collection</h1>
       <a
-        className="absolute top-6 right-6 z-2 flex h-[43px] items-center border border-inspo-line bg-inspo-bg px-3 text-[13px] text-inspo-muted hover:border-inspo-muted hover:text-inspo-ink max-[460px]:top-[80px]"
+        className="absolute top-6 right-6 z-2 flex h-[43px] items-center border border-inspo-line bg-inspo-bg px-3 text-[13px] text-inspo-muted hover:border-inspo-muted hover:text-inspo-ink max-[540px]:top-[80px]"
         href="/"
       >
         ← Portfolio
@@ -258,6 +311,24 @@ export default function InspoBoard({ items }: Props) {
           <Icon name="plus" />
         </button>
       </div>
+      {isCanvas && results.length > 0 && (
+        <div className="absolute right-6 bottom-6 z-2 grid border border-inspo-line bg-inspo-bg">
+          <button
+            className={`${iconButton} size-[44px]`}
+            aria-label="Zoom in"
+            onClick={() => zoomAt(1.2)}
+          >
+            <Icon name="plus" />
+          </button>
+          <button
+            className={`${iconButton} size-[44px] border-t border-inspo-line`}
+            aria-label="Zoom out"
+            onClick={() => zoomAt(1 / 1.2)}
+          >
+            <Icon name="minus" />
+          </button>
+        </div>
+      )}
       <span
         className="sr-only"
         role="status"
@@ -336,9 +407,9 @@ export default function InspoBoard({ items }: Props) {
         )}
       </main>
       <p className="sr-only" id="inspo-canvas-help">
-        Drag or scroll to move. Pinch to zoom. When the canvas is focused, use
-        arrow keys to move, plus and minus to zoom, and Home to reset. Tab to
-        explore individual items.
+        Drag or scroll to move. Pinch or use the zoom buttons to zoom. When the
+        canvas is focused, use arrow keys to move, plus and minus to zoom, and
+        Home to reset. Tab to explore individual items.
       </p>
       {selected && (
         <InspoDetail
@@ -356,12 +427,13 @@ export default function InspoBoard({ items }: Props) {
               setSignInError("");
               checkOwner();
             }}
-            onAdded={(item) => {
-              mutationVersion.current++;
+            onAdded={(item, dismissed) => {
+              mutations.current++;
               setCollection((current) => [
                 ...current.filter((entry) => entry.id !== item.id),
                 item,
               ]);
+              if (dismissed) return;
               setQuery("");
               setAdding(false);
               setAddedId(item.id);

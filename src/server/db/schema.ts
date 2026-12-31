@@ -37,3 +37,12 @@ export const inspoItems = inspo.table(
     ),
   ],
 );
+
+/** Media whose item is gone, waiting to be deleted from storage. */
+export const discardedAssets = inspo.table("discarded_assets", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  src: text("src").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

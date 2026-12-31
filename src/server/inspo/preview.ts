@@ -1,4 +1,5 @@
 import {
+  mediaLink,
   normalizeItemUrl,
   safeEmbedUrl,
   socialEmbed,
@@ -6,7 +7,7 @@ import {
   type UrlPreview,
 } from "../../lib/inspo";
 import { EditorError } from "./http";
-import { fetchPublicPage, publicTarget } from "./publicFetch";
+import { fetchDeadline, fetchPublicPage, publicTarget } from "./publicFetch";
 import { sign, validSignature } from "./auth";
 
 function decodeHtmlTitle(value: string): string {
@@ -32,8 +33,12 @@ function decodeHtmlTitle(value: string): string {
   );
 }
 
-async function pageTitle(url: string, fallback: string): Promise<string> {
-  const body = await fetchPublicPage(url);
+async function pageTitle(
+  url: string,
+  fallback: string,
+  signal: AbortSignal,
+): Promise<string> {
+  const body = await fetchPublicPage(url, signal);
   const title = body
     .toString("utf8")
     .match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
@@ -42,8 +47,12 @@ async function pageTitle(url: string, fallback: string): Promise<string> {
   return decodeHtmlTitle(title || fallback).slice(0, 180);
 }
 
-export async function makeUrlPreview(value: string): Promise<UrlPreview> {
-  const { url } = await publicTarget(value);
+export async function makeUrlPreview(
+  value: string,
+  cancelled: AbortSignal,
+): Promise<UrlPreview> {
+  const signal = fetchDeadline(cancelled);
+  const { url } = await publicTarget(value, signal);
   const host = url.hostname.replace(/^www\./, "");
   const draft: UrlDraft = {
     url: url.href,
@@ -53,33 +62,23 @@ export async function makeUrlPreview(value: string): Promise<UrlPreview> {
     expiresAt: Date.now() + 30 * 60_000,
   };
   let warning: string | undefined;
-  const videoId =
-    host === "youtu.be"
-      ? url.pathname.slice(1)
-      : /^(www\.)?youtube\.com$/.test(url.hostname)
-        ? (url.searchParams.get("v") ??
-          url.pathname.match(/^\/(?:shorts|embed)\/([\w-]+)/)?.[1])
-        : null;
-  const spotify =
-    url.hostname === "open.spotify.com"
-      ? url.pathname.match(/^\/(track|album|playlist|episode)\/([a-zA-Z0-9]+)/)
-      : null;
+  const media = mediaLink(url.href);
   const social = socialEmbed(url.href);
-  if (videoId && /^[\w-]{11}$/.test(videoId)) {
+  if (media?.provider === "youtube") {
     draft.kind = "youtube";
     draft.embed = {
-      url: `https://www.youtube-nocookie.com/embed/${videoId}`,
+      url: `https://www.youtube-nocookie.com/embed/${media.id}`,
       label: "YouTube",
     };
     draft.image = {
-      src: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      src: `https://i.ytimg.com/vi/${media.id}/hqdefault.jpg`,
       alt: "YouTube video preview",
       aspectRatio: 16 / 9,
     };
-  } else if (spotify) {
+  } else if (media) {
     draft.kind = "music";
     draft.embed = {
-      url: `https://open.spotify.com/embed/${spotify[1]}/${spotify[2]}`,
+      url: `https://open.spotify.com/embed/${media.id}`,
       label: "Spotify",
       height: 352,
     };
@@ -112,8 +111,9 @@ export async function makeUrlPreview(value: string): Promise<UrlPreview> {
 
   if (!draft.mediaSrc) {
     try {
-      draft.title = await pageTitle(url.href, host);
-    } catch {
+      draft.title = await pageTitle(url.href, host, signal);
+    } catch (error) {
+      if (cancelled.aborted) throw error;
       warning = "The title couldn’t be fetched. You can enter one below.";
     }
   }

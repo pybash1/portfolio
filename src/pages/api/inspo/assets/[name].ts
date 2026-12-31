@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { logError } from "../../../../server/inspo/http";
 import {
   readInspoAsset,
   validAssetName,
@@ -16,11 +17,12 @@ export const GET: APIRoute = async ({ params }) => {
       headers: {
         "Content-Type":
           extension === "webp" ? "image/webp" : `font/${extension}`,
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": "public, max-age=86400",
         "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {
+    logError("A file couldn’t be read from storage", error);
     if (
       error &&
       typeof error === "object" &&

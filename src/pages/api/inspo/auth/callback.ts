@@ -11,7 +11,11 @@ import {
   ownerCookie,
   readLoginTransaction,
 } from "../../../../server/inspo/auth";
-import { EditorError, editorError } from "../../../../server/inspo/http";
+import {
+  EditorError,
+  editorError,
+  logError,
+} from "../../../../server/inspo/http";
 
 export const prerender = false;
 export const GET: APIRoute = async ({ request, cookies }) => {
@@ -36,17 +40,14 @@ export const GET: APIRoute = async ({ request, cookies }) => {
     cookies.delete(loginCookie, { path: loginCookieOptions.path });
     if (url.searchParams.get("error") === "access_denied")
       return editorRedirect(origin, "cancelled");
-    const identity = await finishLogin(
-      await oidcConfiguration(),
-      url,
-      transaction,
-    );
-    cookies.set(ownerCookie, createOwnerSession(identity), {
+    const sub = await finishLogin(await oidcConfiguration(), url, transaction);
+    cookies.set(ownerCookie, createOwnerSession(sub), {
       ...cookieOptions,
       secure: origin.startsWith("https:"),
     });
     return editorRedirect(origin);
   } catch (error) {
+    if (!(error instanceof EditorError)) logError("Sign-in failed", error);
     const reason =
       error instanceof EditorError && error.status === 403
         ? "forbidden"

@@ -1,7 +1,7 @@
 import { Pool } from "pg";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { postgresConfig } from "./config";
-import { EditorError, env } from "../inspo/http";
+import { EditorError, env, logError } from "../inspo/http";
 import * as schema from "./schema";
 
 type Database = NodePgDatabase<typeof schema>;
@@ -22,9 +22,8 @@ export function database(): Database {
   const previous = connections.portfolioDatabase;
   if (previous) void previous.pool.end().catch(() => {});
   const pool = new Pool(postgresConfig(url));
-  // Handle idle socket errors without logging connection strings or credentials.
-  pool.on("error", () =>
-    console.error("[inspo] An idle database connection was lost."),
+  pool.on("error", (error) =>
+    logError("An idle database connection was lost", error),
   );
   const db = drizzle(pool, { schema });
   connections.portfolioDatabase = { url, pool, db };

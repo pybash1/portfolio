@@ -1,7 +1,8 @@
 import * as tls from "node:tls";
 import type { PoolConfig } from "pg";
 
-/** Handle libpq's system trust setting without treating "system" as a file. */
+/** Handle libpq's system trust setting without treating "system" as a file. The
+ * server's certificate is always verified, with sslmode=require too. */
 export function postgresConfig(value: string): PoolConfig {
   const url = new URL(value);
   if (!/^postgres(?:ql)?:$/.test(url.protocol))
@@ -25,15 +26,12 @@ export function postgresConfig(value: string): PoolConfig {
       : [];
   return {
     connectionString: url.href,
-    ssl:
-      mode === "require"
-        ? { rejectUnauthorized: false }
-        : {
-            rejectUnauthorized: true,
-            ...(systemRoots.length
-              ? { ca: [...tls.rootCertificates, ...systemRoots] }
-              : {}),
-          },
+    ssl: {
+      rejectUnauthorized: true,
+      ...(systemRoots.length
+        ? { ca: [...tls.rootCertificates, ...systemRoots] }
+        : {}),
+    },
     max: 3,
     idleTimeoutMillis: 60_000,
     connectionTimeoutMillis: 8_000,

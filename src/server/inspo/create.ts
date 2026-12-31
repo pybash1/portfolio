@@ -3,7 +3,6 @@ import sharp, { type Metadata, type WebpOptions } from "sharp";
 import { create, type Font } from "fontkit";
 import type { InspoItem, PreviewFont } from "../../components/inspo/types";
 import {
-  itemUrlKey,
   normalizeItemUrl,
   safeEmbedUrl,
   socialEmbed,
@@ -11,7 +10,7 @@ import {
 } from "../../lib/inspo";
 import { EditorError } from "./http";
 import { itemStore, type ItemStore } from "./store";
-import { fetchPublicPage, publicTarget } from "./publicFetch";
+import { fetchDeadline, fetchPublicPage, publicTarget } from "./publicFetch";
 import { verifyUrlPreview } from "./preview";
 
 const title = z.string().trim().max(180);
@@ -34,7 +33,11 @@ const fieldsSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), text }).strict(),
   z.object({ kind: z.literal("quote"), text, author: title.min(1) }).strict(),
   z
-    .object({ kind: z.literal("email"), text, from: z.email().max(254) })
+    .object({
+      kind: z.literal("email"),
+      text,
+      from: z.email().max(254).optional(),
+    })
     .strict(),
   z.object({ kind: z.literal("tweet"), url }).strict(),
   z
@@ -63,16 +66,6 @@ const inputSchema = z
     preview: z.unknown().optional(),
   })
   .strict();
-
-function addedItemPosition(index: number, width: number) {
-  const angle = index * Math.PI * (3 - Math.sqrt(5)),
-    radius = 620 * Math.sqrt(index);
-  return {
-    x: Math.round(1100 + Math.cos(angle) * radius - width / 2),
-    y: Math.round(650 + Math.sin(angle) * radius * 0.85),
-    width,
-  };
-}
 
 const maxImageSide = 1920;
 
@@ -189,7 +182,10 @@ function fontMetadata(bytes: Buffer): {
   };
 }
 
-export async function createItem(input: unknown): Promise<InspoItem> {
+export async function createItem(
+  input: unknown,
+  cancelled: AbortSignal,
+): Promise<InspoItem> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success)
     throw new EditorError(
@@ -198,8 +194,7 @@ export async function createItem(input: unknown): Promise<InspoItem> {
   const { fields, requestId } = parsed.data;
   const id = `added-${requestId}`;
   const store = itemStore();
-  const saved = await store.read();
-  const existing = saved.find((item) => item.id === id);
+  const existing = await store.find(id);
   if (existing) return existing;
   let targetUrl: URL | null = null;
   try {
@@ -208,18 +203,7 @@ export async function createItem(input: unknown): Promise<InspoItem> {
   } catch {
     throw new EditorError("Enter a public website URL.");
   }
-  if (
-    targetUrl &&
-    saved.some(
-      (item) =>
-        (item.source &&
-          itemUrlKey(item.source.url) === itemUrlKey(targetUrl.href)) ||
-        (item.kind === "tweet" &&
-          item.url &&
-          itemUrlKey(item.url) === itemUrlKey(targetUrl.href)),
-    )
-  )
-    throw new EditorError("That URL is already on the board.", 409);
+  if (targetUrl) await store.requireNewUrl(targetUrl.href);
   const itemTitle =
     ("title" in fields && fields.title) ||
     ("text" in fields && fields.text.split("\n")[0]?.slice(0, 100)) ||
@@ -228,10 +212,7 @@ export async function createItem(input: unknown): Promise<InspoItem> {
   const base = {
     id,
     title: itemTitle,
-    position: addedItemPosition(
-      new Set(saved.map((item) => item.id)).size,
-      420,
-    ),
+    position: { width: 420 },
   };
   let uploadedAsset: string | null = null;
   const uploadAsset: ItemStore["asset"] = async (
@@ -264,7 +245,11 @@ export async function createItem(input: unknown): Promise<InspoItem> {
     if (fields.fileData || fields.imageUrl) {
       const bytes = fields.fileData
         ? Buffer.from(fields.fileData, "base64")
-        : await fetchPublicPage(fields.imageUrl!, 4_000_000);
+        : await fetchPublicPage(
+            fields.imageUrl!,
+            fetchDeadline(cancelled),
+            4_000_000,
+          );
       const screenshot = await image(bytes);
       previewImage = {
         src: await uploadAsset(screenshot.bytes, "webp", "image/webp"),
@@ -302,8 +287,8 @@ export async function createItem(input: unknown): Promise<InspoItem> {
       kind: fields.kind,
       text: fields.text,
       ...(fields.kind === "quote" ? { author: fields.author } : {}),
-      ...(fields.kind === "email" ? { from: fields.from } : {}),
-      position: { ...base.position, width },
+      ...(fields.kind === "email" && fields.from ? { from: fields.from } : {}),
+      position: { width },
     };
   } else if (fields.kind === "tweet") {
     if (
@@ -316,14 +301,17 @@ export async function createItem(input: unknown): Promise<InspoItem> {
       ...base,
       kind: "tweet",
       url: targetUrl.href,
-      position: { ...base.position, width: 420 },
     };
   } else if (fields.kind === "image" || fields.kind === "design") {
     if (!fields.fileData && !targetUrl)
       throw new EditorError("Choose an image or paste its URL.");
     const bytes = fields.fileData
       ? Buffer.from(fields.fileData, "base64")
-      : await fetchPublicPage(targetUrl!.href, 4_000_000);
+      : await fetchPublicPage(
+          targetUrl!.href,
+          fetchDeadline(cancelled),
+          4_000_000,
+        );
     const converted = await image(bytes);
     item = {
       ...base,
@@ -351,7 +339,7 @@ export async function createItem(input: unknown): Promise<InspoItem> {
       title: font.family,
       kind: "font",
       font: { ...font, src },
-      position: { ...base.position, width: 350 },
+      position: { width: 350 },
     };
   } else {
     const social = targetUrl && socialEmbed(targetUrl.href);
@@ -359,7 +347,7 @@ export async function createItem(input: unknown): Promise<InspoItem> {
       throw new EditorError(
         "Use an embed URL from GitHub, X, YouTube, Spotify, Vimeo, Figma, SoundCloud, or Instagram.",
       );
-    await publicTarget(targetUrl.href);
+    await publicTarget(targetUrl.href, fetchDeadline(cancelled));
     item = {
       ...base,
       kind: "embed",

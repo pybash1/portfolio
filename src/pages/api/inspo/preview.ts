@@ -8,7 +8,7 @@ import {
   sameOrigin,
 } from "../../../server/inspo/http";
 import { makeUrlPreview } from "../../../server/inspo/preview";
-import { itemUrlKey } from "../../../lib/inspo";
+import { normalizeItemUrl } from "../../../lib/inspo";
 import { itemStore } from "../../../server/inspo/store";
 
 export const prerender = false;
@@ -25,18 +25,14 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       body.url.length > 2048
     )
       throw new EditorError("Enter a valid website URL.");
-    let key: string;
+    let url: string;
     try {
-      key = itemUrlKey(body.url);
+      url = normalizeItemUrl(body.url).href;
     } catch {
       throw new EditorError("Enter a valid website URL.");
     }
-    const items = await itemStore().read();
-    if (
-      items.some((item) => item.source && itemUrlKey(item.source.url) === key)
-    )
-      throw new EditorError("That URL is already on the board.", 409);
-    return json(await makeUrlPreview(body.url));
+    await itemStore().requireNewUrl(url);
+    return json(await makeUrlPreview(body.url, request.signal));
   } catch (error) {
     return editorError(error);
   }
