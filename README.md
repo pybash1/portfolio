@@ -14,12 +14,16 @@ bun run dev                  # http://localhost:4321
 
 Astro + React + Tailwind, deployed to Vercel. `/` is the desk; `/inspo` is the
 inspiration board. The board's items live in PostgreSQL (`inspo` schema), and
-its uploads live in S3. Vercel's edge caches the page and resizes its card images
+its uploads live in S3. Vercel's edge caches the page and the public list of
+items until one is added or deleted, and resizes the card images
 (`src/lib/thumbnails.ts`). The owner signs in through Authentik to add or delete
-items. The ticket's visitor count uses CountAPI in the background and counts a
-browser once while its cookie remains available. The desk renders without
-waiting for the counter; the ticket starts with a numeric fallback and uses a
-locally cached count on return visits.
+items. Deleting one also deletes its files and their thumbnails on Vercel;
+anything that fails is retried while the owner has the deployed board open. A
+CDN in front of the bucket may keep a deleted file for up to a day. The ticket's visitor count uses
+CountAPI, asked once per browser on the homepage; after that the ticket keeps the
+number it was given. Visits to the dev server and
+preview deployments aren't counted. The desk renders
+without waiting for the counter; the ticket starts with a numeric fallback.
 
 ## Database
 
