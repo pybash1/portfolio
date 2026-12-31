@@ -29,13 +29,27 @@ const feedHoles = {
 };
 /** Ruled off with a line of one character, as wide as the print. */
 const ruledOff = (character: string) => character.repeat(53);
+/** Broken between words into lines that fit beside the number. */
+const printLines = (text: string) =>
+  text.trim().match(/\S.{0,31}(?=\s|$)/g) ?? [];
+
+// Each row is as tall as its description needs, and the sheet as long as its
+// rows need, in whole feed holes (all in cqw).
+const rows = projects.map((project) => {
+  const lines = printLines(project.category);
+  return { ...project, lines, height: Math.max(11.1, 6 + lines.length * 2.86) };
+});
+const feed = 4.68;
+const length =
+  Math.ceil(rows.reduce((sum, { height }) => sum + height + 1.3, 17.2) / feed) *
+  feed;
 ---
 
 <div
   {...attrs}
   data-ray-caster={shadow}
-  style={`filter:url(#${shadow})`}
-  class:list={["isolate aspect-[1200/936]", className]}
+  style={`filter:url(#${shadow});height:${length}cqw`}
+  class:list={["isolate", className]}
 >
   <PrintFilter id={print} />
   <RayShadow id={shadow} height={3} />
@@ -64,13 +78,14 @@ const ruledOff = (character: string) => character.repeat(53);
       <DotMatrix text="Year" class="h-[1.4cqw]" />
     </div>
     {
-      projects.map((project, i) => (
+      rows.map((project, i) => (
         <>
           <a
             href={project.href}
             target="_blank"
             rel="noreferrer"
-            class="grid h-[11.1cqw] grid-cols-[5.28cqw_1fr_auto] content-center items-center gap-y-[1.3cqw] outline-none hover:bg-[#a5282a24] focus-visible:bg-[#a5282a24]"
+            style={`height:${project.height}cqw`}
+            class="grid grid-cols-[5.28cqw_1fr_auto] content-center items-center gap-y-[1.3cqw] hover:bg-[#a5282a24]"
           >
             <DotMatrix
               text={String(i + 1).padStart(2, "0")}
@@ -80,8 +95,10 @@ const ruledOff = (character: string) => character.repeat(53);
               <DotMatrix text={project.name} wide class="h-[2.4cqw]" />
             </h3>
             <DotMatrix text={project.year} class="h-[2cqw]" />
-            <p class="col-span-2 col-start-2">
-              <DotMatrix text={project.category} class="h-[1.96cqw]" />
+            <p class="col-span-2 col-start-2 space-y-[.9cqw]">
+              {project.lines.map((line) => (
+                <DotMatrix text={line} class="h-[1.96cqw]" />
+              ))}
             </p>
           </a>
           <div aria-hidden="true">

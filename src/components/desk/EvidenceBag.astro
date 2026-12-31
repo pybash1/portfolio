@@ -54,7 +54,7 @@ const sections = [
     rel="noreferrer"
     aria-label="Open resume (PDF)"
     class:list={[
-      "absolute inset-0 rounded-[2.1cqw] outline-offset-4 focus-visible:outline-2! focus-visible:outline-paper!",
+      "absolute inset-0 rounded-[2.1cqw]",
       "after:absolute after:left-[11%] after:top-[40cqw] after:aspect-[1000/1520] after:w-[90%] after:origin-top-left after:rotate-[-1.5deg]",
     ]}
   >
@@ -77,7 +77,7 @@ const sections = [
       <span class="flex flex-col gap-[.65cqw]">
         <strong class="text-[3.55cqw] leading-[1.2]">Projects</strong>
         {resume.projects.map((project) => (
-          <span class="flex justify-between">
+          <span class="flex justify-between gap-[3cqw]">
             <span>
               <strong>{project.name}</strong>, {project.category.toLowerCase()}
             </span>
